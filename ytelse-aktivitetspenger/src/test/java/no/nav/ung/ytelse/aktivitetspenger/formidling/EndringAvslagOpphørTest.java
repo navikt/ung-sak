@@ -2,10 +2,14 @@ package no.nav.ung.ytelse.aktivitetspenger.formidling;
 
 import no.nav.ung.kodeverk.behandling.BehandlingDel;
 import no.nav.ung.kodeverk.behandling.BehandlingResultatType;
+import no.nav.ung.kodeverk.dokument.DokumentMalType;
 import no.nav.ung.kodeverk.formidling.TemplateType;
+import no.nav.ung.kodeverk.vilkår.AktivitetsvilkåretIkkeOppfyltÅrsak;
 import no.nav.ung.kodeverk.vilkår.AndreLivsoppholdsytelserIkkeOppfyltÅrsak;
 import no.nav.ung.kodeverk.vilkår.VilkårType;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
+import no.nav.ung.sak.behandlingslager.formidling.VedtaksbrevValgEntitet;
+import no.nav.ung.sak.behandlingslager.formidling.VedtaksbrevValgRepository;
 import no.nav.ung.sak.formidling.GenerertBrev;
 import no.nav.ung.sak.typer.Periode;
 import no.nav.ung.ytelse.aktivitetspenger.formidling.scenarioer.AktivitetspengerEndringAvslagScenarioer;
@@ -83,6 +87,43 @@ class EndringAvslagOpphørTest extends AbstractAktivitetspengerVedtaksbrevInnhol
                 "Fra " + brevDatoString(scenario.bostedsAvklaringer().getFirst().periode().getFom()) + " får du ikke lenger aktivitetspenger",
                 fritekst
             );
+    }
+
+    @DisplayName("Opphør med markdown i fritekst beholder enkel formatering i brevet")
+    @Test
+    void opphørFritekstMedMarkdown() {
+        var fritekst = "**Viktig:**\n\n- Du har flyttet fra Trondheim.";
+        var scenario = AktivitetspengerOpphørScenarioer.opphørPgaBostedAnnet(FOM, fritekst);
+        var behandling = lagBehandling(scenario);
+
+        GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
+
+        assertThatHtml(generertBrev.dokument().html())
+            .containsHtmlSubSequenceOnce(
+                "<strong>Viktig:</strong>",
+                "<ul>",
+                "<li>Du har flyttet fra Trondheim.</li>"
+            );
+    }
+
+    @DisplayName("Redigert opphørsbrev for aktivitetspenger bruker aktivitetspengermalen")
+    @Test
+    void redigertOpphørsbrevBrukerAktivitetspengerMal() {
+        var behandling = lagBehandling(AktivitetspengerOpphørScenarioer.opphørPgaBosted(FOM));
+        var vedtaksbrevValgRepository = new VedtaksbrevValgRepository(entityManager);
+        vedtaksbrevValgRepository.lagre(new VedtaksbrevValgEntitet(
+            behandling.getId(),
+            DokumentMalType.OPPHØR_DOK,
+            true,
+            false,
+            "<h1>Redigert overskrift</h1><p>Redigert aktivitetspengebrev.</p>"
+        ));
+
+        GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
+
+        assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_MANUELT_VEDTAKSBREV);
+        assertThatHtml(generertBrev.dokument().html())
+            .asPlainTextContains(VedtaksbrevVerifikasjon.HILSEN_NAV_KONTOR);
     }
 
     @DisplayName("Endring/avslag pga bostedsvilkåret - YTELSE_IKKE_TILGJENGELIG_PÅ_BOSTED")
@@ -374,6 +415,142 @@ class EndringAvslagOpphørTest extends AbstractAktivitetspengerVedtaksbrevInnhol
             .asPlainTextNotContains(MELD_FRA_OM_ENDRINGER)
             .asPlainTextContains(VedtaksbrevVerifikasjon.hjemmelsetning("6").trim())
             .asPlainTextNotContains("Trøndelag § 7.");
+    }
+
+    @DisplayName("Opphør pga fravær fra planlagt aktivitet")
+    @Test
+    void opphørAktivitetPgaFravær() {
+        var scenario = AktivitetspengerOpphørScenarioer.opphørPgaAktivitet(
+            FOM, AktivitetsvilkåretIkkeOppfyltÅrsak.FRAVÆR_FRA_PLANLAGT_AKTIVITET, null);
+        var behandling = lagBehandling(scenario);
+
+        GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
+        assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_OPPHØR);
+
+        assertThatHtml(generertBrev.dokument().html())
+            .containsHtmlSubSequenceOnce(
+                "<h1>Du får ikke lenger aktivitetspenger</h1>",
+                "Fra " + brevDatoString(aktivitetsperiode(scenario).getFom()) + " får du ikke lenger aktivitetspenger",
+                "For å ha rett til aktivitetspenger må du følge aktivitetsplanen din. "
+                    + "Fordi du ikke deltar i aktivitetene som er planlagt for deg, får du ikke lenger aktivitetspenger."
+            )
+            .asPlainTextContains(VedtaksbrevVerifikasjon.hjemmelsetning("8").trim())
+            .asPlainTextNotContains(MELD_FRA_OM_ENDRINGER);
+    }
+
+    @DisplayName("Opphør fordi du avstår fra tilbud om jobb")
+    @Test
+    void opphørAktivitetFordiDuAvstårFraTilbudOmJobb() {
+        var scenario = AktivitetspengerOpphørScenarioer.opphørPgaAktivitet(
+            FOM, AktivitetsvilkåretIkkeOppfyltÅrsak.AVSTÅR_FRA_TILBUD_OM_ARBEID_UTEN_RIMELIG_GRUNN, null);
+        var behandling = lagBehandling(scenario);
+
+        GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
+        assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_OPPHØR);
+
+        assertThatHtml(generertBrev.dokument().html())
+            .containsHtmlSubSequenceOnce(
+                "<h1>Du får ikke lenger aktivitetspenger</h1>",
+                "Fra " + brevDatoString(aktivitetsperiode(scenario).getFom()) + " får du ikke lenger aktivitetspenger",
+                "For å ha rett til aktivitetspenger må du starte i en jobb når du har muligheten til det. "
+                    + "Fordi du ikke startet i en jobb da du hadde mulighet til det, får du ikke lenger aktivitetspenger."
+            )
+            .asPlainTextContains(VedtaksbrevVerifikasjon.hjemmelsetning("8").trim())
+            .asPlainTextNotContains(MELD_FRA_OM_ENDRINGER);
+    }
+
+    @DisplayName("Opphør pga aktivitetsvilkåret med annen årsak og fritekst")
+    @Test
+    void opphørAktivitetPgaAnnenÅrsak() {
+        var fritekst = "Du deltar ikke i aktivitet lenger.";
+        var scenario = AktivitetspengerOpphørScenarioer.opphørPgaAktivitet(
+            FOM, AktivitetsvilkåretIkkeOppfyltÅrsak.ANNET, fritekst);
+        var behandling = lagBehandling(scenario);
+
+        GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
+        assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_OPPHØR);
+
+        assertThatHtml(generertBrev.dokument().html())
+            .containsHtmlSubSequenceOnce(
+                "<h1>Du får ikke lenger aktivitetspenger</h1>",
+                "Fra " + brevDatoString(aktivitetsperiode(scenario).getFom()) + " får du ikke lenger aktivitetspenger",
+                "For å ha rett til aktivitetspenger må du være i aktivitet. "
+                    + "Fordi du ikke er i aktivitet, får du ikke lenger aktivitetspenger.",
+                fritekst
+            )
+            .asPlainTextContains(VedtaksbrevVerifikasjon.hjemmelsetning("8").trim())
+            .asPlainTextNotContains(MELD_FRA_OM_ENDRINGER);
+    }
+
+    @DisplayName("Endring/avslag pga aktivitetsvilkåret")
+    @Test
+    void endringAvslagAktivitet() {
+        var fritekst = "Du har ikke deltatt i aktivitetene du har avtalt med veilederen din.";
+        var scenario = AktivitetspengerEndringAvslagScenarioer.avslagPgaAktivitet(FOM, AktivitetsvilkåretIkkeOppfyltÅrsak.ANNET, fritekst);
+        var behandling = lagBehandling(scenario);
+
+        GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
+        assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_ENDRING_AVSLAG);
+
+        assertThatHtml(generertBrev.dokument().html())
+            .containsHtmlSubSequenceOnce(
+                "<h1>Nav har endret aktivitetspengene dine</h1>",
+                "Fra " + brevDatoString(aktivitetsperiode(scenario).getFom()) + " til "
+                    + brevDatoString(aktivitetsperiode(scenario).getTom()) + " får du ikke aktivitetspenger. "
+                    + "Det er fordi du ikke er i aktivitet i denne perioden. "
+                    + "For å ha rett til aktivitetspenger må du være i aktivitet.",
+                fritekst
+            )
+            .asPlainTextContains(VedtaksbrevVerifikasjon.hjemmelsetning("8").trim())
+            .asPlainTextNotContains(MELD_FRA_OM_ENDRINGER);
+    }
+
+    @DisplayName("Endring/avslag pga fravær fra planlagt aktivitet")
+    @Test
+    void endringAvslagAktivitetPgaFravær() {
+        var scenario = AktivitetspengerEndringAvslagScenarioer.avslagPgaAktivitet(
+            FOM, AktivitetsvilkåretIkkeOppfyltÅrsak.FRAVÆR_FRA_PLANLAGT_AKTIVITET, null);
+        var behandling = lagBehandling(scenario);
+
+        GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
+        assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_ENDRING_AVSLAG);
+
+        assertThatHtml(generertBrev.dokument().html())
+            .containsHtmlSubSequenceOnce(
+                "<h1>Nav har endret aktivitetspengene dine</h1>",
+                "Fra " + brevDatoString(aktivitetsperiode(scenario).getFom()) + " til "
+                    + brevDatoString(aktivitetsperiode(scenario).getTom()) + " får du ikke aktivitetspenger. "
+                    + "For å ha rett til aktivitetspenger må du følge aktivitetsplanen din. "
+                    + "Fordi du ikke deltok i aktivitetene som var planlagt for deg i denne perioden, får du ikke aktivitetspenger."
+            )
+            .asPlainTextContains(VedtaksbrevVerifikasjon.hjemmelsetning("8").trim())
+            .asPlainTextNotContains(MELD_FRA_OM_ENDRINGER);
+    }
+
+    @DisplayName("Endring/avslag fordi du avstår fra tilbud om jobb")
+    @Test
+    void endringAvslagAktivitetFordiDuAvstårFraTilbudOmJobb() {
+        var scenario = AktivitetspengerEndringAvslagScenarioer.avslagPgaAktivitet(
+            FOM, AktivitetsvilkåretIkkeOppfyltÅrsak.AVSTÅR_FRA_TILBUD_OM_ARBEID_UTEN_RIMELIG_GRUNN, null);
+        var behandling = lagBehandling(scenario);
+
+        GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
+        assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_ENDRING_AVSLAG);
+
+        assertThatHtml(generertBrev.dokument().html())
+            .containsHtmlSubSequenceOnce(
+                "<h1>Nav har endret aktivitetspengene dine</h1>",
+                "Fra " + brevDatoString(aktivitetsperiode(scenario).getFom()) + " til "
+                    + brevDatoString(aktivitetsperiode(scenario).getTom()) + " får du ikke aktivitetspenger. "
+                    + "For å ha rett til aktivitetspenger må du starte i en jobb når du har muligheten til det. "
+                    + "Fordi du ikke startet i en jobb da du hadde mulighet til det i denne perioden, får du ikke aktivitetspenger."
+            )
+            .asPlainTextContains(VedtaksbrevVerifikasjon.hjemmelsetning("8").trim())
+            .asPlainTextNotContains(MELD_FRA_OM_ENDRINGER);
+    }
+
+    private static Periode aktivitetsperiode(AktivitetspengerTestScenario scenario) {
+        return scenario.vilkårsavklaringer().get(VilkårType.AKTIVITETSVILKÅR).getFirst().periode();
     }
 
     private static Periode bistandsperiode(AktivitetspengerTestScenario scenario) {

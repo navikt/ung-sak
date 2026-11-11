@@ -90,6 +90,8 @@ spec:
         - application: ung-tilbake
         - application: kabal-api
           namespace: klage
+        - application: modiacontextholder
+          namespace: personoversikt
       external:
         - host: "dokarkiv-q2.dev-fss-pub.nais.io"
         - host: "k9-abakus.dev-fss-pub.nais.io"
@@ -116,6 +118,18 @@ spec:
         - application: aktivitetspenger-sak-web
         - application: tilleggsstonader-integrasjoner
           namespace: tilleggsstonader
+        - application: behandlingsflyt
+          namespace: aap
+        - application: dp-oppslag-ytelser
+          namespace: teamdagpenger
+        - application: tiltakspenger-saksbehandling-api
+          namespace: tpts
+        - application: bidrag-grunnlag
+          namespace: bidrag
+        - application: bidrag-grunnlag-feature
+          namespace: bidrag
+        - application: azure-token-generator
+          namespace: nais
   gcp:
     sqlInstances:
       - type: POSTGRES_16
@@ -155,6 +169,8 @@ spec:
       value: k9saksbehandling.ung-vedtakhendelse
     - name: KAFKA_STONADSTATISTIKK_TOPIC
       value: k9saksbehandling.aapen-ung-stonadstatistikk-v1
+    - name: KAFKA_STONADSTATISTIKK_AKTIVITETSPENGER_TOPIC
+      value: k9saksbehandling.aapen-aktivitetspenger-stonadstatistikk-v1
     - name: HENDELSE_PERSON_LEESAH_TOPIC
       value: pdl.leesah-v1
     - name: KAFKA_JOURNAL_TOPIC
@@ -231,6 +247,12 @@ spec:
       value: http://kabal-api.klage
     - name: KABAL_SCOPE
       value: api://dev-gcp.klage.kabal-api/.default
+    - name: MODIACONTEXTHOLDER_URL
+      value: http://modiacontextholder.personoversikt
+    - name: MODIACONTEXTHOLDER_SCOPE
+      value: api://dev-gcp.personoversikt.modiacontextholder/.default
+    - name: MODIAPERSONOVERSIKT_URL
+      value: https://modiapersonoversikt.intern.dev.nav.no
     - name: INNTEKTSKOMPONENTEN_URL
       value: https://ikomp-q2.dev-fss-pub.nais.io/rest/v2/abonnement
     - name: INNTEKTSKOMPONENTEN_SCOPE
@@ -273,6 +295,10 @@ spec:
       value: "true"
     - name: REVURDERING_AVP_ENABLED
       value: "true"
+    - name: KONTROLLBEHANDLING_UNG_ENABLED
+      value: "false"
+    - name: KONTROLLBEHANDLING_AVP_ENABLED
+      value: "false"
     - name: INTEGRASJON_KABAL
       value: "true"
     - name: PUBLISER_KONTROLLERT_INNTEKT_METRIKK_ENABLED
@@ -281,9 +307,9 @@ spec:
       value: "true"
     - name: PROGRAMPERIODE_ENDRING_ENABLED
       value: "true"
-    - name: AKTIVITETSPENGER_INNTEKTSGRUNNLAG_ENABLED
-      value: "false"
     - name: AKTIVITETSPENGER_MIKROFRONTEND_ENABLED
+      value: "true"
+    - name: STONADSTATISTIKK_AKTIVITETSPENGER_ENABLED
       value: "true"
 
       # Konfigurasjoner
@@ -303,6 +329,8 @@ spec:
       value: "PT30M"
     - name: HENT_INNTEKT_HENDElSER_INTERVALL
       value: "PT1M"
+    - name: KONTROLL_FORSTE_MND_VIRKNIGSDATO
+      value: "2026-07"
 
     # Audit logging
     - name: AUDITLOGGER_ENABLED

@@ -64,6 +64,25 @@ public class AktivitetspengerOpphørScenarioer {
             .build();
     }
 
+    public static AktivitetspengerTestScenario opphørPgaAktivitet(LocalDate fom,
+                                                                  AktivitetsvilkåretIkkeOppfyltÅrsak ikkeOppfyltÅrsak,
+                                                                  String fritekstTilBrev) {
+        var opphørtVilkårPeriode = opphørtPeriode(fom);
+
+        var vurderinger = InngangsvilkårVurderingTestData.builder()
+            .medAktivitetsvilkårResultat(opphørtVilkårPeriode, false, ikkeOppfyltÅrsak, fritekstTilBrev)
+            .build();
+
+        return opphørBuilder(fom, opphørtVilkårPeriode)
+            .medTriggere(Set.of(new Trigger(BehandlingÅrsakType.ENDRET_AKTIVITET, DatoIntervallEntitet.fra(lagPeriodeMedEttÅrFra(fom)))))
+            .medInngangsvilkårVurderinger(vurderinger)
+            .medVilkår(VilkårType.AKTIVITETSVILKÅR,
+                avslåttTidslinje(opphørtVilkårPeriode, Avslagsårsak.AKTIVITETSVILKÅR_GENERELL_AVSLAGSÅRSAK, fritekstTilBrev))
+            .medVilkårsavklaringer(VilkårType.AKTIVITETSVILKÅR,
+                List.of(VilkårsavklaringTestData.opphør(opphørtVilkårPeriode, ikkeOppfyltÅrsak, AktivitetsavklaringKildeType.BRUKER)))
+            .build();
+    }
+
     public static AktivitetspengerTestScenario opphørPgaBistand(LocalDate fom, String fritekstTilBrev) {
         return opphørPgaBistand(fom, BistandsvilkårIkkeOppfyltÅrsak.KOMMET_I_ARBEID, fritekstTilBrev);
     }
@@ -158,7 +177,7 @@ public class AktivitetspengerOpphørScenarioer {
         ));
 
         var beregningsgrunnlag = new LocalDateTimeline<>(List.of(
-            new LocalDateSegment<>(fom, null, lagBeregningsgrunnlag(fom))
+            new LocalDateSegment<>(fom, null, lagBeregningsgrunnlagMedIngenPgi(fom))
         ));
 
         return AktivitetspengerTestScenario.builder()

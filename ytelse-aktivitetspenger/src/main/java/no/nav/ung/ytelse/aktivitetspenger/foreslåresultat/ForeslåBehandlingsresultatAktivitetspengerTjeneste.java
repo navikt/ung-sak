@@ -1,32 +1,27 @@
 package no.nav.ung.ytelse.aktivitetspenger.foreslåresultat;
 
-import java.util.List;
-
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.inject.Any;
-import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
-
 import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.fpsak.tidsserie.StandardCombinators;
-import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
-import no.nav.ung.kodeverk.vilkår.Avklaringtype;
-import no.nav.ung.kodeverk.vilkår.Avslagsårsak;
-import no.nav.ung.kodeverk.vilkår.Utfall;
-import no.nav.ung.kodeverk.vilkår.VilkårType;
-import no.nav.ung.kodeverk.vilkår.VilkårsavklaringÅrsaker;
+import no.nav.ung.kodeverk.vilkår.*;
 import no.nav.ung.sak.behandling.BehandlingReferanse;
 import no.nav.ung.sak.behandlingskontroll.FagsakYtelseTypeRef;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepository;
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepositoryProvider;
+import no.nav.ung.sak.behandlingslager.behandling.vilkår.Vilkår;
 import no.nav.ung.sak.behandlingslager.behandling.vilkår.Vilkårene;
 import no.nav.ung.sak.domene.behandling.steg.foreslåresultat.ForeslåBehandlingsresultatTjeneste;
 import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
 import no.nav.ung.sak.domene.typer.tid.TidslinjeUtil;
 import no.nav.ung.sak.inngangsvilkår.avklaring.VilkårsavklaringTjeneste;
+import no.nav.ung.sak.kontrakt.vilkår.VilkårUtfallSamlet;
+import no.nav.ung.sak.vilkår.SamletVilkårsutfallTjeneste;
 import no.nav.ung.ytelse.aktivitetspenger.navkontor.AktivitetspengerVilkårsPerioderTilVurderingTjeneste;
+
+import java.util.List;
 
 @FagsakYtelseTypeRef(FagsakYtelseType.AKTIVITETSPENGER)
 @ApplicationScoped
@@ -34,7 +29,7 @@ public class ForeslåBehandlingsresultatAktivitetspengerTjeneste extends Foresl�
 
     private BehandlingRepository behandlingRepository;
     private AktivitetspengerVilkårsPerioderTilVurderingTjeneste vilkårsPerioderTilVurderingTjeneste;
-    private Instance<VilkårsavklaringTjeneste> alleVilkårsavklaringTjenester;
+    private VilkårsavklaringTjeneste vilkårsavklaringTjeneste;
 
     ForeslåBehandlingsresultatAktivitetspengerTjeneste() {
         // for proxy
@@ -43,16 +38,24 @@ public class ForeslåBehandlingsresultatAktivitetspengerTjeneste extends Foresl�
     @Inject
     public ForeslåBehandlingsresultatAktivitetspengerTjeneste(BehandlingRepositoryProvider repositoryProvider,
                                                               @FagsakYtelseTypeRef(FagsakYtelseType.AKTIVITETSPENGER) AktivitetspengerVilkårsPerioderTilVurderingTjeneste vilkårsPerioderTilVurderingTjeneste,
-                                                              @Any Instance<VilkårsavklaringTjeneste> alleVilkårsavklaringTjenester) {
+                                                              VilkårsavklaringTjeneste vilkårsavklaringTjeneste) {
         super(repositoryProvider);
         this.behandlingRepository = repositoryProvider.getBehandlingRepository();
         this.vilkårsPerioderTilVurderingTjeneste = vilkårsPerioderTilVurderingTjeneste;
-        this.alleVilkårsavklaringTjenester = alleVilkårsavklaringTjenester;
+        this.vilkårsavklaringTjeneste = vilkårsavklaringTjeneste;
     }
 
     @Override
     protected DatoIntervallEntitet getMaksPeriode(Long behandlingId) {
         Behandling behandling = behandlingRepository.hentBehandling(behandlingId);
+        var timeline = finnTidslinjeTilVurdering(behandlingId);
+        if (timeline.isEmpty()) {
+            return behandling.getFagsak().getPeriode();
+        }
+        return DatoIntervallEntitet.fraOgMedTilOgMed(timeline.getMinLocalDate(), timeline.getMaxLocalDate());
+    }
+
+    private LocalDateTimeline<Boolean> finnTidslinjeTilVurdering(Long behandlingId) {
         var definerendeVilkår = vilkårsPerioderTilVurderingTjeneste.definerendeVilkår();
         var timeline = new LocalDateTimeline<Boolean>(List.of());
 
@@ -62,10 +65,7 @@ public class ForeslåBehandlingsresultatAktivitetspengerTjeneste extends Foresl�
                 StandardCombinators::coalesceRightHandSide, LocalDateTimeline.JoinStyle.CROSS_JOIN
             );
         }
-        if (timeline.isEmpty()) {
-            return behandling.getFagsak().getPeriode();
-        }
-        return DatoIntervallEntitet.fraOgMedTilOgMed(timeline.getMinLocalDate(), timeline.getMaxLocalDate());
+        return timeline;
     }
 
     /**
@@ -79,12 +79,33 @@ public class ForeslåBehandlingsresultatAktivitetspengerTjeneste extends Foresl�
 
         return VilkårsavklaringÅrsaker.alle().entrySet().stream()
             .filter(entry -> behandlingÅrsaker.contains(entry.getValue()))
-            .anyMatch(entry -> harOpphørMedAvslag(ref.getBehandlingId(), vilkårene, entry.getKey(), entry.getValue()));
+            .anyMatch(entry -> harOpphørMedAvslag(ref.getBehandlingId(), vilkårene, entry.getKey()));
     }
 
-    private boolean harOpphørMedAvslag(Long behandlingId, Vilkårene vilkårene, VilkårType vilkårType, BehandlingÅrsakType årsak) {
-        return VilkårsavklaringTjeneste.finnForÅrsak(alleVilkårsavklaringTjenester, årsak).stream()
-            .flatMap(tjeneste -> tjeneste.hentSenesteForeslåtteAvklaringForBehandling(behandlingId).stream())
+    @Override
+    protected boolean skalBehandlingResultatSettesTilAvslått(BehandlingReferanse ref, Vilkårene vilkårene) {
+        var behandlingId = ref.getBehandlingId();
+        if (harKunAvslåttVilkårutfallIVurdertePerioder(vilkårene, behandlingId)) {
+            return true;
+        }
+        return skalAvslåsBasertPåAndreForhold(ref);
+    }
+
+    private boolean harKunAvslåttVilkårutfallIVurdertePerioder(Vilkårene vilkårene, Long behandlingId) {
+        LocalDateTimeline<VilkårUtfallSamlet> samletVilkårutfall = SamletVilkårsutfallTjeneste.samleVilkårUtfall(vilkårene);
+        for (Vilkår vilkår : vilkårene.getVilkårene()) {
+            LocalDateTimeline<Boolean> tilVurdering = TidslinjeUtil.tilTidslinje(vilkårsPerioderTilVurderingTjeneste.utled(behandlingId, vilkår.getVilkårType()));
+            var vurderteUtfall = samletVilkårutfall.intersection(tilVurdering);
+            if (!vurderteUtfall.isEmpty() && vurderteUtfall.stream()
+                .allMatch(it -> it.getValue().getSamletUtfall() == Utfall.IKKE_OPPFYLT)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean harOpphørMedAvslag(Long behandlingId, Vilkårene vilkårene, VilkårType vilkårType) {
+        return vilkårsavklaringTjeneste.hentSenesteForeslåtteAvklaringForBehandling(behandlingId, vilkårType).stream()
             .filter(avklaring -> Avklaringtype.OPPHØR.equals(avklaring.avklaringtype()))
             .anyMatch(avklaring -> harAvslagIPeriode(vilkårene, vilkårType, avklaring.periode()));
     }

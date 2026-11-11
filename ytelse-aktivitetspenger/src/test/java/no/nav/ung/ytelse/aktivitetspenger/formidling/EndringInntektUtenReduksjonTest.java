@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class EndringInntektUtenReduksjonTest extends AbstractAktivitetspengerVedtaksbrevInnholdByggerTest {
 
-    private static final LocalDate FOM = LocalDate.of(2025, 8, 1);
+    private static final LocalDate FOM = LocalDate.of(2026, 11, 1);
 
     EndringInntektUtenReduksjonTest() {
         super(1, "Vi har ikke endret aktivitetspengene dine");
@@ -32,18 +32,18 @@ class EndringInntektUtenReduksjonTest extends AbstractAktivitetspengerVedtaksbre
 
         var forventet = VedtaksbrevVerifikasjon.medHeaderOgFooterManuell(fnr,
             "Vi har ikke endret aktivitetspengene dine " +
-                "Du har gitt oss beskjed om at du hadde inntekt i perioden fra 1. september 2025 til 30. september 2025. " +
-                "Vi har sjekket inntekten din i Aa-registeret, men arbeidsgiveren din har ikke registrert at du hadde en inntekt i perioden. " +
+                "Du har gitt oss beskjed om at du hadde inntekt i perioden fra 1. desember 2026 til 31. desember 2026. " +
+                "Vi har sjekket inntekten din i A-ordningen, men arbeidsgiveren din har ikke registrert at du hadde en inntekt i perioden. " +
                 "Vi har derfor kommet frem til at du får full utbetaling av aktivitetspenger for perioden. " +
                 "Pengene får du utbetalt innen fire dager. " +
-                VedtaksbrevVerifikasjon.hjemmelsetningFlereParagrafer("10–14"));
+                VedtaksbrevVerifikasjon.hjemmelsetning("14"));
 
         assertThatHtml(generertBrev.dokument().html())
             .asPlainTextIsEqualTo(forventet)
             .containsHtmlSubSequenceOnce(
                 "<h1>Vi har ikke endret aktivitetspengene dine</h1>",
                 "folketrygdloven <span class=\"ikke-bryt\">§ 25-13</span> tredje ledd",
-                "Trøndelag <span class=\"ikke-bryt\">§§ 10–14</span>."
+                "Trøndelag <span class=\"ikke-bryt\">§ 14</span>."
             );
     }
 

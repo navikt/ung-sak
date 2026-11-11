@@ -113,6 +113,11 @@ public class AbakusInntektArbeidYtelseTjeneste implements InntektArbeidYtelseTje
     }
 
     @Override
+    public void synkroniserGrunnlagFraKilde(Long kildeBehandlingId, Long målBehandlingId, Set<Dataset> dataset) {
+        asyncIayTjeneste.synkroniserIayGrunnlag(kildeBehandlingId, målBehandlingId, dataset);
+    }
+
+    @Override
     public void kopierGrunnlagFraEksisterendeBehandling(Long fraBehandlingId, Long tilBehandlingId, Set<Dataset> dataset) {
         asyncIayTjeneste.kopierIayGrunnlag(fraBehandlingId, tilBehandlingId, dataset);
     }

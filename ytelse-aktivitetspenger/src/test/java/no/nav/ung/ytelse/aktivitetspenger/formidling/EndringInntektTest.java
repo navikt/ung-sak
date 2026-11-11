@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdByggerTest {
 
-    private static final LocalDate FOM = LocalDate.of(2025, 8, 1);
+    private static final LocalDate FOM = LocalDate.of(2026, 11, 1);
 
     EndringInntektTest() {
         super(1, "Vi har endret aktivitetspengene dine");
@@ -29,11 +29,11 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
         var behandling = lagScenario(AktivitetspengerEndringInntektScenarioer.endringMedInntektPå10k(FOM));
         var forventet = VedtaksbrevVerifikasjon.medHeaderOgFooter(fnr,
             "Vi har endret aktivitetspengene dine " +
-                "Du får 8 382 kroner i aktivitetspenger for perioden fra 1. september 2025 til 30. september 2025 (før skatt). " +
+                "Du får 9 844 kroner i aktivitetspenger for perioden fra 1. desember 2026 til 31. desember 2026. " +
                 "Pengene får du utbetalt innen fire dager. " +
                 "Du får dette beløpet siden du hadde en inntekt på 10 000 kroner i denne perioden. " +
                 "Derfor har vi redusert aktivitetspengene dine med et beløp som tilsvarer 66 prosent av inntekten din. " +
-                VedtaksbrevVerifikasjon.hjemmelsetningFlereParagrafer("10–14"));
+                VedtaksbrevVerifikasjon.hjemmelsetning("14"));
 
         GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
         assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_ENDRING_INNTEKT);
@@ -51,14 +51,39 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
         var behandling = lagScenario(AktivitetspengerEndringInntektScenarioer.endringMedInntektPå10kFlereMnd(FOM));
         var forventet = VedtaksbrevVerifikasjon.medHeaderOgFooter(fnr,
             "Vi har endret aktivitetspengene dine " +
-                "Du får 8 382 kroner i aktivitetspenger for perioden fra 1. september 2025 til 30. september 2025 (før skatt). " +
+                "Du får 9 844 kroner i aktivitetspenger for perioden fra 1. desember 2026 til 31. desember 2026. " +
                 "Du får dette beløpet siden du hadde en inntekt på 10 000 kroner i denne perioden. " +
                 "Derfor har vi redusert aktivitetspengene dine med et beløp som tilsvarer 66 prosent av inntekten din. " +
-                "Du får 9 062 kroner i aktivitetspenger for perioden fra 1. oktober 2025 til 31. oktober 2025 (før skatt). " +
+                "Du får 8 400 kroner i aktivitetspenger for perioden fra 1. januar 2027 til 31. januar 2027. " +
                 "Du får dette beløpet siden du hadde en inntekt på 10 000 kroner i denne perioden. " +
                 "Derfor har vi redusert aktivitetspengene dine med et beløp som tilsvarer 66 prosent av inntekten din. " +
                 "Pengene får du utbetalt innen fire dager. " +
-                VedtaksbrevVerifikasjon.hjemmelsetningFlereParagrafer("10–14"));
+                VedtaksbrevVerifikasjon.hjemmelsetning("14"));
+
+        GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
+        assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_ENDRING_INNTEKT);
+
+        assertThatHtml(generertBrev.dokument().html())
+            .asPlainTextIsEqualTo(forventet)
+            .containsHtmlSubSequenceOnce(
+                "<h1>Vi har endret aktivitetspengene dine</h1>"
+            );
+    }
+
+    @DisplayName("Endringsbrev med flere perioder med ingen reduksjon i midten")
+    @Test
+    void inntekt_for_flere_mnd_med_0_inntekt_i_midten() {
+        var behandling = lagScenario(AktivitetspengerEndringInntektScenarioer.endringMedInntektPå10kUtenomMnd2(FOM));
+        var forventet = VedtaksbrevVerifikasjon.medHeaderOgFooter(fnr,
+            "Vi har endret aktivitetspengene dine " +
+                "Du får 9 844 kroner i aktivitetspenger for perioden fra 1. desember 2026 til 31. desember 2026. " +
+                "Du får dette beløpet siden du hadde en inntekt på 10 000 kroner i denne perioden. " +
+                "Derfor har vi redusert aktivitetspengene dine med et beløp som tilsvarer 66 prosent av inntekten din. " +
+                "Du får 7 700 kroner i aktivitetspenger for perioden fra 1. februar 2027 til 28. februar 2027. " +
+                "Du får dette beløpet siden du hadde en inntekt på 10 000 kroner i denne perioden. " +
+                "Derfor har vi redusert aktivitetspengene dine med et beløp som tilsvarer 66 prosent av inntekten din. " +
+                "Pengene får du utbetalt innen fire dager. " +
+                VedtaksbrevVerifikasjon.hjemmelsetning("14"));
 
         GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
         assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_ENDRING_INNTEKT);
@@ -76,10 +101,10 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
         var behandling = lagScenario(AktivitetspengerEndringInntektScenarioer.endringMedInntektIngenUtbetaling(FOM));
         var forventet = VedtaksbrevVerifikasjon.medHeaderOgFooter(fnr,
             "Vi har endret aktivitetspengene dine " +
-                "Du får ikke utbetalt aktivitetspenger for perioden fra 1. september 2025 til 30. september 2025. " +
-                "Det er fordi du hadde en inntekt på 23 000 kroner i denne perioden. " +
+                "Du får ikke utbetalt aktivitetspenger for perioden fra 1. desember 2026 til 31. desember 2026. " +
+                "Det er fordi du hadde en inntekt på 25 000 kroner i denne perioden. " +
                 standardTekstIngenUtbetalingEndringInntekt() +
-                VedtaksbrevVerifikasjon.hjemmelsetningFlereParagrafer("10–14"));
+                VedtaksbrevVerifikasjon.hjemmelsetning("14"));
 
         GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
         assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_ENDRING_INNTEKT);
@@ -98,13 +123,13 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
         var behandling = lagScenario(AktivitetspengerEndringInntektScenarioer.endringInntektRedusertOgIngenUtbetaling(FOM));
         var forventet = VedtaksbrevVerifikasjon.medHeaderOgFooter(fnr,
             "Vi har endret aktivitetspengene dine " +
-                "Du får 9 062 kroner i aktivitetspenger for perioden fra 1. oktober 2025 til 31. oktober 2025 (før skatt). " +
+                "Du får 8 400 kroner i aktivitetspenger for perioden fra 1. januar 2027 til 31. januar 2027. " +
                 "Pengene får du utbetalt innen fire dager. " +
                 "Du får dette beløpet siden du hadde en inntekt på 10 000 kroner i denne perioden. " +
-                "Du får ikke utbetalt aktivitetspenger for perioden fra 1. september 2025 til 30. september 2025. " +
-                "Det er fordi du hadde en inntekt på 23 000 kroner i denne perioden. " +
+                "Du får ikke utbetalt aktivitetspenger for perioden fra 1. desember 2026 til 31. desember 2026. " +
+                "Det er fordi du hadde en inntekt på 25 000 kroner i denne perioden. " +
                 standardTekstIngenUtbetalingEndringInntekt() +
-                VedtaksbrevVerifikasjon.hjemmelsetningFlereParagrafer("10–14"));
+                VedtaksbrevVerifikasjon.hjemmelsetning("14"));
 
         GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
         assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_ENDRING_INNTEKT);
@@ -120,17 +145,47 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
     @DisplayName("Endringsbrev for reduksjon av inntekt siste måned")
     @Test
     void endring_inntekt_siste_måned() {
-        LocalDate fom = LocalDate.of(2025, 12, 1);
+        LocalDate fom = LocalDate.of(2026, 12, 1);
         int inntektSisteMåned = 10000;
         var behandling = lagScenario(AktivitetspengerEndringInntektScenarioer.endringInntektSisteMåned_10dager(fom, inntektSisteMåned));
         var forventet = VedtaksbrevVerifikasjon.medHeaderOgFooter(fnr,
             "Vi har endret aktivitetspengene dine " +
-                "Du får 2 667 kroner i aktivitetspenger for perioden fra 1. mars 2026 til 10. mars 2026 (før skatt). " +
+                "Du får 3 424 kroner i aktivitetspenger for perioden fra 1. mars 2027 til 10. mars 2027. " +
                 "Pengene får du utbetalt innen fire dager. " +
                 "Siden du bare hadde aktivitetspenger for en del av måneden, " +
-                "brukte vi bare en del av inntekten din på 10 000 kroner i mars til å regne ut hvor mye du får for perioden fra 1. mars 2026 til 10. mars 2026. " +
-                "Se eksempel på nav.no/aktivitetspenger på hvordan vi regner ut aktivitetspengene dine for den siste måneden. " +
-                VedtaksbrevVerifikasjon.hjemmelsetningFlereParagrafer("10–14"));
+                "brukte vi bare en del av inntekten din på 10 000 kroner i mars til å regne ut hvor mye du får for perioden fra 1. mars 2027 til 10. mars 2027. " +
+                VedtaksbrevVerifikasjon.hjemmelsetning("14"));
+
+        GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
+        assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_ENDRING_INNTEKT);
+
+        assertThatHtml(generertBrev.dokument().html())
+            .asPlainTextIsEqualTo(forventet)
+            .containsHtmlSubSequenceOnce(
+                "<h1>Vi har endret aktivitetspengene dine</h1>"
+            );
+    }
+
+    @DisplayName("Endringsbrev med flere perioder med full, redusert og ingen utbetaling")
+    @Test
+    void inntekt_for_flere_mnd_med_full_redusert_og_ingen_utbetaling() {
+        var behandling = lagScenario(AktivitetspengerEndringInntektScenarioer.endringInntektAlleKombinasjoner(FOM));
+        var forventet = VedtaksbrevVerifikasjon.medHeaderOgFooter(fnr,
+            "Vi har endret aktivitetspengene dine " +
+                "Du får 8 400 kroner i aktivitetspenger for perioden fra 1. januar 2027 til 31. januar 2027. " +
+                "Du får dette beløpet siden du hadde en inntekt på 10 000 kroner i denne perioden. " +
+                "Du får 9 130 kroner i aktivitetspenger for perioden fra 1. april 2027 til 30. april 2027. " +
+                "Du får dette beløpet siden du hadde en inntekt på 10 000 kroner i denne perioden. " +
+                "Du får 2 400 kroner i aktivitetspenger for perioden fra 1. mai 2027 til 10. mai 2027. " +
+                "Siden du bare hadde aktivitetspenger for en del av måneden, " +
+                "brukte vi bare en del av inntekten din på 10 000 kroner i mai til å regne ut hvor mye du får for perioden fra 1. mai 2027 til 10. mai 2027. " +
+                "Pengene får du utbetalt innen fire dager. " +
+                "Du får ikke utbetalt aktivitetspenger for perioden fra 1. desember 2026 til 31. desember 2026. " +
+                "Det er fordi du hadde en inntekt på 25 000 kroner i denne perioden. " +
+                "Du får ikke utbetalt aktivitetspenger for perioden fra 1. mars 2027 til 31. mars 2027. " +
+                "Det er fordi du hadde en inntekt på 25 000 kroner i denne perioden. " +
+                standardTekstIngenUtbetalingEndringInntekt() +
+                VedtaksbrevVerifikasjon.hjemmelsetning("14"));
 
         GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
         assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_ENDRING_INNTEKT);
@@ -139,14 +194,14 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
             .asPlainTextIsEqualTo(forventet)
             .containsHtmlSubSequenceOnce(
                 "<h1>Vi har endret aktivitetspengene dine</h1>",
-                "<a title=\"aktivitetspenger\" href=\"https://www.nav.no/aktivitetspenger\">nav.no/aktivitetspenger</a>"
+                "<h2>Hvorfor får du ingen utbetaling?</h2>"
             );
     }
 
     private static String standardTekstIngenUtbetalingEndringInntekt() {
         return "Hvorfor får du ingen utbetaling? " +
             "Når du har inntekt, får du mindre i aktivitetspenger. " +
-            "Vi har regnet ut hva 66 prosent av inntekten din var for denne perioden, og så trakk vi dette beløpet fra pengene du får i aktivitetspenger. " +
+            "Vi regnet ut hva 66 prosent av inntekten din var for denne perioden, og så trakk vi dette beløpet fra aktivitetspengene dine. " +
             "Siden 66 prosent av inntekten din var høyere enn det du ville fått utbetalt i aktivitetspenger for denne perioden, får du ingen utbetaling. ";
     }
 
@@ -165,4 +220,3 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
         return lagScenario(AktivitetspengerEndringInntektScenarioer.endringMedInntektPå10k(FOM));
     }
 }
-

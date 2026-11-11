@@ -16,7 +16,6 @@ import no.nav.ung.ytelse.aktivitetspenger.testdata.InngangsvilkårVurderingTestD
 import no.nav.ung.ytelse.aktivitetspenger.testdata.VilkårUtfall;
 
 import java.time.LocalDate;
-import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -81,7 +80,13 @@ public class AktivitetspengerFørstegangsbehandlingScenarioer {
      * Kun høy sats (minstesats). Ingen inntektsgradering og ingen barn.
      */
     public static AktivitetspengerTestScenario innvilgetKunHøySats(LocalDate fom) {
-        return innvilgetMedÉnSatsBuilder(fom, fom.minusYears(30), høySatsBuilder(fom).build(), lagBeregningsgrunnlag(fom)).build();
+        return innvilgetMedÉnSatsBuilder(fom, fom.minusYears(30), høySatsBuilder(fom).build(), lagBeregningsgrunnlagMedIngenPgi(fom)).build();
+    }
+
+    public static AktivitetspengerTestScenario innvilgetKunHøySatsUtenInntektskontroll(LocalDate fom) {
+        return innvilgetMedÉnSatsBuilder(fom, fom.minusYears(30), høySatsBuilder(fom).build())
+            .medTilkjentYtelse(LocalDateTimeline.empty())
+            .build();
     }
 
     /**
@@ -120,13 +125,12 @@ public class AktivitetspengerFørstegangsbehandlingScenarioer {
      * Ingen inntektsgradering og ingen barn.
      */
     public static AktivitetspengerTestScenario innvilget24årBle25årførsteMåned(LocalDate fom) {
-        return innvilget24ÅrBle25ÅrBuilder(fom, lagBeregningsgrunnlag(fom), 0).build();
+        return innvilget24ÅrBle25ÅrBuilder(fom, lagBeregningsgrunnlagMedIngenPgi(fom), 0).build();
     }
 
     private static AktivitetspengerTestScenario.Builder innvilget24ÅrBle25ÅrBuilder(LocalDate fom, Beregningsgrunnlag beregningsgrunnlagVerdi, int antallBarn) {
         LocalDate tjuvefemårsdag = fom.plusDays(15);
         LocalDate fødselsdato = tjuvefemårsdag.minusYears(25);
-        LocalDate tom25årmnd = tjuvefemårsdag.with(TemporalAdjusters.lastDayOfMonth());
         var p = new LocalDateInterval(fom, fom.plusWeeks(52).minusDays(1));
 
         var lavSats = lavSatsMedBarnBuilder(p.getFomDato(), antallBarn).build();
@@ -137,25 +141,18 @@ public class AktivitetspengerFørstegangsbehandlingScenarioer {
             new LocalDateSegment<>(tjuvefemårsdag, p.getTomDato(), new AktivitetspengerSatsPeriode(new LocalDateInterval(tjuvefemårsdag, p.getTomDato()), høySats))
         ));
 
-        var satsGrunnlagTidslinje = new LocalDateTimeline<>(List.of(
-            new LocalDateSegment<>(fom, tjuvefemårsdag.minusDays(1), lavSats),
-            new LocalDateSegment<>(tjuvefemårsdag, p.getTomDato(), høySats)
-        ));
-
         var beregningsgrunnlag = new LocalDateTimeline<>(List.of(
             new LocalDateSegment<>(fom, null, beregningsgrunnlagVerdi)
         ));
 
-        LocalDateInterval tilkjentPeriode = new LocalDateInterval(fom, tom25årmnd);
-
         return førstegangsbehandlingBuilder(fom, fødselsdato)
             .medSatsperioder(satsperioder)
             .medBeregningsgrunnlag(beregningsgrunnlag)
-            .medTilkjentYtelse(tilkjentYtelsePerioder(lagSatserTidslinje(satsGrunnlagTidslinje, beregningsgrunnlag), tilkjentPeriode));
+            .medTilkjentYtelse(LocalDateTimeline.empty());
     }
 
     private static AktivitetspengerTestScenario.Builder innvilgetMedÉnSatsBuilder(LocalDate fom, LocalDate fødselsdato, AktivitetspengerSatsGrunnlag sats) {
-        return innvilgetMedÉnSatsBuilder(fom, fødselsdato, sats, lagBeregningsgrunnlag(fom));
+        return innvilgetMedÉnSatsBuilder(fom, fødselsdato, sats, lagBeregningsgrunnlagMedIngenPgi(fom));
     }
 
     private static AktivitetspengerTestScenario.Builder innvilgetMedÉnSatsBuilder(LocalDate fom, LocalDate fødselsdato, AktivitetspengerSatsGrunnlag sats, Beregningsgrunnlag beregningsgrunnlagVerdi) {
@@ -165,20 +162,14 @@ public class AktivitetspengerFørstegangsbehandlingScenarioer {
             new LocalDateSegment<>(fom, p.getTomDato(), new AktivitetspengerSatsPeriode(new LocalDateInterval(fom, p.getTomDato()), sats))
         ));
 
-        var satsGrunnlagTidslinje = new LocalDateTimeline<>(List.of(
-            new LocalDateSegment<>(fom, p.getTomDato(), sats)
-        ));
-
         var beregningsgrunnlag = new LocalDateTimeline<>(List.of(
             new LocalDateSegment<>(fom, null, beregningsgrunnlagVerdi)
         ));
 
-        LocalDateInterval tilkjentPeriode = new LocalDateInterval(fom, fom.with(TemporalAdjusters.lastDayOfMonth()));
-
         return førstegangsbehandlingBuilder(fom, fødselsdato)
             .medSatsperioder(satsperioder)
             .medBeregningsgrunnlag(beregningsgrunnlag)
-            .medTilkjentYtelse(tilkjentYtelsePerioder(lagSatserTidslinje(satsGrunnlagTidslinje, beregningsgrunnlag), tilkjentPeriode));
+            .medTilkjentYtelse(LocalDateTimeline.empty());
     }
 
     /**
@@ -222,6 +213,15 @@ public class AktivitetspengerFørstegangsbehandlingScenarioer {
     public static AktivitetspengerTestScenario avslåttMedlemskap(LocalDate fom, String fritekstBrev) {
         return fullAvslagScenario(fom, VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET, Avslagsårsak.SØKER_ER_IKKE_MEDLEM, fritekstBrev,
             InngangsvilkårVurderingTestData.builder());
+    }
+
+    public static AktivitetspengerTestScenario avslåttAktivitetVedForlengelse(LocalDate fom,
+                                                                               AktivitetsvilkåretIkkeOppfyltÅrsak ikkeOppfyltÅrsak,
+                                                                               String fritekstBrev) {
+        var vurderinger = InngangsvilkårVurderingTestData.builder()
+            .medAktivitetsvilkårResultat(false, ikkeOppfyltÅrsak, fritekstBrev);
+        return fullAvslagScenario(fom, VilkårType.AKTIVITETSVILKÅR,
+            Avslagsårsak.AKTIVITETSVILKÅR_GENERELL_AVSLAGSÅRSAK, fritekstBrev, vurderinger);
     }
 
     public static AktivitetspengerTestScenario avslåttBostedOgMedlemskap(LocalDate fom, String fritekstMedlemskap) {
@@ -355,16 +355,9 @@ public class AktivitetspengerFørstegangsbehandlingScenarioer {
             new LocalDateSegment<>(innvilgetPeriode, new AktivitetspengerSatsPeriode(innvilgetPeriode, høySats))
         ));
 
-        var satsGrunnlagTidslinje = new LocalDateTimeline<>(innvilgetPeriode, høySats);
-
         var beregningsgrunnlag = new LocalDateTimeline<>(List.of(
-            new LocalDateSegment<>(fom, null, lagBeregningsgrunnlag(fom))
+            new LocalDateSegment<>(fom, null, lagBeregningsgrunnlagMedIngenPgi(fom))
         ));
-
-        // Tilkjent ytelse beregnes ut inneværende måned, men aldri lenger enn den avkortede sluttdatoen
-        LocalDate a = fom.with(TemporalAdjusters.lastDayOfMonth());
-        LocalDate tilkjentTom = a.isBefore(tom) ? a : tom;
-        LocalDateInterval tilkjentPeriode = new LocalDateInterval(fom, tilkjentTom);
 
         var avkortetTidslinje = new LocalDateTimeline<>(List.of(
             new LocalDateSegment<>(innvilgetPeriode, VilkårUtfall.oppfylt()),
@@ -376,7 +369,7 @@ public class AktivitetspengerFørstegangsbehandlingScenarioer {
             .medSøknadsperioder(List.of(new Periode(fagsakPeriode.getFomDato(), fagsakPeriode.getTomDato())))
             .medSatsperioder(satsperioder)
             .medBeregningsgrunnlag(beregningsgrunnlag)
-            .medTilkjentYtelse(tilkjentYtelsePerioder(lagSatserTidslinje(satsGrunnlagTidslinje, beregningsgrunnlag), tilkjentPeriode))
+            .medTilkjentYtelse(LocalDateTimeline.empty())
             .medFødselsdato(fødselsdato)
             .medTriggere(Set.of(new Trigger(BehandlingÅrsakType.NY_SØKT_PERIODE, DatoIntervallEntitet.fra(fagsakPeriode))));
 
@@ -401,4 +394,3 @@ public class AktivitetspengerFørstegangsbehandlingScenarioer {
     }
 
 }
-

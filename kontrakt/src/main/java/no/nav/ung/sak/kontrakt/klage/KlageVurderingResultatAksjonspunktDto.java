@@ -12,6 +12,7 @@ import no.nav.ung.kodeverk.klage.KlageMedholdÅrsak;
 import no.nav.ung.kodeverk.klage.KlageVurderingOmgjør;
 import no.nav.ung.kodeverk.klage.KlageVurderingType;
 import no.nav.ung.sak.kontrakt.aksjonspunkt.BekreftetAksjonspunktDto;
+import no.nav.ung.sak.kontrakt.Patterns;
 
 import java.time.LocalDate;
 import java.util.Objects;
@@ -27,7 +28,7 @@ public abstract class KlageVurderingResultatAksjonspunktDto extends BekreftetAks
 
     // Økt størrelsen for å håndtere all fritekst som blir skrevet til klagebrev
     @Size(max = 100000)
-    @Pattern(regexp = TekstValideringRegex.FRITEKST)
+    @Pattern(regexp = Patterns.FRITEKSTBREV)
     private String fritekstTilBrev;
 
     @Size(max = 100)

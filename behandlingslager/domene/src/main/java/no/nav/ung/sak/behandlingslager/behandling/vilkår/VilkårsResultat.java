@@ -11,6 +11,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
 import no.nav.ung.sak.behandlingslager.BaseEntitet;
+import no.nav.ung.sak.diff.ChangeTracked;
 
 @Entity(name = "ResultatVilkårResultat")
 @Table(name = "RS_VILKARS_RESULTAT")
@@ -25,6 +26,7 @@ public class VilkårsResultat extends BaseEntitet {
 
     @ManyToOne
     @JoinColumn(name = "vilkarene_id", updatable = false)
+    @ChangeTracked // For endringssjekk ved oppdatering av parallelle behandlinger
     private Vilkårene vilkårene;
 
     @Column(name = "aktiv", nullable = false)

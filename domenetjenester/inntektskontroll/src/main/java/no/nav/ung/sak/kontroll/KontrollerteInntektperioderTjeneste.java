@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 
 /**
  * Tjeneste for oppretting og uthenting av kontrollerte perioder for rapportert inntekt
@@ -52,13 +53,30 @@ public class KontrollerteInntektperioderTjeneste {
     }
 
     /**
-     * Det er ikke påkrevd med kontroll av inntekt for første og siste måned.
-     * Dersom programperioden har endret seg fjernes allerede kontrollerte perioder dersom første og siste måned for programmet er endret.
-     * Dette for å unngå at utbetaling reduseres i disse månedene og potensielt også reduseres basert på feilaktig inntekt.
+     * Fjerner kontrollert inntekt for perioder som er fritatt for kontroll, har bortfalt eller skal vurderes på nytt.
      *
      * @param behandlingId BehandlingId
      */
     public void ryddPerioderFritattForKontrollEllerTilVurderingIBehandlingen(Long behandlingId) {
+        beholdPerioderSomOverlapper(behandlingId,
+            relevant -> relevant.disjoint(relevanteKontrollperioderUtleder.utledPerioderForKontrollAvInntekt(behandlingId)));
+    }
+
+    /**
+     * Fjerner kontrollert inntekt for perioder som er fritatt for kontroll eller har bortfalt. Perioder til vurdering
+     * beholdes, i motsetning til {@link #ryddPerioderFritattForKontrollEllerTilVurderingIBehandlingen(Long)}.
+     * <p>
+     * Brukes når kontrollperioder eller grunnlaget for relevante måneder er kopiert fra en annen behandling etter at
+     * behandlingen har ryddet i inntektskontrollen.
+     *
+     * @param behandlingId BehandlingId
+     */
+    public void fjernPerioderSomIkkeErRelevanteForKontroll(Long behandlingId) {
+        beholdPerioderSomOverlapper(behandlingId, UnaryOperator.identity());
+    }
+
+    private void beholdPerioderSomOverlapper(Long behandlingId,
+                                             UnaryOperator<LocalDateTimeline<RelevanteKontrollperioderUtleder.InfoOmRådata>> tidslinjeSomBeholdesUtleder) {
         final var kontrollertInntektPerioder = tilkjentYtelseRepository.hentKontrollertInntektPerioder(behandlingId);
         if (kontrollertInntektPerioder.isEmpty()) {
             return;
@@ -68,8 +86,7 @@ public class KontrollerteInntektperioderTjeneste {
         if (relevantForKontrollTidslinje.isEmpty()) {
             tilkjentYtelseRepository.lagre(behandlingId, new ArrayList<>());
         } else {
-            final var tidslinjeTilVurdering = relevanteKontrollperioderUtleder.utledPerioderForKontrollAvInntekt(behandlingId);
-            final var tidslinjeSomBeholdes = relevantForKontrollTidslinje.disjoint(tidslinjeTilVurdering);
+            final var tidslinjeSomBeholdes = tidslinjeSomBeholdesUtleder.apply(relevantForKontrollTidslinje);
             final var eksisterendePerioder = kontrollertInntektPerioder.get().getPerioder();
             final var perioderSomBeholdes = eksisterendePerioder.stream()
                 .filter(it -> !tidslinjeSomBeholdes.intersection(it.getPeriode().toLocalDateInterval()).isEmpty())

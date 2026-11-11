@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Properties;
 import java.util.concurrent.atomic.AtomicReference;
 
+import no.nav.ung.sak.diff.ChangeTracked;
 import no.nav.ung.sak.diff.DiffIgnore;
 import org.hibernate.Hibernate;
 import org.hibernate.annotations.DynamicInsert;
@@ -58,14 +59,17 @@ public class VilkårPeriode extends BaseEntitet implements IndexKey, Comparable<
         @AttributeOverride(name = "fomDato", column = @Column(name = "fom", nullable = false)),
         @AttributeOverride(name = "tomDato", column = @Column(name = "tom", nullable = false))
     })
+    @ChangeTracked // For endringssjekk ved oppdatering av parallelle behandlinger
     private DatoIntervallEntitet periode;
 
     @Convert(converter = UtfallKodeverdiConverter.class)
     @Column(name = "utfall", nullable = false)
+    @ChangeTracked // For endringssjekk ved oppdatering av parallelle behandlinger
     private Utfall utfall = Utfall.UDEFINERT;
 
     @Convert(converter = UtfallKodeverdiConverter.class)
     @Column(name = "overstyrt_utfall", nullable = false)
+    @ChangeTracked // For endringssjekk ved oppdatering av parallelle behandlinger
     private Utfall overstyrtUtfall = Utfall.UDEFINERT;
 
     @Convert(converter = VurderUtfallMerknadKodeverdiConverter.class)

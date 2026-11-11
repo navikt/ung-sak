@@ -11,6 +11,7 @@ import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.behandling.EndringsresultatDiff;
 import no.nav.ung.sak.behandlingslager.behandling.InternalManipulerBehandling;
 import no.nav.ung.sak.behandlingslager.hendelser.StartpunktType;
+import no.nav.ung.sak.behandlingslager.tilkjentytelse.KontrollertInntektPerioder;
 import no.nav.ung.sak.db.util.JpaExtension;
 import no.nav.ung.sak.domene.iay.modell.Inntekter;
 import no.nav.ung.sak.domene.registerinnhenting.EndringStartpunktTjeneste;
@@ -135,5 +136,23 @@ public class EndringskontrollerTest {
 
         // Assert
         verify(behandlingskontrollTjenesteMock, times(0)).behandlingTilbakeføringHvisTidligereBehandlingSteg(any(), any());
+    }
+
+    @Test
+    public void endrede_kontrollperioder_spoler_ikke_tilbake_fra_nav_kontorets_besluttersteg() {
+        var behandling = TestScenarioBuilder.builderMedSøknad(FagsakYtelseType.AKTIVITETSPENGER)
+            .medBehandlingType(BehandlingType.REVURDERING).lagMocked();
+        internalManipulerBehandling.forceOppdaterBehandlingSteg(behandling, BehandlingStegType.NAV_KONTOR_BESLUTTER_VILKÅR, BehandlingStegStatus.INNGANG);
+        when(startpunktTjenesteMock.utledStartpunktForDiffBehandlingsgrunnlag(any(), any())).thenReturn(StartpunktType.VURDER_KOMPLETTHET);
+        when(behandlingskontrollTjenesteMock.finnBehandlingSteg(StartpunktType.VURDER_KOMPLETTHET, FagsakYtelseType.AKTIVITETSPENGER, BehandlingType.REVURDERING))
+            .thenReturn(BehandlingStegType.VURDER_KOMPLETTHET);
+        when(behandlingskontrollTjenesteMock.sammenlignRekkefølge(FagsakYtelseType.AKTIVITETSPENGER, BehandlingType.REVURDERING,
+            BehandlingStegType.NAV_KONTOR_BESLUTTER_VILKÅR, BehandlingStegType.VURDER_KOMPLETTHET)).thenReturn(-1);
+        var endringskontroller = new Endringskontroller(behandlingskontrollTjenesteMock, startpunktTjenesteProviderMock, null, historikkinnslagTjenesteMock);
+
+        endringskontroller.spolTilStartpunkt(behandling, EndringsresultatDiff.medDiff(KontrollertInntektPerioder.class, 1L, 2L));
+
+        verify(behandlingskontrollTjenesteMock, never()).behandlingTilbakeføringHvisTidligereBehandlingSteg(any(), any());
+        verify(behandlingskontrollTjenesteMock, never()).taBehandlingAvVentSetAlleAutopunktUtført(any(), any());
     }
 }

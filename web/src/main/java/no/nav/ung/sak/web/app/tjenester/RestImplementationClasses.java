@@ -26,6 +26,7 @@ import no.nav.ung.sak.web.app.tjenester.behandling.vilkår.ForutgåendeMedlemska
 import no.nav.ung.sak.web.app.tjenester.behandling.vilkår.VilkårRestTjeneste;
 import no.nav.ung.sak.web.app.tjenester.dokument.DokumentRestTjeneste;
 import no.nav.ung.sak.web.app.tjenester.ekstern.tilleggsstonader.TilleggsstonaderRestTjeneste;
+import no.nav.ung.sak.web.app.tjenester.ekstern.ytelse.EksternYtelseRestTjeneste;
 import no.nav.ung.sak.web.app.tjenester.etterlysning.EtterlysningRestTjeneste;
 import no.nav.ung.sak.web.app.tjenester.fagsak.FagsakRestTjeneste;
 import no.nav.ung.sak.web.app.tjenester.fordeling.FordelHendelseRestTjeneste;
@@ -38,6 +39,7 @@ import no.nav.ung.sak.web.app.tjenester.klage.KlageRestTjeneste;
 import no.nav.ung.sak.web.app.tjenester.kodeverk.KodeverkRestTjeneste;
 import no.nav.ung.sak.web.app.tjenester.kravperioder.PerioderTilBehandlingMedKildeRestTjeneste;
 import no.nav.ung.sak.web.app.tjenester.microsoftgraph.ForvaltningTestRestTjeneste;
+import no.nav.ung.sak.web.app.tjenester.modia.ModiaRestTjeneste;
 import no.nav.ung.sak.web.app.tjenester.notat.NotatRestTjeneste;
 import no.nav.ung.sak.web.app.tjenester.register.RedirectToRegisterRestTjeneste;
 import no.nav.ung.sak.web.app.tjenester.saksbehandler.InitielleLinksRestTjeneste;
@@ -81,6 +83,7 @@ public class RestImplementationClasses {
         classes.add(AktørRestTjeneste.class);
         classes.add(IAYRegisterdataCallbackRestTjeneste.class);
         classes.add(RedirectToRegisterRestTjeneste.class);
+        classes.add(ModiaRestTjeneste.class);
 
         classes.add(UngdomsytelseRestTjeneste.class);
         classes.add(KontrollerInntektRestTjeneste.class);
@@ -97,6 +100,7 @@ public class RestImplementationClasses {
         classes.add(KlageRestTjeneste.class);
 
         classes.add(TilleggsstonaderRestTjeneste.class);
+        classes.add(EksternYtelseRestTjeneste.class);
 
         // Forvaltningstjenester - fjernes løpende
         classes.add(ProsessTaskRestTjeneste.class);
