@@ -435,12 +435,16 @@ class VurderFaktaOmBistandOppdatererTest {
     }
 
     private static VurderFaktaOmBistandDto dtoUtenVarsel(ÅpenPeriode periode, BistandsvilkårIkkeOppfyltÅrsak årsak) {
-        var vurdering = new BistandAvklaringIkkeOppfyltDto(årsak, true, null, BEGRUNNELSE_IKKE_VARSEL, BistandsavklaringKildeType.BRUKER, null);
+        var vurdering = new BistandAvklaringIkkeOppfyltDto(årsak, "begrunnelse", false, null, BEGRUNNELSE_IKKE_VARSEL, BistandsavklaringKildeType.BRUKER, null);
         return new VurderFaktaOmBistandDto(List.of(new BistandFaktaavklaringPeriodeDto(periode, vurdering)), "begrunnelse");
     }
 
     private static VurderFaktaOmBistandDto dtoMedVarsel(ÅpenPeriode periode, BistandsvilkårIkkeOppfyltÅrsak årsak) {
-        var vurdering = new BistandAvklaringIkkeOppfyltDto(årsak, false, "Fritekst til varsel", null, BistandsavklaringKildeType.BRUKER, null);
+        return dtoMedVarsel(periode, årsak, "begrunnelse");
+    }
+
+    private static VurderFaktaOmBistandDto dtoMedVarsel(ÅpenPeriode periode, BistandsvilkårIkkeOppfyltÅrsak årsak, String begrunnelse) {
+        var vurdering = new BistandAvklaringIkkeOppfyltDto(årsak, begrunnelse, true, "Fritekst til varsel", null, BistandsavklaringKildeType.BRUKER, null);
         return new VurderFaktaOmBistandDto(List.of(new BistandFaktaavklaringPeriodeDto(periode, vurdering)), "begrunnelse");
     }
 }
