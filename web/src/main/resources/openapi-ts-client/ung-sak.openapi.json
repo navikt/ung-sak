@@ -2298,9 +2298,6 @@
           "periode" : {
             "$ref" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.ÅpenPeriode"
           },
-          "skalSendeVarsel" : {
-            "type" : "boolean"
-          },
           "vurdering" : {
             "$ref" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.vilkår.BostedVurderingIkkeOppfyltDto"
           }
@@ -2362,6 +2359,9 @@
             "minLength" : 0,
             "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
+          },
+          "skalSendeVarsel" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "fraflyttingsÅrsak", "kilde" ],
