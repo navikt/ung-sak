@@ -87,7 +87,7 @@ class BistandOppgaveOppretterTest {
         var dto = capturerOppgave();
         assertThat(dto.oppgavetypeData()).isEqualTo(new BekreftBistandOppgavetypeDataDto(
             FOM, TOM,
-            no.nav.ung.brukerdialog.kontrakt.oppgaver.typer.bistand.BistandsvilkårIkkeOppfyltÅrsak.IKKE_14A_VEDTAK,
+            no.nav.ung.brukerdialog.kontrakt.oppgaver.typer.bistand.BistandsvilkårIkkeOppfyltÅrsak.ANNET,
             "Ingen oppfølging registrert.",
             no.nav.ung.brukerdialog.kontrakt.oppgaver.typer.bistand.BistandsavklaringKildeType.BRUKER, null));
         assertThat(dto.journalføring().saksnummer().getVerdi()).isEqualTo("123");
@@ -105,7 +105,7 @@ class BistandOppgaveOppretterTest {
         var dto = capturerOppgave();
         assertThat(dto.oppgavetypeData()).isEqualTo(new BekreftBistandOpphørOppgavetypeDataDto(
             FOM,
-            no.nav.ung.brukerdialog.kontrakt.oppgaver.typer.bistand.BistandsvilkårIkkeOppfyltÅrsak.IKKE_14A_VEDTAK,
+            no.nav.ung.brukerdialog.kontrakt.oppgaver.typer.bistand.BistandsvilkårIkkeOppfyltÅrsak.ANNET,
             "Oppfølgingsvedtaket er avsluttet.",
             no.nav.ung.brukerdialog.kontrakt.oppgaver.typer.bistand.BistandsavklaringKildeType.ANNET, "veilederen din"));
     }
