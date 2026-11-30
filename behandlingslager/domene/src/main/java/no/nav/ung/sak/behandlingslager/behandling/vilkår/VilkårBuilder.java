@@ -22,7 +22,6 @@ public class VilkårBuilder {
     private KantIKantVurderer kantIKantVurderer = new IngenVurdering();
     private LocalDateTimeline<WrappedVilkårPeriode> vilkårTidslinje;
     private LocalDateTimeline<WrappedVilkårPeriode> fagsakTidslinje = null;
-    private final Set<LocalDate> startdatoerForNabotilbakestilling = new HashSet<>();
     private boolean bygget = false;
 
     /**
@@ -106,27 +105,18 @@ public class VilkårBuilder {
         return this;
     }
 
-    public VilkårBuilder tilbakestill(DatoIntervallEntitet periode) {
-        return tilbakestill(periode, true);
-    }
-
-    public VilkårBuilder tilbakestill(DatoIntervallEntitet periode, boolean tilbakestillNestePeriode) {
-        return tilbakestill(new TreeSet<>(Set.of(periode)), tilbakestillNestePeriode);
+    public VilkårBuilder tilbakestill(DatoIntervallEntitet periode ) {
+        validerBuilder();
+        tilbakestill(new TreeSet<>(Set.of(periode)));
+        return this;
     }
 
     public VilkårBuilder tilbakestill(NavigableSet<DatoIntervallEntitet> perioder) {
-        return tilbakestill(perioder, true);
-    }
-
-    public VilkårBuilder tilbakestill(NavigableSet<DatoIntervallEntitet> perioder, boolean tilbakestillNestePeriode) {
         validerBuilder();
         for (DatoIntervallEntitet periode : perioder) {
             var segment = new LocalDateSegment<WrappedVilkårPeriode>(periode.getFomDato(), periode.getTomDato(), null);
             var periodeTidslinje = new LocalDateTimeline<>(List.of(segment));
             this.vilkårTidslinje = vilkårTidslinje.disjoint(periodeTidslinje);
-            if (tilbakestillNestePeriode && periode.getTomDato().isBefore(LocalDate.MAX)) {
-                startdatoerForNabotilbakestilling.add(periode.getTomDato().plusDays(1));
-            }
         }
         return this;
     }
@@ -216,7 +206,7 @@ public class VilkårBuilder {
             .map(this::opprettHoldKonsistens)
             .map(WrappedVilkårPeriode::getVilkårPeriode)
             .collect(Collectors.toCollection(TreeSet::new));
-        var vilkårsPerioder = tilbakestillNaboperioder(sammenkobleOgJusterUtfallHvisEnPeriodeTilVurdering(vilkårsPerioderRaw));
+        var vilkårsPerioder = sammenkobleOgJusterUtfallHvisEnPeriodeTilVurdering(vilkårsPerioderRaw);
         vilkåret.setPerioder(new ArrayList<>(vilkårsPerioder));
         Objects.requireNonNull(vilkåret.getVilkårType(), "Mangler vilkårType");
         return vilkåret;
@@ -225,15 +215,6 @@ public class VilkårBuilder {
     VilkårBuilder medFullstendigTidslinje(LocalDateTimeline<WrappedVilkårPeriode> fagsakTidslinje) {
         this.fagsakTidslinje = fagsakTidslinje;
         return this;
-    }
-
-    private NavigableSet<VilkårPeriode> tilbakestillNaboperioder(NavigableSet<VilkårPeriode> perioder) {
-        // Utfallet endres etter periodiseringen, slik at naboregelen ikke slår sammen perioder.
-        return perioder.stream()
-            .map(periode -> startdatoerForNabotilbakestilling.contains(periode.getFom())
-                ? new VilkårPeriodeBuilder(periode).medUtfall(Utfall.IKKE_VURDERT).build()
-                : periode)
-            .collect(Collectors.toCollection(TreeSet::new));
     }
 
     private NavigableSet<VilkårPeriode> sammenkobleOgJusterUtfallHvisEnPeriodeTilVurdering(NavigableSet<VilkårPeriode> vilkårsPerioderRaw) {
@@ -304,7 +285,7 @@ public class VilkårBuilder {
             .map(this::opprettHoldKonsistens)
             .map(WrappedVilkårPeriode::getVilkårPeriode)
             .collect(Collectors.toCollection(TreeSet::new));
-        var vilkårsPerioder = tilbakestillNaboperioder(sammenkobleOgJusterUtfallHvisEnPeriodeTilVurdering(vilkårsPerioderRaw))
+        var vilkårsPerioder = sammenkobleOgJusterUtfallHvisEnPeriodeTilVurdering(vilkårsPerioderRaw)
             .stream()
             .map(it -> new LocalDateSegment<>(it.getFom(), it.getTom(), new WrappedVilkårPeriode(it)))
             .collect(Collectors.toList());

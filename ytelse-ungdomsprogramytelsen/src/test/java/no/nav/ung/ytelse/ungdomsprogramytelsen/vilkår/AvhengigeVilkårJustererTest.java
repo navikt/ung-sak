@@ -7,7 +7,6 @@ import no.nav.ung.kodeverk.vilkår.Utfall;
 import no.nav.ung.kodeverk.vilkår.VilkårType;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.behandling.vilkår.*;
-import no.nav.ung.sak.behandlingslager.behandling.vilkår.periode.VilkårPeriode;
 import no.nav.ung.sak.db.util.JpaExtension;
 import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
 import no.nav.ung.sak.test.util.behandling.ungdomsprogramytelse.TestScenarioBuilder;
@@ -20,7 +19,7 @@ import java.time.LocalDate;
 import java.util.Set;
 import java.util.TreeSet;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 @ExtendWith(JpaExtension.class)
 @ExtendWith(CdiAwareExtension.class)
@@ -161,34 +160,6 @@ class AvhengigeVilkårJustererTest {
         assertThat(perioderAvhengigVilkår.get(0).getUtfall()).isEqualTo(Utfall.IKKE_VURDERT);
         assertThat(perioderAvhengigVilkår.get(0).getFom()).isEqualTo(innvilgetPeriode.getFomDato());
         assertThat(perioderAvhengigVilkår.get(0).getTom()).isEqualTo(innvilgetPeriode.getTomDato());
-    }
-
-    @Test
-    void skal_bare_tilbakestille_neste_avhengige_segment_uten_å_endre_segmentgrensene() {
-        var start = LocalDate.of(2026, 1, 1);
-        var før = DatoIntervallEntitet.fraOgMedTilOgMed(start, start.plusDays(2));
-        var avslått = DatoIntervallEntitet.fraOgMedTilOgMed(start.plusDays(3), start.plusDays(5));
-        var neste = DatoIntervallEntitet.fraOgMedTilOgMed(start.plusDays(6), start.plusDays(8));
-        var etter = DatoIntervallEntitet.fraOgMedTilOgMed(start.plusDays(9), start.plusDays(11));
-        var resultatBuilder = new VilkårResultatBuilder();
-        var ungdomsprogramBuilder = resultatBuilder.hentBuilderFor(VilkårType.UNGDOMSPROGRAMVILKÅRET);
-        var alderBuilder = resultatBuilder.hentBuilderFor(VilkårType.ALDERSVILKÅR);
-        for (var periode : new DatoIntervallEntitet[]{før, avslått, neste, etter}) {
-            lagPeriodeMedUtfall(ungdomsprogramBuilder, periode, periode.equals(avslått) ? Utfall.IKKE_OPPFYLT : Utfall.OPPFYLT);
-            lagPeriodeMedUtfall(alderBuilder, periode, Utfall.OPPFYLT);
-        }
-        resultatBuilder.leggTil(ungdomsprogramBuilder).leggTil(alderBuilder);
-        vilkårResultatRepository.lagre(behandling.getId(), resultatBuilder.build());
-
-        avhengigeVilkårJusterer.fjernAvslåttePerioderForAvhengigeVilkår(behandling.getId(),
-            new TreeSet<>(Set.of(avslått)), Set.of(VilkårType.ALDERSVILKÅR), VilkårType.UNGDOMSPROGRAMVILKÅRET);
-        em.flush();
-        em.clear();
-
-        var perioder = vilkårResultatRepository.hent(behandling.getId()).getVilkår(VilkårType.ALDERSVILKÅR).orElseThrow().getPerioder();
-        assertThat(perioder).extracting(VilkårPeriode::getPeriode).containsExactly(før, neste, etter);
-        assertThat(perioder).extracting(VilkårPeriode::getUtfall)
-            .containsExactly(Utfall.OPPFYLT, Utfall.IKKE_VURDERT, Utfall.OPPFYLT);
     }
 
     private static void lagPeriodeMedUtfall(VilkårBuilder ungdomsprogramVilkårBuilder, DatoIntervallEntitet periode, Utfall utfall) {
