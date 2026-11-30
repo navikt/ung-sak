@@ -65,7 +65,7 @@ public class VilkårPeriodeDto {
 
     @JsonProperty("fritekstVurderingBrev")
     @Size(max = 10000)
-    @Pattern(regexp = Patterns.FRITEKST, message = Patterns.FRITEKST_MISMATCH_MELDING)
+    @Pattern(regexp = Patterns.FRITEKSTBREV, message = Patterns.FRITEKST_MISMATCH_MELDING)
     private String fritekstVurderingBrev;
 
     @JsonProperty("ikkeOppfyltÅrsak")

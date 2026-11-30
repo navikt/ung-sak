@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size;
 import no.nav.ung.kodeverk.klage.KlageMedholdÅrsak;
 import no.nav.ung.kodeverk.klage.KlageVurderingType;
 import no.nav.ung.kodeverk.klage.KlageVurderingOmgjør;
+import no.nav.ung.sak.kontrakt.Patterns;
 
 import java.util.Objects;
 
@@ -33,7 +34,7 @@ public class KlageVurderingResultatAksjonspunktMellomlagringDto {
 
     @JsonProperty(value = "fritekstTilBrev")
     @Size(max = 100000)
-    @Pattern(regexp = TekstValideringRegex.FRITEKST)
+    @Pattern(regexp = Patterns.FRITEKSTBREV)
     private String fritekstTilBrev;
 
     @JsonProperty(value = "klageHjemmel")
