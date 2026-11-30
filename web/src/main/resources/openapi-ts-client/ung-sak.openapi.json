@@ -7202,6 +7202,15 @@
         },
         "required" : [ "ident" ],
         "type" : "object"
+      },
+      "ung.sak.web.app.tjenester.modia.ModiaLenkeDto" : {
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "url" ],
+        "type" : "object"
       }
     }
   },
@@ -10411,6 +10420,36 @@
             "description" : "default response"
           }
         }
+      }
+    },
+    "/api/modia/lenke" : {
+      "post" : {
+        "description" : "Lager lenke til Modia for søker i saken. Lenken har en kortlevd kode i stedet for fødselsnummer.",
+        "operationId" : "lagModiaLenke",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ung.sak.kontrakt.behandling.SaksnummerDto"
+              }
+            }
+          },
+          "description" : "Saksnummer",
+          "required" : true
+        },
+        "responses" : {
+          "default" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ung.sak.web.app.tjenester.modia.ModiaLenkeDto"
+                }
+              }
+            },
+            "description" : "default response"
+          }
+        },
+        "tags" : [ "modia" ]
       }
     },
     "/api/nav-ansatt" : {
