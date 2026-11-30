@@ -2437,7 +2437,7 @@
           "fritekstVurderingBrev" : {
             "maxLength" : 10000,
             "minLength" : 0,
-            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "periode" : {
@@ -2518,7 +2518,7 @@
           "fritekstVurderingBrev" : {
             "maxLength" : 10000,
             "minLength" : 0,
-            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "harAvslagsårsakSattVedInnvilgelse" : {
@@ -2830,7 +2830,7 @@
           "fritekstVurderingBrev" : {
             "maxLength" : 10000,
             "minLength" : 0,
-            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "harAvslagsårsakSattVedInnvilgelse" : {
@@ -2943,7 +2943,7 @@
           "fritekstVurderingBrev" : {
             "maxLength" : 10000,
             "minLength" : 0,
-            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "harAvslagsårsakSattVedInnvilgelse" : {
@@ -3047,7 +3047,7 @@
           "fritekstVurderingBrev" : {
             "maxLength" : 10000,
             "minLength" : 0,
-            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "harAvslagsårsakSattVedInnvilgelse" : {
@@ -4982,7 +4982,7 @@
           "fritekstTilBrev" : {
             "maxLength" : 100000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Pd}\\p{Graph}\\p{Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "klageAvvistArsak" : {
@@ -6060,7 +6060,7 @@
           "fritekstBrev" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "overskrift" : {
@@ -6119,7 +6119,7 @@
           "fritekstBrev" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "overskrift" : {
@@ -6159,7 +6159,7 @@
           "fritekstBrev" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "overskrift" : {
@@ -6286,7 +6286,7 @@
           "fritekstVurderingBrev" : {
             "maxLength" : 10000,
             "minLength" : 0,
-            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "ikkeOppfyltÅrsak" : {
@@ -6855,7 +6855,7 @@
           "fritekstTilBrev" : {
             "maxLength" : 100000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Pd}\\p{Graph}\\p{Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "klageHjemmel" : {
