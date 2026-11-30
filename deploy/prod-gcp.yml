@@ -89,6 +89,8 @@ spec:
         - application: ung-sak
         - application: kabal-api
           namespace: klage
+        - application: modiacontextholder
+          namespace: personoversikt
         - application: ung-tilbake
       external:
         - host: "dokarkiv.prod-fss-pub.nais.io"
@@ -241,6 +243,12 @@ spec:
       value: http://kabal-api.klage
     - name: KABAL_SCOPE
       value: api://prod-gcp.klage.kabal-api/.default
+    - name: MODIACONTEXTHOLDER_URL
+      value: http://modiacontextholder.personoversikt
+    - name: MODIACONTEXTHOLDER_SCOPE
+      value: api://prod-gcp.personoversikt.modiacontextholder/.default
+    - name: MODIAPERSONOVERSIKT_URL
+      value: https://modiapersonoversikt.intern.nav.no
     - name: UNGDOMPROGRAMSYTELSEN_DELTAKER_BASE_URL
       value: https://www.nav.no/ungdomsprogrammet/ytelsen
     - name: INNTEKTSKOMPONENTEN_URL
