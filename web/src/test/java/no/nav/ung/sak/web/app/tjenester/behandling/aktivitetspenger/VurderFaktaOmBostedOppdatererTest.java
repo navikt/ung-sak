@@ -441,24 +441,28 @@ class VurderFaktaOmBostedOppdatererTest {
     private static VurderFaktaOmBostedDto dtoUtenVarsel(Periode periode, BostedsvilkårIkkeOppfyltÅrsak årsak) {
         var vurdering = new BostedVurderingIkkeOppfyltDto(
             årsak,
+            "begrunnelse",
+            false,
             (årsak == BostedsvilkårIkkeOppfyltÅrsak.ANNET) ? "Fritekstbegrunnelse til bruker" : null,
             BEGRUNNELSE_IKKE_VARSEL,
             BostedsavklaringKildeType.BRUKER,
             null
         );
-        var avklaring = new BostedFaktaavklaringPeriodeDto(new ÅpenPeriode(periode.getFom(), periode.getTom()), vurdering, true);
+        var avklaring = new BostedFaktaavklaringPeriodeDto(new ÅpenPeriode(periode.getFom(), periode.getTom()), vurdering);
         return new VurderFaktaOmBostedDto(List.of(avklaring), "begrunnelse");
     }
 
     private static VurderFaktaOmBostedDto dtoMedEnAvklaring(BostedsvilkårIkkeOppfyltÅrsak årsak, boolean skalSendeVarsel) {
         var vurdering = new BostedVurderingIkkeOppfyltDto(
             årsak,
+            "begrunnelse",
+            skalSendeVarsel,
             (årsak == BostedsvilkårIkkeOppfyltÅrsak.ANNET) ? "Fritekstbegrunnelse til bruker" : null,
             skalSendeVarsel ? null : BEGRUNNELSE_IKKE_VARSEL,
             BostedsavklaringKildeType.BRUKER,
             null
         );
-        var avklaring = new BostedFaktaavklaringPeriodeDto(new ÅpenPeriode(FOM, TOM), vurdering, !skalSendeVarsel);
+        var avklaring = new BostedFaktaavklaringPeriodeDto(new ÅpenPeriode(FOM, TOM), vurdering);
         return new VurderFaktaOmBostedDto(List.of(avklaring), "begrunnelse");
     }
 }
