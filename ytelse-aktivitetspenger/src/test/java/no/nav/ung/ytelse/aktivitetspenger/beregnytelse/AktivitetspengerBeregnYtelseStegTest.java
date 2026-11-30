@@ -126,7 +126,7 @@ class AktivitetspengerBeregnYtelseStegTest {
         var iayGrunnlag = InntektArbeidYtelseGrunnlagBuilder.nytt().medData(register).build();
         when(iayTjeneste.finnGrunnlag(behandlingId)).thenReturn(Optional.of(iayGrunnlag));
         when(iayTjeneste.hentGrunnlagForGrunnlagId(behandlingId, iayGrunnlag.getEksternReferanse())).thenReturn(iayGrunnlag);
-        var mapper = new RapportertInntektMapper(iayTjeneste, repositories.repositoryProvider().getBehandlingRepository(), new RegisterinntektKilde(true));
+        var mapper = new RapportertInntektMapper(iayTjeneste, repositories.repositoryProvider().getBehandlingRepository(), new RegisterinntektKilde());
         var relevantTidslinje = new LocalDateTimeline<>(kontrollFom, kontrollTom, true);
         var rapporterteInntekter = mapper.mapAlleGjeldendeRegisterOgBrukersInntekter(behandlingId, relevantTidslinje);
         var etterlysninger = mapper.finnRegisterinntekterForEtterlysninger(behandlingId, List.of(
