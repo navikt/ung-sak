@@ -66,6 +66,7 @@ class ForeslåBehandlingsresultatAktivitetspengerTjenesteTest {
         when(behandlingRepository.hentBehandling(BEHANDLING_ID)).thenReturn(behandling);
         when(referanse.getBehandlingId()).thenReturn(BEHANDLING_ID);
         when(perioderTilVurderingTjeneste.definerendeVilkår()).thenReturn(Set.of(VilkårType.ALDERSVILKÅR));
+        when(perioderTilVurderingTjeneste.utled(eq(BEHANDLING_ID), any())).thenAnswer(_ -> new TreeSet<>());
         vurderPerioder(HELE_PERIODEN);
         tjeneste = new ForeslåBehandlingsresultatAktivitetspengerTjeneste(
             repositoryProvider, perioderTilVurderingTjeneste, avklaringTjeneste);
