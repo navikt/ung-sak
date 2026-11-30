@@ -178,14 +178,13 @@ class ForeslåBehandlingsresultatAktivitetspengerTjenesteTest {
     }
 
     @Test
-    void fullt_avslag_prioriteres_foran_opphør() {
+    void opphør_prioriteres_foran_avslag() {
         opphørsavklaring(VilkårType.BOSTEDSVILKÅR, HELE_PERIODEN, Avklaringtype.OPPHØR);
 
         foreslåOgVerifiser(Vilkårene.builder()
             .leggTil(vilkår(VilkårType.ALDERSVILKÅR, vurdering(HELE_PERIODEN, Utfall.OPPFYLT)))
             .leggTil(vilkår(VilkårType.BOSTEDSVILKÅR, vurdering(HELE_PERIODEN, Utfall.IKKE_OPPFYLT)))
-            .build(), BehandlingResultatType.AVSLÅTT);
-        verify(avklaringTjeneste, never()).hentSenesteForeslåtteAvklaringForBehandling(eq(BEHANDLING_ID), any());
+            .build(), BehandlingResultatType.OPPHØR);
     }
 
     @Test
