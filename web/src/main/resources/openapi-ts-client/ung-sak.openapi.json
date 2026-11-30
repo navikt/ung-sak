@@ -2298,9 +2298,6 @@
           "periode" : {
             "$ref" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.ÅpenPeriode"
           },
-          "skalIkkeSendeVarsel" : {
-            "type" : "boolean"
-          },
           "vurdering" : {
             "$ref" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.vilkår.BostedVurderingIkkeOppfyltDto"
           }
@@ -2339,6 +2336,12 @@
       },
       "ung.sak.kontrakt.aktivitetspenger.vilkår.BostedVurderingIkkeOppfyltDto" : {
         "properties" : {
+          "begrunnelse" : {
+            "maxLength" : 4000,
+            "minLength" : 0,
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "type" : "string"
+          },
           "begrunnelseIkkeVarsel" : {
             "maxLength" : 4000,
             "minLength" : 0,
@@ -2362,9 +2365,12 @@
             "minLength" : 0,
             "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
+          },
+          "skalSendeVarsel" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "fraflyttingsÅrsak", "kilde" ],
+        "required" : [ "begrunnelse", "fraflyttingsÅrsak", "kilde" ],
         "type" : "object"
       },
       "ung.sak.kontrakt.aktivitetspenger.vilkår.NavKontorBeslutterVilkårAksjonspunktDto" : {
@@ -2437,7 +2443,7 @@
           "periode" : {
             "$ref" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.ÅpenPeriode"
           },
-          "skalIkkeSendeVarsel" : {
+          "skalSendeVarsel" : {
             "type" : "boolean"
           }
         },
@@ -2446,6 +2452,12 @@
       },
       "ung.sak.kontrakt.aktivitetspenger.vilkår.aktivitet.AktivitetAvklaringIkkeOppfyltDto" : {
         "properties" : {
+          "begrunnelse" : {
+            "maxLength" : 4000,
+            "minLength" : 0,
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "type" : "string"
+          },
           "begrunnelseIkkeVarsel" : {
             "maxLength" : 4000,
             "minLength" : 0,
@@ -2470,11 +2482,11 @@
             "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
-          "skalIkkeSendeVarsel" : {
+          "skalSendeVarsel" : {
             "type" : "boolean"
           }
         },
-        "required" : [ "ikkeOppfyltÅrsak", "kilde" ],
+        "required" : [ "begrunnelse", "ikkeOppfyltÅrsak", "kilde" ],
         "type" : "object"
       },
       "ung.sak.kontrakt.aktivitetspenger.vilkår.aktivitet.AktivitetFaktaavklaringPeriodeDto" : {
@@ -2752,6 +2764,12 @@
       },
       "ung.sak.kontrakt.aktivitetspenger.vilkår.bistand.BistandAvklaringIkkeOppfyltDto" : {
         "properties" : {
+          "begrunnelse" : {
+            "maxLength" : 4000,
+            "minLength" : 0,
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "type" : "string"
+          },
           "begrunnelseIkkeVarsel" : {
             "maxLength" : 4000,
             "minLength" : 0,
@@ -2776,11 +2794,11 @@
             "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
-          "skalIkkeSendeVarsel" : {
+          "skalSendeVarsel" : {
             "type" : "boolean"
           }
         },
-        "required" : [ "ikkeOppfyltÅrsak", "kilde" ],
+        "required" : [ "begrunnelse", "ikkeOppfyltÅrsak", "kilde" ],
         "type" : "object"
       },
       "ung.sak.kontrakt.aktivitetspenger.vilkår.bistand.BistandFaktaavklaringPeriodeDto" : {
@@ -2963,6 +2981,12 @@
       },
       "ung.sak.kontrakt.aktivitetspenger.vilkår.livsopphold.AndreLivsoppholdsytelserAvklaringIkkeOppfyltDto" : {
         "properties" : {
+          "begrunnelse" : {
+            "maxLength" : 4000,
+            "minLength" : 0,
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "type" : "string"
+          },
           "begrunnelseIkkeVarsel" : {
             "maxLength" : 4000,
             "minLength" : 0,
@@ -2987,11 +3011,11 @@
             "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
-          "skalIkkeSendeVarsel" : {
+          "skalSendeVarsel" : {
             "type" : "boolean"
           }
         },
-        "required" : [ "ikkeOppfyltÅrsak", "kilde" ],
+        "required" : [ "begrunnelse", "ikkeOppfyltÅrsak", "kilde" ],
         "type" : "object"
       },
       "ung.sak.kontrakt.aktivitetspenger.vilkår.livsopphold.AndreLivsoppholdsytelserFaktaavklaringPeriodeDto" : {
