@@ -25,6 +25,7 @@ public class AktivitetspengerInformasjonselementerUtleder implements Informasjon
     private static final Map<BehandlingType, Set<RegisterdataType>> FILTER = Map.of(
         BehandlingType.FØRSTEGANGSSØKNAD,
         Set.of(
+            INNTEKT_AKTIVITETSPENGERGRUNNLAG,
             LIGNET_NÆRING),
         BehandlingType.REVURDERING,
         Set.of(
