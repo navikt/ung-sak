@@ -69,7 +69,9 @@ public class EksternYtelseRestTjeneste {
     @Operation(description = "Henter gjeldende vedtak om aktivitetspenger og ungdomsprogramytelsen som overlapper forespurt periode, med alle periodene i vedtaket. Kun for andre ytelser i Nav.",
         tags = "ekstern",
         responses = {
-            @ApiResponse(responseCode = "200", description = "Vedtak med perioder. Tom liste dersom personen ikke har vedtak i perioden.",
+            @ApiResponse(responseCode = "200", description = "Vedtak med perioder. Tom liste dersom personen ikke har vedtak i perioden. "
+                + "Dagsats og beløp er i hele kroner: null betyr at perioden ikke er beregnet ennå, 0 at ingenting utbetales. "
+                + "Innvilgede perioder er alltid med. vedtattTidspunkt har tidssone.",
                 content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = YtelseResponse.class)))
         })
     @BeskyttetRessurs(action = READ, resource = BeskyttetRessursResourceType.EKSTERN_SYSTEM,
@@ -96,7 +98,8 @@ public class EksternYtelseRestTjeneste {
     @Operation(description = "Henter barnetillegg i gjeldende vedtak om aktivitetspenger og ungdomsprogramytelsen som overlapper forespurt periode. Kun for barnebidrag.",
         tags = "ekstern",
         responses = {
-            @ApiResponse(responseCode = "200", description = "Vedtak med perioder med barnetillegg. Tom liste dersom personen ikke har barnetillegg i perioden.",
+            @ApiResponse(responseCode = "200", description = "Vedtak med perioder med barnetillegg. Tom liste dersom personen ikke har barnetillegg i perioden. "
+                + "vedtattTidspunkt har tidssone.",
                 content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = BarnetilleggResponse.class)))
         })
     @BeskyttetRessurs(action = READ, resource = BeskyttetRessursResourceType.EKSTERN_SYSTEM,
