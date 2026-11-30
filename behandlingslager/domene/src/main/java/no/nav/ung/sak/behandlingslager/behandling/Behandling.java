@@ -616,8 +616,9 @@ public class Behandling extends BaseEntitet {
     public void oppdaterOriginalBehandling(Behandling nyOriginalBehandling) {
         Objects.requireNonNull(nyOriginalBehandling, "nyOriginalBehandling");
         guardTilstandPåBehandling();
-        if (!BehandlingStatus.UTREDES.equals(getStatus())) {
-            throw new IllegalStateException("Kan bare oppdatere originalbehandling for behandling med status UTREDES, behandling " + id + " har status " + getStatus());
+        if (!BehandlingStatus.UTREDES.equals(getStatus())
+            && !(erOrdinærYtelseBehandling() && BehandlingStatus.NAV_KONTOR_BESLUTTER_VILKÅR.equals(getStatus()))) {
+            throw new IllegalStateException("Kan bare oppdatere originalbehandling for behandling med status UTREDES eller ordinær behandling med status NAV_KONTOR_BESLUTTER_VILKÅR, behandling " + id + " har status " + getStatus());
         }
         if (Objects.equals(id, nyOriginalBehandling.getId())) {
             throw new IllegalArgumentException("Behandling " + id + " kan ikke være sin egen originalbehandling");

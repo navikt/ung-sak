@@ -58,6 +58,17 @@ public class BehandlingModellTest {
     }
 
     @Test
+    public void kompletthet_er_etter_nav_kontorets_besluttersteg_med_og_uten_kontrollbehandling() {
+        var prosessModell = new ProsessModell();
+
+        for (boolean på : new boolean[]{false, true}) {
+            var bryter = new KontrollbehandlingBryter(false, på);
+            assertThat(prosessModell.førstegangsbehandling(bryter).erStegAFørStegB(BehandlingStegType.NAV_KONTOR_BESLUTTER_VILKÅR, BehandlingStegType.VURDER_KOMPLETTHET)).isTrue();
+            assertThat(prosessModell.revurdering(bryter).erStegAFørStegB(BehandlingStegType.NAV_KONTOR_BESLUTTER_VILKÅR, BehandlingStegType.VURDER_KOMPLETTHET)).isTrue();
+        }
+    }
+
+    @Test
     public void kontrollbehandling_har_ventepunkt_for_vedtaksprioritet_rett_før_beregning_av_ytelse_og_starter_alle_endringer_i_kompletthetssteget() {
         BehandlingModell modell = new ProsessModell().kontroll();
 

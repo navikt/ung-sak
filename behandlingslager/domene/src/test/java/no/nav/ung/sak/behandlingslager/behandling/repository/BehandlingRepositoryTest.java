@@ -139,6 +139,17 @@ public class BehandlingRepositoryTest {
             .hasMessageContaining("UTREDES");
     }
 
+    @Test
+    public void kontrollbehandling_med_status_nav_kontor_beslutter_vilkår_kan_ikke_oppdatere_originalbehandling() {
+        var fagsak = behandlingBuilder.opprettFagsak(FagsakYtelseType.AKTIVITETSPENGER);
+        var vedtatt = behandlingBuilder.opprettNyBehandling(fagsak, BehandlingType.REVURDERING, BehandlingStatus.AVSLUTTET);
+        var kontroll = behandlingBuilder.opprettNyBehandling(fagsak, BehandlingType.KONTROLL, BehandlingStatus.NAV_KONTOR_BESLUTTER_VILKÅR);
+
+        assertThatThrownBy(() -> kontroll.oppdaterOriginalBehandling(vedtatt))
+            .isInstanceOf(IllegalStateException.class);
+        assertThat(kontroll.getOriginalBehandlingId()).isEmpty();
+    }
+
     private Behandling lagreBehandling(Fagsak fagsak, BehandlingStatus status, BehandlingResultatType resultatType) {
         var behandling = Behandling.nyBehandlingFor(fagsak, BehandlingType.REVURDERING)
             .medBehandlingStatus(status)
@@ -149,4 +160,3 @@ public class BehandlingRepositoryTest {
         return behandling;
     }
 }
-

@@ -2,6 +2,7 @@ package no.nav.ung.sak.domene.behandling.steg.parallellebehandlinger;
 
 import static no.nav.ung.kodeverk.behandling.BehandlingStegType.BEREGN_YTELSE;
 import static no.nav.ung.kodeverk.behandling.BehandlingStegType.KONTROLLER_REGISTER_INNTEKT;
+import static no.nav.ung.kodeverk.behandling.BehandlingStegType.NAV_KONTOR_BESLUTTER_VILKÅR;
 import static no.nav.ung.kodeverk.behandling.BehandlingStegType.VURDER_KOMPLETTHET;
 import static no.nav.ung.kodeverk.behandling.BehandlingStegType.VURDER_VEDTAKSPRIORITET;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -23,6 +24,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,9 +39,11 @@ import no.nav.k9.prosesstask.api.ProsessTaskData;
 import no.nav.k9.prosesstask.api.ProsessTaskGruppe;
 import no.nav.k9.prosesstask.api.TaskType;
 import no.nav.ung.kodeverk.behandling.BehandlingResultatType;
+import no.nav.ung.kodeverk.behandling.BehandlingStatus;
 import no.nav.ung.kodeverk.behandling.BehandlingStegType;
 import no.nav.ung.kodeverk.behandling.BehandlingType;
 import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
+import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.kodeverk.behandling.aksjonspunkt.AksjonspunktDefinisjon;
 import no.nav.ung.kodeverk.kontroll.KontrollertInntektKilde;
 import no.nav.ung.kodeverk.varsel.EndringType;
@@ -126,7 +130,9 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
         var parallelleBehandlingerRepository = new ParallelleBehandlingerRepository(entityManager);
         tjeneste = new SynkroniserÅpneBehandlingerTjeneste(behandlingRepository, parallelleBehandlingerRepository,
             new VedtaksprioritetTjeneste(parallelleBehandlingerRepository,
-                VurderVedtaksprioritetStegTest.behandlingskontrollMedModell(VurderVedtaksprioritetStegTest.MODELL_MED_VENTEPUNKT_FOR_VEDTAKSPRIORITET)),
+                VurderVedtaksprioritetStegTest.behandlingskontrollMedModell(
+                    Stream.concat(Stream.of(NAV_KONTOR_BESLUTTER_VILKÅR),
+                        VurderVedtaksprioritetStegTest.MODELL_MED_VENTEPUNKT_FOR_VEDTAKSPRIORITET.stream()).toList())),
             behandlingProsesseringTjeneste, fagsakProsessTaskRepository, synkroniseringTaskOppretter, relevanteKontrollperioderUtleder,
             historikkinnslagRepository, behandlingVedtakRepository, vilkårResultatRepository, uttalelseRepository, tilkjentYtelseRepository,
             new StartdatoRepository(entityManager), new PersonopplysningRepository(entityManager),
@@ -212,6 +218,37 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
         verifyNoInteractions(ytelsesgrunnlagSynkroniserer);
         verify(fagsakProsessTaskRepository).lagreNyGruppeKunHvisIkkeAlleredeFinnesOgIngenHarFeilet(eq(revurdering.getFagsakId()), eq(revurdering.getId()), any(ProsessTaskGruppe.class));
         verify(behandlingProsesseringTjeneste, never()).opprettTasksForGjenopptaOppdaterFortsett(any(), anyBoolean());
+    }
+
+    @Test
+    void revurdering_hos_nav_kontor_beslutter_synkroniseres_med_avsluttet_kontrollbehandling() {
+        var repositoryProvider = new BehandlingRepositoryProvider(entityManager);
+        førstegangsbehandling = TestScenarioBuilder.builderMedSøknad(FagsakYtelseType.AKTIVITETSPENGER).lagre(repositoryProvider);
+        avslutt(førstegangsbehandling);
+        var revurdering = nyBehandling(BehandlingType.REVURDERING, NAV_KONTOR_BESLUTTER_VILKÅR);
+        new AksjonspunktTestSupport().leggTilAksjonspunkt(revurdering, AksjonspunktDefinisjon.NAV_KONTOR_BESLUTTER_VILKÅR, NAV_KONTOR_BESLUTTER_VILKÅR);
+        tilkjentYtelseRepository.lagre(revurdering.getId(), List.of(kontrollperiode(BigDecimal.ONE)));
+        lagreOgFlush(revurdering);
+
+        var kontroll = nyBehandling(BehandlingType.KONTROLL, KONTROLLER_REGISTER_INNTEKT);
+        tilkjentYtelseRepository.lagre(kontroll.getId(), List.of(kontrollperiode(BigDecimal.TEN)));
+        lagreUttalelse(kontroll, EndringType.ENDRET_INNTEKT, 4);
+        avslutt(kontroll);
+
+        tjeneste.synkroniser(synkTask());
+        entityManager.flush();
+        entityManager.clear();
+
+        var oppdatert = behandlingRepository.hentBehandling(revurdering.getId());
+        assertThat(oppdatert.getOriginalBehandlingId()).contains(kontroll.getId());
+        assertThat(oppdatert.getStatus()).isEqualTo(BehandlingStatus.NAV_KONTOR_BESLUTTER_VILKÅR);
+        assertThat(oppdatert.getAktivtBehandlingSteg()).isEqualTo(NAV_KONTOR_BESLUTTER_VILKÅR);
+        assertThat(oppdatert.harÅpentAksjonspunktMedType(AksjonspunktDefinisjon.NAV_KONTOR_BESLUTTER_VILKÅR)).isTrue();
+        assertThat(kontrollertInntekt(oppdatert)).isEqualByComparingTo(BigDecimal.TEN);
+        assertThat(uttalelseRepository.hentUttalelser(oppdatert.getId(), EndringType.ENDRET_INNTEKT))
+            .extracting(UttalelseV2::getSvarJournalpostId).containsExactly(new JournalpostId(4L));
+        assertThat(lagretGruppe(oppdatert).getTasks()).extracting(e -> e.getTask().getTaskType())
+            .containsExactly("test.gjenoppta", "test.diff", "test.fortsett");
     }
 
     @Test
