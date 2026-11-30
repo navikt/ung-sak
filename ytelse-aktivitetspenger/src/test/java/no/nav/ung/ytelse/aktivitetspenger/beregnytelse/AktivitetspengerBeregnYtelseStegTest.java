@@ -110,7 +110,7 @@ class AktivitetspengerBeregnYtelseStegTest {
         var inntekter = register.getInntekterBuilder();
         inntekter.leggTilInntekt(InntektBuilder.oppdatere(Optional.empty())
             .medInntektsKilde(InntektsKilde.INNTEKT_AKTIVITETSPENGER)
-            .medArbeidsgiver(Arbeidsgiver.virksomhet("973000000"))
+            .medArbeidsgiver(Arbeidsgiver.virksomhet("123456789"))
             .leggTilInntektspost(InntektspostBuilder.ny()
                 .medPeriode(kontrollFom, kontrollTom)
                 .medInntektspostType(InntektspostType.LØNN)

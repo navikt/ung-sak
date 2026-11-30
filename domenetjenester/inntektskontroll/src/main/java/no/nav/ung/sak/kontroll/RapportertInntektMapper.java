@@ -6,6 +6,7 @@ import no.nav.fpsak.tidsserie.LocalDateInterval;
 import no.nav.fpsak.tidsserie.LocalDateSegment;
 import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.fpsak.tidsserie.StandardCombinators;
+import no.nav.ung.kodeverk.arbeidsforhold.InntektYtelseType;
 import no.nav.ung.kodeverk.arbeidsforhold.InntektsKilde;
 import no.nav.ung.kodeverk.arbeidsforhold.InntektspostType;
 import no.nav.ung.kodeverk.varsel.EtterlysningStatus;
@@ -21,6 +22,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Dependent
 public class RapportertInntektMapper {
@@ -73,23 +75,26 @@ public class RapportertInntektMapper {
     }
 
     private List<InntekterForKilde> grupperInntekter(InntektArbeidYtelseGrunnlag iayGrunnlag, InntektsKilde inntektsKilde) {
+        record Inntektsgruppe(InntektType inntektType, InntektYtelseType ytelseType) {}
+
         final var inntekter = iayGrunnlag.getRegisterVersjon().map(InntektArbeidYtelseAggregat::getInntekter);
         return new InntektFilter(inntekter)
             .getAlleInntekter(inntektsKilde)
             .stream()
-            .filter(it -> !it.getAlleInntektsposter().isEmpty())
-            .map(it -> {
-                // Antar at alle inntektsposter for en inntekt har samme inntektstype
-                Inntektspost førsteInntektspost = it.getAlleInntektsposter().iterator().next();
-                return new InntekterForKilde(
-                    mapTilInntektType(førsteInntektspost),
-                    it.getArbeidsgiver(),
-                    førsteInntektspost.getInntektYtelseType(),
-                    it.getAlleInntektsposter().stream()
-                        .map(ip -> new Inntektsperiode(ip.getBeløp(), ip.getPeriode()))
-                        .toList()
-                );
-            }).toList();
+            .flatMap(inntekt -> inntekt.getAlleInntektsposter().stream()
+                .collect(Collectors.groupingBy(
+                    post -> new Inntektsgruppe(mapTilInntektType(post), post.getInntektYtelseType()),
+                    LinkedHashMap::new,
+                    Collectors.toList()))
+                .entrySet().stream()
+                .map(gruppe -> new InntekterForKilde(
+                    gruppe.getKey().inntektType(),
+                    inntekt.getArbeidsgiver(),
+                    gruppe.getKey().ytelseType(),
+                    gruppe.getValue().stream()
+                        .map(post -> new Inntektsperiode(post.getBeløp(), post.getPeriode()))
+                        .toList())))
+            .toList();
     }
 
 
@@ -205,7 +210,9 @@ public class RapportertInntektMapper {
                         inntekterForKilde.ytelseType(),
                         overlappendeInntektsperioder);
                 }
-            ).toList();
+            )
+            .filter(inntekterForKilde -> !inntekterForKilde.inntekter().isEmpty())
+            .toList();
     }
 
     private InntektType mapTilInntektType(Inntektspost it) {
