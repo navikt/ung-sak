@@ -97,7 +97,7 @@ class UngdomsytelseFastsettInntektOppdatererTest {
     @BeforeEach
     void setUp() {
         inntektArbeidYtelseTjeneste = new AbakusInMemoryInntektArbeidYtelseTjeneste();
-        final var rapportertInntektMapper = new RapportertInntektMapper(inntektArbeidYtelseTjeneste, behandlingRepository, new RegisterinntektKilde(false));
+        final var rapportertInntektMapper = new RapportertInntektMapper(inntektArbeidYtelseTjeneste, behandlingRepository, new RegisterinntektKilde());
         oppdaterer = new FastsettInntektOppdaterer(
             kontrollerteInntektperioderTjeneste,
             rapportertInntektMapper,

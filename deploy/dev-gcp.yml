@@ -295,8 +295,6 @@ spec:
       value: "true"
     - name: PROGRAMPERIODE_ENDRING_ENABLED
       value: "true"
-    - name: AKTIVITETSPENGER_INNTEKTSGRUNNLAG_ENABLED
-      value: "false"
     - name: AKTIVITETSPENGER_MIKROFRONTEND_ENABLED
       value: "true"
     - name: STONADSTATISTIKK_AKTIVITETSPENGER_ENABLED
