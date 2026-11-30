@@ -261,7 +261,8 @@ class InngangsvilkårVurderingTjenesteTest {
     void skal_fjerne_vurdering_og_sette_vilkår_til_ikke_vurdert_for_angitte_perioder() {
         var behandling = opprettFørstegangsbehandling(VilkårType.BOSTEDSVILKÅR,
             vilkår(PERIODE_1, Utfall.OPPFYLT),
-            vilkår(PERIODE_2, Utfall.IKKE_OPPFYLT));
+            vilkår(PERIODE_2, Utfall.IKKE_OPPFYLT),
+            vilkår(PERIODE_3, Utfall.OPPFYLT));
 
         var vilkårResultatBuilder = Vilkårene.builderFraEksisterende(vilkårResultatRepository.hent(behandling.getId()));
         tjeneste.settVilkårResultatIkkeVurdertForPeriode(vilkårResultatBuilder, VilkårType.BOSTEDSVILKÅR, List.of(tilIntervall(PERIODE_2)));
@@ -269,6 +270,7 @@ class InngangsvilkårVurderingTjenesteTest {
 
         assertThat(hentVilkårPeriode(resultat, PERIODE_1).getGjeldendeUtfall()).isEqualTo(Utfall.OPPFYLT);
         assertThat(hentVilkårPeriode(resultat, PERIODE_2).getGjeldendeUtfall()).isEqualTo(Utfall.IKKE_VURDERT);
+        assertThat(hentVilkårPeriode(resultat, PERIODE_3).getGjeldendeUtfall()).isEqualTo(Utfall.OPPFYLT);
     }
 
     private LocalDateTimeline<VilkårPeriode> hentBostedsvilkårTidslinje(Long behandlingId) {
