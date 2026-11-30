@@ -261,7 +261,7 @@ class RapportertInntektMapperTest {
 
         // Assert
         assertThat(inntekter).containsExactlyInAnyOrder(
-            new InntekterForKilde(InntektType.ARBEIDSTAKER_ELLER_FRILANSER, Arbeidsgiver.virksomhet("973000000"), null,
+            new InntekterForKilde(InntektType.ARBEIDSTAKER_ELLER_FRILANSER, Arbeidsgiver.virksomhet("123456789"), null,
                 List.of(new Inntektsperiode(new Beløp(BigDecimal.valueOf(1000)), periode))),
             forventetYtelsesinntekt(periode, InntektYtelseType.SYKEPENGER, 2000));
         assertThat(tidslinje.getSegment(periode.toLocalDateInterval()).getValue().registerRapporterteInntekter())
@@ -280,7 +280,7 @@ class RapportertInntektMapperTest {
         final var registerBuilder = InntektArbeidYtelseAggregatBuilder.oppdatere(Optional.empty(), VersjonType.REGISTER);
         final var inntektBuilder = InntektBuilder.oppdatere(Optional.empty())
             .medInntektsKilde(InntektsKilde.INNTEKT_UNGDOMSYTELSE)
-            .medArbeidsgiver(Arbeidsgiver.virksomhet("973000000"));
+            .medArbeidsgiver(Arbeidsgiver.virksomhet("123456789"));
         for (var post : poster) {
             inntektBuilder.leggTilInntektspost(post);
         }
@@ -300,7 +300,7 @@ class RapportertInntektMapperTest {
     }
 
     private static InntekterForKilde forventetYtelsesinntekt(DatoIntervallEntitet periode, InntektYtelseType ytelseType, int beløp) {
-        return new InntekterForKilde(InntektType.YTELSE, Arbeidsgiver.virksomhet("973000000"), ytelseType,
+        return new InntekterForKilde(InntektType.YTELSE, Arbeidsgiver.virksomhet("123456789"), ytelseType,
             List.of(new Inntektsperiode(new Beløp(BigDecimal.valueOf(beløp)), periode)));
     }
 
