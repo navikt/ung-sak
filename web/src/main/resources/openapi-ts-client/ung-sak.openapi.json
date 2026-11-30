@@ -9112,7 +9112,7 @@
                 }
               }
             },
-            "description" : "Vedtak med perioder med barnetillegg. Tom liste dersom personen ikke har barnetillegg i perioden. vedtattTidspunkt har tidssone."
+            "description" : "Vedtak med perioder med barnetillegg. Tom liste dersom personen ikke har barnetillegg i perioden. vedtattTidspunkt har tidssone, men kan være én time for tidlig for vedtak fattet mellom kl. 02 og 03 natten vi går over til vintertid."
           }
         },
         "tags" : [ "ekstern" ]
@@ -9141,7 +9141,7 @@
                 }
               }
             },
-            "description" : "Vedtak med perioder. Tom liste dersom personen ikke har vedtak i perioden. Dagsats og beløp er i hele kroner: null betyr at perioden ikke er beregnet ennå, 0 at ingenting utbetales. Innvilgede perioder er alltid med. vedtattTidspunkt har tidssone."
+            "description" : "Vedtak med perioder. Tom liste dersom personen ikke har vedtak i perioden. Dagsats og beløp er i hele kroner: null betyr at perioden ikke er beregnet ennå, 0 at ingenting utbetales. Innvilgede perioder er alltid med. vedtattTidspunkt har tidssone, men kan være én time for tidlig for vedtak fattet mellom kl. 02 og 03 natten vi går over til vintertid."
           }
         },
         "tags" : [ "ekstern" ]

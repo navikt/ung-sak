@@ -101,6 +101,10 @@ public class VedtakYtelseTjeneste {
             anvisning.getBeløp().map(BigDecimal::intValueExact).orElse(null));
     }
 
+    /**
+     * Natten vi går over til vintertid kommer timen mellom kl. 02 og 03 to ganger. Tidspunktet er lagret uten tidssone,
+     * så vi kan ikke skille dem, og velger sommertid. Vedtak fattet i den andre timen blir derfor én time for tidlig.
+     */
     private static OffsetDateTime tilVedtattTidspunkt(VedtakYtelse vedtak) {
         return vedtak.getVedtattTidspunkt().atZone(NORSK_TID).toOffsetDateTime();
     }

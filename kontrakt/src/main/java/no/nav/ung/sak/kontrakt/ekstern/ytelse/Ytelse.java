@@ -10,7 +10,8 @@ import java.util.UUID;
 /**
  * Gjeldende vedtak i en sak.
  *
- * @param vedtattTidspunkt når vedtaket ble fattet, med tidssone (norsk tid)
+ * @param vedtattTidspunkt når vedtaket ble fattet, med tidssone (norsk tid). Kan være én time for tidlig for vedtak
+ *                         fattet mellom kl. 02 og 03 natten vi går over til vintertid.
  * @param perioder         perioder der bruker har rett på ytelsen. Gjelder også perioder med 0 kr utbetalt.
  */
 public record Ytelse(

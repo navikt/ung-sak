@@ -101,6 +101,18 @@ class VedtakYtelseTjenesteTest {
     }
 
     @Test
+    void skal_velge_sommertid_når_vedtakstidspunktet_er_tvetydig_ved_overgang_til_vintertid() {
+        var vedtattITimenSomGjentas = LocalDateTime.of(2026, 10, 25, 2, 30);
+        lagreVedtak(lagSak(FagsakYtelseType.AKTIVITETSPENGER, aktørId), UUID.randomUUID(), vedtattITimenSomGjentas,
+            DatoIntervallEntitet.fraOgMedTilOgMed(JAN_FOM, JAN_TOM), ikkeBeregnet(JAN_FOM, JAN_TOM));
+
+        var resultat = hent(JAN_FOM, JAN_TOM);
+
+        assertThat(resultat.vedtak()).singleElement()
+            .satisfies(vedtak -> assertThat(vedtak.vedtattTidspunkt()).isEqualTo(OffsetDateTime.of(vedtattITimenSomGjentas, ZoneOffset.ofHours(2))));
+    }
+
+    @Test
     void skal_feile_i_stedet_for_å_runde_av_beløp_med_øre() {
         lagreVedtak(lagSak(FagsakYtelseType.AKTIVITETSPENGER, aktørId), UUID.randomUUID(), VEDTATT,
             DatoIntervallEntitet.fraOgMedTilOgMed(JAN_FOM, JAN_TOM), beregnet(JAN_FOM, JAN_TOM, "800.50", "17611", 0, 0));
