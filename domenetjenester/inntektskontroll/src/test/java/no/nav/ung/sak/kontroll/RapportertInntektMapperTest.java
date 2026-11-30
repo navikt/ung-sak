@@ -3,6 +3,7 @@ package no.nav.ung.sak.kontroll;
 import no.nav.fpsak.tidsserie.LocalDateSegment;
 import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.ung.kodeverk.arbeidsforhold.ArbeidType;
+import no.nav.ung.kodeverk.arbeidsforhold.InntektYtelseType;
 import no.nav.ung.kodeverk.arbeidsforhold.InntektsKilde;
 import no.nav.ung.kodeverk.arbeidsforhold.InntektspostType;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
@@ -20,6 +21,7 @@ import no.nav.ung.sak.domene.iay.modell.VersjonType;
 import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
 import no.nav.ung.sak.typer.AktørId;
 import no.nav.ung.sak.typer.Arbeidsgiver;
+import no.nav.ung.sak.typer.Beløp;
 import no.nav.ung.sak.typer.JournalpostId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +33,7 @@ import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -198,6 +201,107 @@ class RapportertInntektMapperTest {
         final var registerinntekter = tidslinje.getSegment(periode.toLocalDateInterval()).getValue().registerRapporterteInntekter();
         assertThat(registerinntekter).hasSize(1);
         assertThat(registerinntekter.iterator().next().beløp()).isEqualByComparingTo(BigDecimal.valueOf(10000));
+    }
+
+    @Test
+    void skal_beholde_ulike_ytelser_fra_samme_utbetaler() {
+        // Arrange
+        final var periode = DatoIntervallEntitet.fraOgMedTilOgMed(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
+        final var grunnlagUuid = mockIAYMedInntektsposter(
+            lagYtelsespost(periode, InntektYtelseType.OMSORGSPENGER, 1000),
+            lagYtelsespost(periode, InntektYtelseType.SYKEPENGER, 2000),
+            lagYtelsespost(periode, InntektYtelseType.PLEIEPENGER, 3000));
+
+        // Act
+        final var inntekter = rapportertInntektMapper.finnRegisterinntekterForPeriodeOgGrunnlag(1L, grunnlagUuid, periode.toLocalDateInterval());
+        final var tidslinje = rapportertInntektMapper.mapAlleGjeldendeRegisterOgBrukersInntekter(1L, new LocalDateTimeline<>(periode.toLocalDateInterval(), true));
+
+        // Assert
+        assertThat(inntekter).containsExactlyInAnyOrder(
+            forventetYtelsesinntekt(periode, InntektYtelseType.OMSORGSPENGER, 1000),
+            forventetYtelsesinntekt(periode, InntektYtelseType.SYKEPENGER, 2000),
+            forventetYtelsesinntekt(periode, InntektYtelseType.PLEIEPENGER, 3000));
+        assertThat(tidslinje.getSegment(periode.toLocalDateInterval()).getValue().registerRapporterteInntekter())
+            .singleElement().satisfies(inntekt -> {
+                assertThat(inntekt.inntektType()).isEqualTo(InntektType.YTELSE);
+                assertThat(inntekt.beløp()).isEqualByComparingTo(BigDecimal.valueOf(6000));
+            });
+    }
+
+    @Test
+    void skal_ikke_bruke_ytelsestype_fra_en_annen_måned() {
+        // Arrange
+        final var august = DatoIntervallEntitet.fraOgMedTilOgMed(LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 31));
+        final var september = DatoIntervallEntitet.fraOgMedTilOgMed(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
+        final var grunnlagUuid = mockIAYMedInntektsposter(
+            lagYtelsespost(august, InntektYtelseType.OMSORGSPENGER, 1000),
+            lagYtelsespost(september, InntektYtelseType.SYKEPENGER, 2000));
+
+        // Act
+        final var inntekter = rapportertInntektMapper.finnRegisterinntekterForPeriodeOgGrunnlag(1L, grunnlagUuid, september.toLocalDateInterval());
+
+        // Assert
+        assertThat(inntekter).containsExactly(forventetYtelsesinntekt(september, InntektYtelseType.SYKEPENGER, 2000));
+    }
+
+    @Test
+    void skal_skille_lønn_og_ytelse_fra_samme_utbetaler() {
+        // Arrange
+        final var periode = DatoIntervallEntitet.fraOgMedTilOgMed(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
+        final var grunnlagUuid = mockIAYMedInntektsposter(
+            InntektspostBuilder.ny()
+                .medPeriode(periode.getFomDato(), periode.getTomDato())
+                .medInntektspostType(InntektspostType.LØNN)
+                .medBeløp(BigDecimal.valueOf(1000)),
+            lagYtelsespost(periode, InntektYtelseType.SYKEPENGER, 2000));
+
+        // Act
+        final var inntekter = rapportertInntektMapper.finnRegisterinntekterForPeriodeOgGrunnlag(1L, grunnlagUuid, periode.toLocalDateInterval());
+        final var tidslinje = rapportertInntektMapper.mapAlleGjeldendeRegisterOgBrukersInntekter(1L, new LocalDateTimeline<>(periode.toLocalDateInterval(), true));
+
+        // Assert
+        assertThat(inntekter).containsExactlyInAnyOrder(
+            new InntekterForKilde(InntektType.ARBEIDSTAKER_ELLER_FRILANSER, Arbeidsgiver.virksomhet("973000000"), null,
+                List.of(new Inntektsperiode(new Beløp(BigDecimal.valueOf(1000)), periode))),
+            forventetYtelsesinntekt(periode, InntektYtelseType.SYKEPENGER, 2000));
+        assertThat(tidslinje.getSegment(periode.toLocalDateInterval()).getValue().registerRapporterteInntekter())
+            .hasSize(2)
+            .anySatisfy(inntekt -> {
+                assertThat(inntekt.inntektType()).isEqualTo(InntektType.ARBEIDSTAKER_ELLER_FRILANSER);
+                assertThat(inntekt.beløp()).isEqualByComparingTo(BigDecimal.valueOf(1000));
+            })
+            .anySatisfy(inntekt -> {
+                assertThat(inntekt.inntektType()).isEqualTo(InntektType.YTELSE);
+                assertThat(inntekt.beløp()).isEqualByComparingTo(BigDecimal.valueOf(2000));
+            });
+    }
+
+    private UUID mockIAYMedInntektsposter(InntektspostBuilder... poster) {
+        final var registerBuilder = InntektArbeidYtelseAggregatBuilder.oppdatere(Optional.empty(), VersjonType.REGISTER);
+        final var inntektBuilder = InntektBuilder.oppdatere(Optional.empty())
+            .medInntektsKilde(InntektsKilde.INNTEKT_UNGDOMSYTELSE)
+            .medArbeidsgiver(Arbeidsgiver.virksomhet("973000000"));
+        for (var post : poster) {
+            inntektBuilder.leggTilInntektspost(post);
+        }
+        registerBuilder.leggTilInntekter(registerBuilder.getInntekterBuilder().leggTilInntekt(inntektBuilder));
+        final var grunnlag = InntektArbeidYtelseGrunnlagBuilder.nytt().medData(registerBuilder).build();
+        when(inntektArbeidYtelseTjeneste.finnGrunnlag(1L)).thenReturn(Optional.of(grunnlag));
+        when(inntektArbeidYtelseTjeneste.hentGrunnlagForGrunnlagId(1L, grunnlag.getEksternReferanse())).thenReturn(grunnlag);
+        return grunnlag.getEksternReferanse();
+    }
+
+    private static InntektspostBuilder lagYtelsespost(DatoIntervallEntitet periode, InntektYtelseType ytelseType, int beløp) {
+        return InntektspostBuilder.ny()
+            .medPeriode(periode.getFomDato(), periode.getTomDato())
+            .medInntektspostType(InntektspostType.YTELSE)
+            .medInntektYtelse(ytelseType)
+            .medBeløp(BigDecimal.valueOf(beløp));
+    }
+
+    private static InntekterForKilde forventetYtelsesinntekt(DatoIntervallEntitet periode, InntektYtelseType ytelseType, int beløp) {
+        return new InntekterForKilde(InntektType.YTELSE, Arbeidsgiver.virksomhet("973000000"), ytelseType,
+            List.of(new Inntektsperiode(new Beløp(BigDecimal.valueOf(beløp)), periode)));
     }
 
     private void mockBehandling(FagsakYtelseType ytelseType) {
