@@ -1,10 +1,13 @@
 package no.nav.ung.sak.vedtattytelse;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -45,6 +48,7 @@ class VedtakYtelseTjenesteTest {
     private static final LocalDate APR_FOM = LocalDate.of(2026, 4, 1);
     private static final LocalDate APR_TOM = LocalDate.of(2026, 4, 30);
     private static final LocalDateTime VEDTATT = LocalDateTime.of(2026, 1, 5, 12, 0);
+    private static final OffsetDateTime VEDTATT_VINTERTID = OffsetDateTime.of(VEDTATT, ZoneOffset.ofHours(1));
 
     private static final Validator VALIDATOR = Validation.buildDefaultValidatorFactory().getValidator();
 
@@ -77,13 +81,43 @@ class VedtakYtelseTjenesteTest {
             assertThat(vedtak.ytelse()).isEqualTo(YtelseType.AKTIVITETSPENGER);
             assertThat(vedtak.saksnummer()).isEqualTo(sak.saksnummer().getVerdi());
             assertThat(vedtak.vedtakReferanse()).isEqualTo(vedtakReferanse);
-            assertThat(vedtak.vedtattTidspunkt()).isEqualTo(VEDTATT);
-            assertThat(vedtak.perioder()).usingRecursiveComparison()
-                .withComparatorForType(BigDecimal::compareTo, BigDecimal.class)
-                .isEqualTo(List.of(
-                    new YtelsePeriode(JAN_FOM, JAN_TOM, new BigDecimal("800"), new BigDecimal("9600")),
-                    new YtelsePeriode(FEB_FOM, MAR_TOM, null, null)));
+            assertThat(vedtak.vedtattTidspunkt()).isEqualTo(VEDTATT_VINTERTID);
+            assertThat(vedtak.perioder()).containsExactly(
+                new YtelsePeriode(JAN_FOM, JAN_TOM, 800, 9600),
+                new YtelsePeriode(FEB_FOM, MAR_TOM, null, null));
         });
+    }
+
+    @Test
+    void skal_returnere_vedtakstidspunkt_med_norsk_tidssone_ved_sommertid() {
+        var vedtattISommertid = LocalDateTime.of(2026, 7, 1, 12, 0);
+        lagreVedtak(lagSak(FagsakYtelseType.AKTIVITETSPENGER, aktørId), UUID.randomUUID(), vedtattISommertid,
+            DatoIntervallEntitet.fraOgMedTilOgMed(JAN_FOM, JAN_TOM), ikkeBeregnet(JAN_FOM, JAN_TOM));
+
+        var resultat = hent(JAN_FOM, JAN_TOM);
+
+        assertThat(resultat.vedtak()).singleElement()
+            .satisfies(vedtak -> assertThat(vedtak.vedtattTidspunkt()).isEqualTo(OffsetDateTime.of(vedtattISommertid, ZoneOffset.ofHours(2))));
+    }
+
+    @Test
+    void skal_velge_sommertid_når_vedtakstidspunktet_er_tvetydig_ved_overgang_til_vintertid() {
+        var vedtattITimenSomGjentas = LocalDateTime.of(2026, 10, 25, 2, 30);
+        lagreVedtak(lagSak(FagsakYtelseType.AKTIVITETSPENGER, aktørId), UUID.randomUUID(), vedtattITimenSomGjentas,
+            DatoIntervallEntitet.fraOgMedTilOgMed(JAN_FOM, JAN_TOM), ikkeBeregnet(JAN_FOM, JAN_TOM));
+
+        var resultat = hent(JAN_FOM, JAN_TOM);
+
+        assertThat(resultat.vedtak()).singleElement()
+            .satisfies(vedtak -> assertThat(vedtak.vedtattTidspunkt()).isEqualTo(OffsetDateTime.of(vedtattITimenSomGjentas, ZoneOffset.ofHours(2))));
+    }
+
+    @Test
+    void skal_feile_i_stedet_for_å_runde_av_beløp_med_øre() {
+        lagreVedtak(lagSak(FagsakYtelseType.AKTIVITETSPENGER, aktørId), UUID.randomUUID(), VEDTATT,
+            DatoIntervallEntitet.fraOgMedTilOgMed(JAN_FOM, JAN_TOM), beregnet(JAN_FOM, JAN_TOM, "800.50", "17611", 0, 0));
+
+        assertThatThrownBy(() -> hent(JAN_FOM, JAN_TOM)).isInstanceOf(ArithmeticException.class);
     }
 
     @Test
@@ -184,7 +218,7 @@ class VedtakYtelseTjenesteTest {
             assertThat(vedtak.ytelse()).isEqualTo(YtelseType.AKTIVITETSPENGER);
             assertThat(vedtak.saksnummer()).isEqualTo(sak.saksnummer().getVerdi());
             assertThat(vedtak.vedtakReferanse()).isEqualTo(vedtakReferanse);
-            assertThat(vedtak.vedtattTidspunkt()).isEqualTo(VEDTATT);
+            assertThat(vedtak.vedtattTidspunkt()).isEqualTo(VEDTATT_VINTERTID);
             assertThat(vedtak.perioder()).as("perioder uten barn utelates, like naboperioder slås sammen").containsExactly(
                 new BarnetilleggPeriode(JAN_FOM, FEB_TOM, 2, 74),
                 new BarnetilleggPeriode(MAR_FOM, MAR_TOM, 3, 111));
