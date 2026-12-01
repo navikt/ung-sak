@@ -6,6 +6,7 @@ import com.openhtmltopdf.slf4j.Slf4jLogger;
 import com.openhtmltopdf.util.XRLog;
 import io.opentelemetry.instrumentation.annotations.WithSpan;
 import jakarta.enterprise.context.ApplicationScoped;
+import no.nav.k9.felles.log.metrics.MetricsUtil;
 import no.nav.k9.felles.log.trace.OpentelemetrySpanWrapper;
 import no.nav.pdfgen.core.Environment;
 import no.nav.pdfgen.core.PDFGenCore;
@@ -44,7 +45,7 @@ public class PdfGenKlient {
             new PDFGenResource(getResource("fonts")),
             new PDFGenResource("") //denne trengs ikke, er er fordi PDFGenCore krever 4 argumenter
         );
-        PDFGenCore.Companion.init(initialEnvironment);
+        PDFGenCore.init(initialEnvironment, MetricsUtil.REGISTRY);
         pdfgenObjectMapper = PdfGenObjectMapperConfig.lag();
 
     }
