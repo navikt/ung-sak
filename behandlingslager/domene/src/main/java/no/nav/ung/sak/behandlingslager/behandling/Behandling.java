@@ -598,6 +598,10 @@ public class Behandling extends BaseEntitet {
         return BehandlingType.REVURDERING.equals(getType());
     }
 
+    public boolean erFørstegangsbehandling() {
+        return BehandlingType.FØRSTEGANGSSØKNAD.equals(getType());
+    }
+
     public boolean erKontrollbehandling() {
         return BehandlingType.KONTROLL.equals(getType());
     }

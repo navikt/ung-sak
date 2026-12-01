@@ -13,7 +13,7 @@ import static no.nav.ung.kodeverk.behandling.BehandlingStegType.VURDER_KOMPLETTH
 import static no.nav.ung.kodeverk.behandling.BehandlingStegType.VURDER_VEDTAKSPRIORITET;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -69,7 +69,7 @@ class VurderVedtaksprioritetStegTest {
     private BehandlingRepositoryProvider repositoryProvider;
     private BehandlingRepository behandlingRepository;
     private BehandlingVedtakRepository behandlingVedtakRepository;
-    private SynkroniserÅpneBehandlingerTaskOppretter synkroniseringTaskOppretter;
+    private SynkroniseringsgruppeOppretter synkroniseringTaskOppretter;
     private VurderVedtaksprioritetSteg steg;
 
     private Behandling førstegangsbehandling;
@@ -80,7 +80,7 @@ class VurderVedtaksprioritetStegTest {
         repositoryProvider = new BehandlingRepositoryProvider(entityManager);
         behandlingRepository = repositoryProvider.getBehandlingRepository();
         behandlingVedtakRepository = new BehandlingVedtakRepository(entityManager, behandlingRepository);
-        synkroniseringTaskOppretter = mock(SynkroniserÅpneBehandlingerTaskOppretter.class);
+        synkroniseringTaskOppretter = mock(SynkroniseringsgruppeOppretter.class);
 
         var tjeneste = new VedtaksprioritetTjeneste(new ParallelleBehandlingerRepository(entityManager), behandlingskontrollMedModell(MODELL_MED_VENTEPUNKT_FOR_VEDTAKSPRIORITET));
         steg = new VurderVedtaksprioritetSteg(behandlingRepository, new FagsakLåsRepository(entityManager), tjeneste, synkroniseringTaskOppretter);
@@ -95,7 +95,7 @@ class VurderVedtaksprioritetStegTest {
         var resultat = steg.utførSteg(kontekst(førstegangsbehandling));
 
         assertThat(resultat.getAksjonspunktResultater()).isEmpty();
-        verify(synkroniseringTaskOppretter, never()).opprettHvisIkkeFinnes(anyLong());
+        verify(synkroniseringTaskOppretter, never()).opprettHvisIkkeFinnes(any());
     }
 
     @Test
@@ -118,7 +118,7 @@ class VurderVedtaksprioritetStegTest {
         var resultat = steg.utførSteg(kontekst(kontroll));
 
         assertVenter(resultat);
-        verify(synkroniseringTaskOppretter).opprettHvisIkkeFinnes(kontroll.getFagsakId());
+        verify(synkroniseringTaskOppretter).opprettHvisIkkeFinnes(argThat(b -> b.getId().equals(kontroll.getId())));
     }
 
     @Test
@@ -130,7 +130,7 @@ class VurderVedtaksprioritetStegTest {
         var resultat = steg.utførSteg(kontekst(kontroll));
 
         assertVenter(resultat);
-        verify(synkroniseringTaskOppretter, never()).opprettHvisIkkeFinnes(anyLong());
+        verify(synkroniseringTaskOppretter, never()).opprettHvisIkkeFinnes(any());
     }
 
     @Test
@@ -172,7 +172,7 @@ class VurderVedtaksprioritetStegTest {
         var resultat = steg.utførSteg(kontekst(kontroll));
 
         assertVenter(resultat);
-        verify(synkroniseringTaskOppretter, never()).opprettHvisIkkeFinnes(anyLong());
+        verify(synkroniseringTaskOppretter, never()).opprettHvisIkkeFinnes(any());
     }
 
     @Test
@@ -226,6 +226,7 @@ class VurderVedtaksprioritetStegTest {
 
     static BehandlingskontrollTjeneste behandlingskontrollMedModell(List<BehandlingStegType> modell) {
         var behandlingskontrollTjeneste = mock(BehandlingskontrollTjeneste.class);
+        when(behandlingskontrollTjeneste.inneholderSteg(any(), any(), any())).thenAnswer(invocation -> modell.contains(invocation.getArgument(2)));
         when(behandlingskontrollTjeneste.sammenlignRekkefølge(any(), any(), any(), any())).thenAnswer(invocation -> {
             int a = indexOf(modell, invocation.getArgument(2));
             int b = indexOf(modell, invocation.getArgument(3));

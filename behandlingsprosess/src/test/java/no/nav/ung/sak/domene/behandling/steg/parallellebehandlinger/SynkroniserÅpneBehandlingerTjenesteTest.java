@@ -7,42 +7,28 @@ import static no.nav.ung.kodeverk.behandling.BehandlingStegType.VURDER_KOMPLETTH
 import static no.nav.ung.kodeverk.behandling.BehandlingStegType.VURDER_VEDTAKSPRIORITET;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
-import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.k9.felles.testutilities.cdi.CdiAwareExtension;
-import no.nav.k9.prosesstask.api.ProsessTaskData;
-import no.nav.k9.prosesstask.api.ProsessTaskGruppe;
-import no.nav.k9.prosesstask.api.TaskType;
 import no.nav.ung.kodeverk.behandling.BehandlingResultatType;
 import no.nav.ung.kodeverk.behandling.BehandlingStatus;
 import no.nav.ung.kodeverk.behandling.BehandlingStegType;
 import no.nav.ung.kodeverk.behandling.BehandlingType;
-import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.kodeverk.behandling.aksjonspunkt.AksjonspunktDefinisjon;
 import no.nav.ung.kodeverk.kontroll.KontrollertInntektKilde;
@@ -51,7 +37,6 @@ import no.nav.ung.kodeverk.vedtak.IverksettingStatus;
 import no.nav.ung.kodeverk.vedtak.VedtakResultatType;
 import no.nav.ung.kodeverk.vilkår.Utfall;
 import no.nav.ung.kodeverk.vilkår.VilkårType;
-import no.nav.ung.sak.behandling.prosessering.BehandlingProsesseringTjeneste;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.behandling.InternalManipulerBehandling;
 import no.nav.ung.sak.behandlingslager.behandling.aksjonspunkt.AksjonspunktTestSupport;
@@ -68,14 +53,13 @@ import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårBuilder;
 import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårResultatRepository;
 import no.nav.ung.sak.behandlingslager.behandling.vilkår.Vilkårene;
 import no.nav.ung.sak.behandlingslager.behandling.vilkår.periode.VilkårPeriode;
-import no.nav.ung.sak.behandlingslager.fagsak.FagsakProsessTaskRepository;
 import no.nav.ung.sak.behandlingslager.tilkjentytelse.KontrollertInntektPeriode;
 import no.nav.ung.sak.behandlingslager.tilkjentytelse.TilkjentYtelseRepository;
 import no.nav.ung.sak.behandlingslager.uttalelse.UttalelseRepository;
 import no.nav.ung.sak.behandlingslager.uttalelse.UttalelseV2;
 import no.nav.ung.sak.db.util.JpaExtension;
 import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
-import no.nav.ung.sak.kontroll.RelevanteKontrollperioderUtleder;
+import no.nav.ung.sak.kontroll.KontrollerteInntektperioderTjeneste;
 import no.nav.ung.sak.test.util.UnitTestLookupInstanceImpl;
 import no.nav.ung.sak.test.util.behandling.ungdomsprogramytelse.TestScenarioBuilder;
 import no.nav.ung.sak.typer.JournalpostId;
@@ -96,11 +80,8 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
     private TilkjentYtelseRepository tilkjentYtelseRepository;
     private HistorikkinnslagRepository historikkinnslagRepository;
 
-    private BehandlingProsesseringTjeneste behandlingProsesseringTjeneste;
-    private FagsakProsessTaskRepository fagsakProsessTaskRepository;
-    private SynkroniserÅpneBehandlingerTaskOppretter synkroniseringTaskOppretter;
-    private RelevanteKontrollperioderUtleder relevanteKontrollperioderUtleder;
     private YtelsesgrunnlagSynkroniserer ytelsesgrunnlagSynkroniserer;
+    private KontrollerteInntektperioderTjeneste kontrollerteInntektperioderTjeneste;
     private SynkroniserÅpneBehandlingerTjeneste tjeneste;
 
     private Behandling førstegangsbehandling;
@@ -116,27 +97,18 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
         uttalelseRepository = new UttalelseRepository(entityManager);
         tilkjentYtelseRepository = new TilkjentYtelseRepository(entityManager);
         historikkinnslagRepository = new HistorikkinnslagRepository(entityManager);
-
-        behandlingProsesseringTjeneste = mock(BehandlingProsesseringTjeneste.class);
-        when(behandlingProsesseringTjeneste.opprettTaskGruppeForSynkronisering(any()))
-            .thenAnswer(invocation -> gjenopptaGruppe());
-        fagsakProsessTaskRepository = mock(FagsakProsessTaskRepository.class);
-        synkroniseringTaskOppretter = mock(SynkroniserÅpneBehandlingerTaskOppretter.class);
-        relevanteKontrollperioderUtleder = mock(RelevanteKontrollperioderUtleder.class);
-        when(relevanteKontrollperioderUtleder.utledPerioderForKontrollAvInntekt(anyLong(), any()))
-            .thenReturn(new LocalDateTimeline<>(AUGUST.getFomDato(), AUGUST.getTomDato(), Set.of(BehandlingÅrsakType.RE_KONTROLL_REGISTER_INNTEKT)));
         ytelsesgrunnlagSynkroniserer = mock(YtelsesgrunnlagSynkroniserer.class);
 
         var parallelleBehandlingerRepository = new ParallelleBehandlingerRepository(entityManager);
+        var behandlingskontrollTjeneste = VurderVedtaksprioritetStegTest.behandlingskontrollMedModell(
+            Stream.concat(Stream.of(NAV_KONTOR_BESLUTTER_VILKÅR),
+                VurderVedtaksprioritetStegTest.MODELL_MED_VENTEPUNKT_FOR_VEDTAKSPRIORITET.stream()).toList());
+        kontrollerteInntektperioderTjeneste = mock(KontrollerteInntektperioderTjeneste.class);
         tjeneste = new SynkroniserÅpneBehandlingerTjeneste(behandlingRepository, parallelleBehandlingerRepository,
-            new VedtaksprioritetTjeneste(parallelleBehandlingerRepository,
-                VurderVedtaksprioritetStegTest.behandlingskontrollMedModell(
-                    Stream.concat(Stream.of(NAV_KONTOR_BESLUTTER_VILKÅR),
-                        VurderVedtaksprioritetStegTest.MODELL_MED_VENTEPUNKT_FOR_VEDTAKSPRIORITET.stream()).toList())),
-            behandlingProsesseringTjeneste, fagsakProsessTaskRepository, synkroniseringTaskOppretter, relevanteKontrollperioderUtleder,
+            new VedtaksprioritetTjeneste(parallelleBehandlingerRepository, behandlingskontrollTjeneste),
             historikkinnslagRepository, behandlingVedtakRepository, vilkårResultatRepository, uttalelseRepository, tilkjentYtelseRepository,
             new StartdatoRepository(entityManager), new PersonopplysningRepository(entityManager),
-            new UnitTestLookupInstanceImpl<>(ytelsesgrunnlagSynkroniserer));
+            new UnitTestLookupInstanceImpl<>(ytelsesgrunnlagSynkroniserer), behandlingskontrollTjeneste, kontrollerteInntektperioderTjeneste);
 
         førstegangsbehandling = TestScenarioBuilder.builderMedSøknad().lagre(repositoryProvider);
         fagsakFom = førstegangsbehandling.getFagsak().getPeriode().getFomDato();
@@ -158,7 +130,7 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
         tilkjentYtelseRepository.lagre(revurdering.getId(), List.of(kontrollperiode(BigDecimal.ONE)));
         avslutt(revurdering);
 
-        tjeneste.synkroniser(synkTask());
+        tjeneste.synkroniser(kontroll);
 
         assertThat(vilkårsperiode(kontroll).getPeriode()).isEqualTo(DatoIntervallEntitet.fraOgMedTilOgMed(fagsakFom, fagsakFom.plusMonths(3)));
         assertThat(uttalelseRepository.hentUttalelser(kontroll.getId(), EndringType.values()))
@@ -171,22 +143,18 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
         verify(ytelsesgrunnlagSynkroniserer).erstattYtelsesgrunnlagFraOrdinærBehandling(revurdering.getId(), kontroll.getId());
         assertThat(historikkinnslagRepository.hent(kontroll.getId())).extracting(Historikkinnslag::getTittel)
             .contains(SynkroniserÅpneBehandlingerTjeneste.HISTORIKK_TITTEL);
-        assertThat(lagretGruppe(kontroll).getTasks()).extracting(e -> e.getTask().getTaskType())
-            .containsExactly("test.gjenoppta", "test.diff", "test.fortsett");
+        verifyNoInteractions(kontrollerteInntektperioderTjeneste);
     }
 
     @Test
-    void snapshot_til_diffen_tas_før_kopieringen() {
-        var kontroll = nyBehandling(BehandlingType.KONTROLL, VURDER_KOMPLETTHET);
+    void kontrollbehandling_i_kontroll_av_inntekt_fjerner_kontrollperioder_som_ikke_er_relevante_etter_kopiering() {
+        var kontroll = nyBehandling(BehandlingType.KONTROLL, KONTROLLER_REGISTER_INNTEKT);
         var revurdering = nyBehandling(BehandlingType.REVURDERING, KONTROLLER_REGISTER_INNTEKT);
         avslutt(revurdering);
 
-        tjeneste.synkroniser(synkTask());
+        tjeneste.synkroniser(kontroll);
 
-        var rekkefølge = inOrder(behandlingProsesseringTjeneste, ytelsesgrunnlagSynkroniserer, fagsakProsessTaskRepository);
-        rekkefølge.verify(behandlingProsesseringTjeneste).opprettTaskGruppeForSynkronisering(kontroll);
-        rekkefølge.verify(ytelsesgrunnlagSynkroniserer).erstattYtelsesgrunnlagFraOrdinærBehandling(revurdering.getId(), kontroll.getId());
-        rekkefølge.verify(fagsakProsessTaskRepository).lagreNyGruppeKunHvisIkkeAlleredeFinnesOgIngenHarFeilet(eq(kontroll.getFagsakId()), eq(kontroll.getId()), any(ProsessTaskGruppe.class));
+        verify(kontrollerteInntektperioderTjeneste).fjernPerioderSomIkkeErRelevanteForKontroll(kontroll.getId());
     }
 
     @Test
@@ -205,7 +173,7 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
         tilkjentYtelseRepository.lagre(kontroll.getId(), List.of(kontrollperiode(BigDecimal.TEN)));
         avslutt(kontroll);
 
-        tjeneste.synkroniser(synkTask());
+        tjeneste.synkroniser(revurdering);
 
         assertThat(kontrollertInntekt(revurdering)).isEqualByComparingTo(BigDecimal.TEN);
         assertThat(uttalelseRepository.hentUttalelser(revurdering.getId(), EndringType.values()))
@@ -216,8 +184,7 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
         assertThat(vilkårsperiode(revurdering).getPeriode()).isEqualTo(DatoIntervallEntitet.fraOgMedTilOgMed(fagsakFom, fagsakFom.plusMonths(3)));
         assertThat(behandlingRepository.hentBehandling(revurdering.getId()).getOriginalBehandlingId()).contains(kontroll.getId());
         verifyNoInteractions(ytelsesgrunnlagSynkroniserer);
-        verify(fagsakProsessTaskRepository).lagreNyGruppeKunHvisIkkeAlleredeFinnesOgIngenHarFeilet(eq(revurdering.getFagsakId()), eq(revurdering.getId()), any(ProsessTaskGruppe.class));
-        verify(behandlingProsesseringTjeneste, never()).opprettTasksForGjenopptaOppdaterFortsett(any(), anyBoolean());
+        verify(kontrollerteInntektperioderTjeneste).fjernPerioderSomIkkeErRelevanteForKontroll(revurdering.getId());
     }
 
     @Test
@@ -235,7 +202,7 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
         lagreUttalelse(kontroll, EndringType.ENDRET_INNTEKT, 4);
         avslutt(kontroll);
 
-        tjeneste.synkroniser(synkTask());
+        tjeneste.synkroniser(revurdering);
         entityManager.flush();
         entityManager.clear();
 
@@ -247,8 +214,7 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
         assertThat(kontrollertInntekt(oppdatert)).isEqualByComparingTo(BigDecimal.TEN);
         assertThat(uttalelseRepository.hentUttalelser(oppdatert.getId(), EndringType.ENDRET_INNTEKT))
             .extracting(UttalelseV2::getSvarJournalpostId).containsExactly(new JournalpostId(4L));
-        assertThat(lagretGruppe(oppdatert).getTasks()).extracting(e -> e.getTask().getTaskType())
-            .containsExactly("test.gjenoppta", "test.diff", "test.fortsett");
+        verifyNoInteractions(kontrollerteInntektperioderTjeneste);
     }
 
     @Test
@@ -258,41 +224,35 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
         var kontroll = nyBehandling(BehandlingType.KONTROLL, KONTROLLER_REGISTER_INNTEKT);
         avslutt(kontroll);
 
-        tjeneste.synkroniser(synkTask());
+        tjeneste.synkroniser(revurdering);
 
         assertThat(tilkjentYtelseRepository.hentKontrollertInntektPerioder(revurdering.getId())).isEmpty();
     }
 
     @Test
-    void behandling_som_bygger_på_siste_vedtak_og_venter_i_ventepunktet_for_vedtaksprioritet_tas_bare_av_vent() {
-        var revurdering = nyBehandling(BehandlingType.REVURDERING, VURDER_VEDTAKSPRIORITET);
-        settPåVentIVentepunktForVedtaksprioritet(revurdering);
+    void endrer_ingenting_når_behandlingen_bygger_på_siste_vedtak() {
         var kontroll = nyBehandling(BehandlingType.KONTROLL, VURDER_KOMPLETTHET);
+        tilkjentYtelseRepository.lagre(kontroll.getId(), List.of(kontrollperiode(BigDecimal.TEN)));
 
-        tjeneste.synkroniser(synkTask());
+        tjeneste.synkroniser(kontroll);
 
-        verify(behandlingProsesseringTjeneste).opprettTasksForGjenopptaOppdaterFortsett(revurdering, false);
-        verify(behandlingProsesseringTjeneste, never()).opprettTasksForGjenopptaOppdaterFortsett(eq(kontroll), anyBoolean());
-        verify(behandlingProsesseringTjeneste, never()).opprettTaskGruppeForSynkronisering(any());
-        verify(fagsakProsessTaskRepository, never()).lagreNyGruppeKunHvisIkkeAlleredeFinnesOgIngenHarFeilet(anyLong(), anyLong(), any());
-        assertThat(behandlingRepository.hentBehandling(revurdering.getId()).getOriginalBehandlingId()).contains(førstegangsbehandling.getId());
+        assertThat(behandlingRepository.hentBehandling(kontroll.getId()).getOriginalBehandlingId()).contains(førstegangsbehandling.getId());
+        assertThat(kontrollertInntekt(kontroll)).isEqualByComparingTo(BigDecimal.TEN);
+        assertThat(historikkinnslagRepository.hent(kontroll.getId())).isEmpty();
+        verifyNoInteractions(ytelsesgrunnlagSynkroniserer);
+        verifyNoInteractions(kontrollerteInntektperioderTjeneste);
     }
 
     @Test
-    void henlagt_kontrollbehandling_blir_ikke_kilde_og_ventende_behandling_tas_bare_av_vent() {
+    void henlagt_kontrollbehandling_blir_ikke_kilde() {
         var revurdering = nyBehandling(BehandlingType.REVURDERING, VURDER_VEDTAKSPRIORITET);
-        settPåVentIVentepunktForVedtaksprioritet(revurdering);
         var kontroll = nyBehandling(BehandlingType.KONTROLL, KONTROLLER_REGISTER_INNTEKT);
         lagreUttalelse(kontroll, EndringType.ENDRET_INNTEKT, 1);
         tilkjentYtelseRepository.lagre(kontroll.getId(), List.of(kontrollperiode(BigDecimal.TEN)));
-        kontroll.setBehandlingResultatType(BehandlingResultatType.HENLAGT_MASKINELT);
-        kontroll.avsluttBehandling();
-        lagreOgFlush(kontroll);
+        henlegg(kontroll);
 
-        tjeneste.synkroniser(synkTask());
+        tjeneste.synkroniser(revurdering);
 
-        verify(behandlingProsesseringTjeneste).opprettTasksForGjenopptaOppdaterFortsett(revurdering, false);
-        verify(behandlingProsesseringTjeneste, never()).opprettTaskGruppeForSynkronisering(any());
         assertThat(behandlingRepository.hentBehandling(revurdering.getId()).getOriginalBehandlingId()).contains(førstegangsbehandling.getId());
         assertThat(tilkjentYtelseRepository.hentKontrollertInntektPerioder(revurdering.getId())).isEmpty();
         assertThat(uttalelseRepository.hentUttalelser(revurdering.getId(), EndringType.values())).isEmpty();
@@ -304,88 +264,29 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
         var kontroll = nyBehandling(BehandlingType.KONTROLL, KONTROLLER_REGISTER_INNTEKT);
         avslutt(kontroll);
 
-        assertThatThrownBy(() -> tjeneste.synkroniser(synkTask()))
+        assertThatThrownBy(() -> tjeneste.synkroniser(revurdering))
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining(String.valueOf(revurdering.getId()));
 
-        verify(fagsakProsessTaskRepository, never()).lagreNyGruppeKunHvisIkkeAlleredeFinnesOgIngenHarFeilet(anyLong(), anyLong(), any());
         assertThat(behandlingRepository.hentBehandling(revurdering.getId()).getOriginalBehandlingId()).contains(førstegangsbehandling.getId());
     }
 
     @Test
-    void utsetter_synkroniseringen_når_en_åpen_behandling_har_uferdige_tasker() {
-        var kontroll = nyBehandling(BehandlingType.KONTROLL, VURDER_KOMPLETTHET);
+    void feiler_når_behandlingen_er_avsluttet() {
+        var kontroll = nyBehandling(BehandlingType.KONTROLL, KONTROLLER_REGISTER_INNTEKT);
+        henlegg(kontroll);
         var revurdering = nyBehandling(BehandlingType.REVURDERING, KONTROLLER_REGISTER_INNTEKT);
         avslutt(revurdering);
-        when(fagsakProsessTaskRepository.finnAlleÅpneTasksForAngittSøk(kontroll.getFagsakId(), kontroll.getId(), null))
-            .thenReturn(List.of(task("test.fortsett")));
 
-        tjeneste.synkroniser(synkTask());
-
-        verify(synkroniseringTaskOppretter).opprett(kontroll.getFagsakId());
-        verify(behandlingProsesseringTjeneste, never()).opprettTaskGruppeForSynkronisering(any());
-        verify(fagsakProsessTaskRepository, never()).lagreNyGruppeKunHvisIkkeAlleredeFinnesOgIngenHarFeilet(anyLong(), anyLong(), any());
-        verifyNoInteractions(ytelsesgrunnlagSynkroniserer);
-        assertThat(behandlingRepository.hentBehandling(kontroll.getId()).getOriginalBehandlingId()).contains(førstegangsbehandling.getId());
+        assertThatThrownBy(() -> tjeneste.synkroniser(kontroll))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("er avsluttet");
     }
 
-    @Test
-    void kontrollbehandling_uten_måneder_igjen_får_henleggelse_først_i_gruppen() {
-        var kontroll = nyBehandling(BehandlingType.KONTROLL, VURDER_KOMPLETTHET);
-        var revurdering = nyBehandling(BehandlingType.REVURDERING, KONTROLLER_REGISTER_INNTEKT);
-        avslutt(revurdering);
-        when(relevanteKontrollperioderUtleder.utledPerioderForKontrollAvInntekt(eq(kontroll.getId()), any())).thenReturn(LocalDateTimeline.empty());
-
-        tjeneste.synkroniser(synkTask());
-
-        var tasker = lagretGruppe(kontroll).getTasks();
-        assertThat(tasker).extracting(e -> e.getTask().getTaskType())
-            .containsExactly(HenleggKontrollbehandlingUtenMånederTask.TASKTYPE, "test.gjenoppta", "test.diff", "test.fortsett");
-        var henleggelse = tasker.getFirst().getTask();
-        assertThat(henleggelse.getPropertyValue(HenleggKontrollbehandlingUtenMånederTask.KONTROLLBEHANDLING_ID)).isEqualTo(kontroll.getId().toString());
-        assertThat(henleggelse.getBehandlingId()).isNull();
-    }
-
-    @Test
-    void henleggelse_først_beholder_parallelle_tasker_i_gruppen() {
-        var gjenopptaGruppe = new ProsessTaskGruppe();
-        gjenopptaGruppe.addNesteSekvensiell(task("test.gjenoppta"));
-        gjenopptaGruppe.addNesteParallell(List.of(task("test.innhent1"), task("test.innhent2")));
-        gjenopptaGruppe.addNesteSekvensiell(task("test.fortsett"));
-
-        var gruppe = SynkroniserÅpneBehandlingerTjeneste.medHenleggelseFørst(task("test.henlegg"), gjenopptaGruppe);
-
-        assertThat(gruppe.getTasks()).extracting(e -> e.getTask().getTaskType(), ProsessTaskGruppe.Entry::getSekvens)
-            .containsExactly(
-                org.assertj.core.groups.Tuple.tuple("test.henlegg", "1"),
-                org.assertj.core.groups.Tuple.tuple("test.gjenoppta", "2"),
-                org.assertj.core.groups.Tuple.tuple("test.innhent1", "3"),
-                org.assertj.core.groups.Tuple.tuple("test.innhent2", "3"),
-                org.assertj.core.groups.Tuple.tuple("test.fortsett", "4"));
-    }
-
-    private ProsessTaskGruppe lagretGruppe(Behandling behandling) {
-        var captor = ArgumentCaptor.forClass(ProsessTaskGruppe.class);
-        verify(fagsakProsessTaskRepository).lagreNyGruppeKunHvisIkkeAlleredeFinnesOgIngenHarFeilet(eq(behandling.getFagsakId()), eq(behandling.getId()), captor.capture());
-        return captor.getValue();
-    }
-
-    private static ProsessTaskGruppe gjenopptaGruppe() {
-        var gruppe = new ProsessTaskGruppe();
-        gruppe.addNesteSekvensiell(task("test.gjenoppta"));
-        gruppe.addNesteSekvensiell(task("test.diff"));
-        gruppe.addNesteSekvensiell(task("test.fortsett"));
-        return gruppe;
-    }
-
-    private static ProsessTaskData task(String taskType) {
-        return ProsessTaskData.forTaskType(new TaskType(taskType));
-    }
-
-    private ProsessTaskData synkTask() {
-        var task = ProsessTaskData.forProsessTask(SynkroniserÅpneBehandlingerTask.class);
-        task.setFagsakId(førstegangsbehandling.getFagsakId());
-        return task;
+    private void henlegg(Behandling behandling) {
+        behandling.setBehandlingResultatType(BehandlingResultatType.HENLAGT_MASKINELT);
+        behandling.avsluttBehandling();
+        lagreOgFlush(behandling);
     }
 
     private VilkårPeriode vilkårsperiode(Behandling behandling) {

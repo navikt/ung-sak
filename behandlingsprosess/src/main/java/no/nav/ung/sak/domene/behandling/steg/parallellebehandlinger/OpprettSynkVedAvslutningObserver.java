@@ -13,11 +13,11 @@ import no.nav.ung.sak.behandlingslager.behandling.kontroll.ParallelleBehandlinge
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepository;
 
 /**
- * Oppretter {@link SynkroniserÅpneBehandlingerTask} når en ytelsesbehandling avsluttes og fagsaken har andre åpne
- * ytelsesbehandlinger. Gjelder også henleggelse, slik at behandlinger som venter i ventepunktet for vedtaksprioritet,
- * tas av vent.
+ * Oppretter synkronisering når en ytelsesbehandling avsluttes og fagsaken har andre åpne ytelsesbehandlinger. Gjelder
+ * også henleggelse, slik at behandlinger som venter i ventepunktet for vedtaksprioritet, tas av vent. Se
+ * {@link SynkroniseringsgruppeOppretter#opprettVedAvslutning(Behandling)}.
  * <p>
- * Tasken opprettes i samme transaksjon som avslutningen. Den lages når den avsluttede behandlingen er en
+ * Taskgruppene opprettes i samme transaksjon som avslutningen. De lages når den avsluttede behandlingen er en
  * kontrollbehandling, når bryteren for ytelsen er på, eller når fagsaken har en åpen kontrollbehandling. Da får åpne
  * ordinære behandlinger kontrollperiodene fra en avsluttet kontrollbehandling, og åpne kontrollbehandlinger blir
  * fullført, også etter at bryteren er slått av.
@@ -29,7 +29,7 @@ public class OpprettSynkVedAvslutningObserver {
 
     private BehandlingRepository behandlingRepository;
     private ParallelleBehandlingerRepository parallelleBehandlingerRepository;
-    private SynkroniserÅpneBehandlingerTaskOppretter synkroniserÅpneBehandlingerTaskOppretter;
+    private SynkroniseringsgruppeOppretter synkroniseringsgruppeOppretter;
     private KontrollbehandlingBryter kontrollbehandlingBryter;
 
     OpprettSynkVedAvslutningObserver() {
@@ -39,11 +39,11 @@ public class OpprettSynkVedAvslutningObserver {
     @Inject
     public OpprettSynkVedAvslutningObserver(BehandlingRepository behandlingRepository,
                                             ParallelleBehandlingerRepository parallelleBehandlingerRepository,
-                                            SynkroniserÅpneBehandlingerTaskOppretter synkroniserÅpneBehandlingerTaskOppretter,
+                                            SynkroniseringsgruppeOppretter synkroniseringsgruppeOppretter,
                                             KontrollbehandlingBryter kontrollbehandlingBryter) {
         this.behandlingRepository = behandlingRepository;
         this.parallelleBehandlingerRepository = parallelleBehandlingerRepository;
-        this.synkroniserÅpneBehandlingerTaskOppretter = synkroniserÅpneBehandlingerTaskOppretter;
+        this.synkroniseringsgruppeOppretter = synkroniseringsgruppeOppretter;
         this.kontrollbehandlingBryter = kontrollbehandlingBryter;
     }
 
@@ -60,7 +60,7 @@ public class OpprettSynkVedAvslutningObserver {
             || kontrollbehandlingBryter.erPå(behandling.getFagsakYtelseType())
             || parallelleBehandlingerRepository.finnIkkeAvsluttetKontrollbehandling(fagsakId).isPresent()) {
             log.info("Behandling {} er avsluttet. Oppretter synkronisering av åpne behandlinger på fagsaken", behandling.getId());
-            synkroniserÅpneBehandlingerTaskOppretter.opprett(fagsakId);
+            synkroniseringsgruppeOppretter.opprettVedAvslutning(behandling);
         }
     }
 }

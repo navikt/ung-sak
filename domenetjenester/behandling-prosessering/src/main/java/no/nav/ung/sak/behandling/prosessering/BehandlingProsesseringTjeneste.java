@@ -47,7 +47,8 @@ public interface BehandlingProsesseringTjeneste {
     /**
      * Taskgruppe for gjenopptak etter synk av åpne behandlinger. Som {@link #opprettTaskGruppeForGjenopptaOppdaterFortsett(Behandling, boolean, boolean, boolean)}
      * uten ny callId, årsaksutledning eller tvungen registerinnhenting. Snapshotet tas når gruppen lages, så gruppen må lages før dataene erstattes.
-     * Snapshotet dekker også vilkårsresultat, kontrollperioder og ytelsesgrunnlag, som synken erstatter.
+     * <p>
+     * Returnerer alltid en gruppe, også når behandlingen har en uferdig gjenoppta-task fra før. Gruppen lagres ikke.
      */
     ProsessTaskGruppe opprettTaskGruppeForSynkronisering(Behandling behandling);
 

@@ -29,7 +29,8 @@ import no.nav.ung.sak.behandlingslager.fagsak.FagsakLåsRepository;
  * <p>
  * Behandlingen settes på vent når
  * <ul>
- * <li>den ikke bygger på siste vedtak. Da opprettes synkronisering av åpne behandlinger hvis den ikke finnes.</li>
+ * <li>den ikke bygger på siste vedtak. Da opprettes synkronisering av behandlingen hvis den ikke finnes. Synkroniseringen
+ * tar behandlingen av vent når den er ferdig.</li>
  * <li>en annen åpen behandling på fagsaken har vedtaksprioritet.</li>
  * </ul>
  * Autopunktet hopper tilbake til ventepunktet ved gjenopptakelse, så sjekken kjøres på nytt uansett hvordan
@@ -47,7 +48,7 @@ public class VurderVedtaksprioritetSteg implements BehandlingSteg {
     private BehandlingRepository behandlingRepository;
     private FagsakLåsRepository fagsakLåsRepository;
     private VedtaksprioritetTjeneste vedtaksprioritetTjeneste;
-    private SynkroniserÅpneBehandlingerTaskOppretter synkroniseringTaskOppretter;
+    private SynkroniseringsgruppeOppretter synkroniseringsgruppeOppretter;
 
     VurderVedtaksprioritetSteg() {
         // for CDI proxy
@@ -57,11 +58,11 @@ public class VurderVedtaksprioritetSteg implements BehandlingSteg {
     public VurderVedtaksprioritetSteg(BehandlingRepository behandlingRepository,
                                       FagsakLåsRepository fagsakLåsRepository,
                                       VedtaksprioritetTjeneste vedtaksprioritetTjeneste,
-                                      SynkroniserÅpneBehandlingerTaskOppretter synkroniseringTaskOppretter) {
+                                      SynkroniseringsgruppeOppretter synkroniseringsgruppeOppretter) {
         this.behandlingRepository = behandlingRepository;
         this.fagsakLåsRepository = fagsakLåsRepository;
         this.vedtaksprioritetTjeneste = vedtaksprioritetTjeneste;
-        this.synkroniseringTaskOppretter = synkroniseringTaskOppretter;
+        this.synkroniseringsgruppeOppretter = synkroniseringsgruppeOppretter;
     }
 
     @Override
@@ -78,7 +79,7 @@ public class VurderVedtaksprioritetSteg implements BehandlingSteg {
         Behandling behandling = behandlingRepository.hentBehandling(behandlingId);
         if (!vedtaksprioritetTjeneste.byggerPåSisteVedtak(fagsakId, behandlingId)) {
             log.info("Behandling {} i sak {} bygger ikke på siste vedtak, venter på synkronisering", behandlingId, behandling.getFagsak().getSaksnummer());
-            synkroniseringTaskOppretter.opprettHvisIkkeFinnes(fagsakId);
+            synkroniseringsgruppeOppretter.opprettHvisIkkeFinnes(behandling);
             return settPåVent();
         }
 

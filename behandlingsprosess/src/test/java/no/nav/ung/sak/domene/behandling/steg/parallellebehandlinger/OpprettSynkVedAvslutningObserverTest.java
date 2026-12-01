@@ -1,7 +1,7 @@
 package no.nav.ung.sak.domene.behandling.steg.parallellebehandlinger;
 
 import static no.nav.ung.kodeverk.behandling.BehandlingStegType.VURDER_KOMPLETTHET;
-import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -34,14 +34,14 @@ class OpprettSynkVedAvslutningObserverTest {
     private EntityManager entityManager;
 
     private BehandlingRepository behandlingRepository;
-    private SynkroniserÅpneBehandlingerTaskOppretter taskOppretter;
+    private SynkroniseringsgruppeOppretter taskOppretter;
     private Behandling førstegangsbehandling;
 
     @BeforeEach
     void setUp() {
         var repositoryProvider = new BehandlingRepositoryProvider(entityManager);
         behandlingRepository = repositoryProvider.getBehandlingRepository();
-        taskOppretter = mock(SynkroniserÅpneBehandlingerTaskOppretter.class);
+        taskOppretter = mock(SynkroniseringsgruppeOppretter.class);
         førstegangsbehandling = TestScenarioBuilder.builderMedSøknad().lagre(repositoryProvider);
     }
 
@@ -49,7 +49,7 @@ class OpprettSynkVedAvslutningObserverTest {
     void oppretter_ikke_synk_uten_andre_åpne_behandlinger() {
         observer(true).vedAvslutning(avsluttetEvent(førstegangsbehandling));
 
-        verify(taskOppretter, never()).opprett(anyLong());
+        verify(taskOppretter, never()).opprettVedAvslutning(any());
     }
 
     @Test
@@ -58,7 +58,7 @@ class OpprettSynkVedAvslutningObserverTest {
 
         observer(true).vedAvslutning(avsluttetEvent(førstegangsbehandling));
 
-        verify(taskOppretter).opprett(førstegangsbehandling.getFagsakId());
+        verify(taskOppretter).opprettVedAvslutning(førstegangsbehandling);
     }
 
     @Test
@@ -67,7 +67,7 @@ class OpprettSynkVedAvslutningObserverTest {
 
         observer(false).vedAvslutning(avsluttetEvent(førstegangsbehandling));
 
-        verify(taskOppretter).opprett(førstegangsbehandling.getFagsakId());
+        verify(taskOppretter).opprettVedAvslutning(førstegangsbehandling);
     }
 
     @Test
@@ -79,7 +79,7 @@ class OpprettSynkVedAvslutningObserverTest {
 
         observer(false).vedAvslutning(avsluttetEvent(kontrollbehandling));
 
-        verify(taskOppretter).opprett(kontrollbehandling.getFagsakId());
+        verify(taskOppretter).opprettVedAvslutning(kontrollbehandling);
     }
 
     @Test
@@ -88,7 +88,7 @@ class OpprettSynkVedAvslutningObserverTest {
 
         observer(false).vedAvslutning(avsluttetEvent(førstegangsbehandling));
 
-        verify(taskOppretter, never()).opprett(anyLong());
+        verify(taskOppretter, never()).opprettVedAvslutning(any());
     }
 
     @Test
@@ -98,7 +98,7 @@ class OpprettSynkVedAvslutningObserverTest {
 
         observer(true).vedAvslutning(avsluttetEvent(klage));
 
-        verify(taskOppretter, never()).opprett(anyLong());
+        verify(taskOppretter, never()).opprettVedAvslutning(any());
     }
 
     private OpprettSynkVedAvslutningObserver observer(boolean bryterPå) {

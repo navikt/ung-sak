@@ -116,10 +116,10 @@ public class BehandlingProsesseringTjenesteImpl implements BehandlingProsesserin
             gruppe.addNesteSekvensiell(registerdataOppdatererTask);
             if (innhentRegisterdataFørst) {
                 log.info("Innhenter registerdata på nytt for å sjekke endringer for behandling: {}", behandling.getId());
-                leggTilTasksForInnhentRegisterdataPåNytt(behandling, gruppe, true, false);
+                leggTilTasksForInnhentRegisterdataPåNytt(behandling, gruppe, true);
             } else {
                 log.info("Sjekker om det har tilkommet nye søknader/inntektsmeldinger og annet for behandling: {}", behandling.getId());
-                leggTilTaskForDiffOgReposisjoner(behandling, gruppe, true, false);
+                leggTilTaskForDiffOgReposisjoner(behandling, gruppe, true);
             }
         }
         ProsessTaskData fortsettBehandlingTask;
@@ -217,17 +217,13 @@ public class BehandlingProsesseringTjenesteImpl implements BehandlingProsesserin
     }
 
     @Override
-    public ProsessTaskGruppe opprettTaskGruppeForGjenopptaOppdaterFortsett(Behandling behandling, boolean nyCallId, boolean skalUtledeÅrsaker, boolean forceInnhentingAvRegisterdata) {
-        return opprettTaskGruppeForGjenopptaOppdaterFortsett(behandling, nyCallId, skalUtledeÅrsaker, forceInnhentingAvRegisterdata, false);
+    public ProsessTaskGruppe opprettTaskGruppeForSynkronisering(Behandling behandling) {
+        // Årsaker utledes ikke: synken kopierer data fra et vedtak, ikke nye registeropplysninger.
+        return opprettTaskGruppeForGjenopptaOppdaterFortsett(behandling, false, false, false);
     }
 
     @Override
-    public ProsessTaskGruppe opprettTaskGruppeForSynkronisering(Behandling behandling) {
-        // Årsaker utledes ikke: aggregatene i det utvidede snapshotet har ingen årsaksutledere.
-        return opprettTaskGruppeForGjenopptaOppdaterFortsett(behandling, false, false, false, true);
-    }
-
-    private ProsessTaskGruppe opprettTaskGruppeForGjenopptaOppdaterFortsett(Behandling behandling, boolean nyCallId, boolean skalUtledeÅrsaker, boolean forceInnhentingAvRegisterdata, boolean utvidetSnapshot) {
+    public ProsessTaskGruppe opprettTaskGruppeForGjenopptaOppdaterFortsett(Behandling behandling, boolean nyCallId, boolean skalUtledeÅrsaker, boolean forceInnhentingAvRegisterdata) {
         Long fagsakId = behandling.getFagsakId();
         Long behandlingId = behandling.getId();
 
@@ -251,10 +247,10 @@ public class BehandlingProsesseringTjenesteImpl implements BehandlingProsesserin
         if (behandling.erYtelseBehandling()) {
             if (forceInnhentingAvRegisterdata || skalHenteInnRegisterData(behandling)) {
                 log.info("Innhenter registerdata på nytt for å sjekke endringer for behandling: {}", behandlingId);
-                leggTilTasksForInnhentRegisterdataPåNytt(behandling, gruppe, skalUtledeÅrsaker, utvidetSnapshot);
+                leggTilTasksForInnhentRegisterdataPåNytt(behandling, gruppe, skalUtledeÅrsaker);
             } else {
-                log.info("Sjekker om det har tilkommet nye inntektsmeldinger for behandling: {}", behandlingId);
-                leggTilTaskForDiffOgReposisjoner(behandling, gruppe, skalUtledeÅrsaker, utvidetSnapshot);
+                log.info("Legger til tasker for diff for behandling: {}", behandlingId);
+                leggTilTaskForDiffOgReposisjoner(behandling, gruppe, skalUtledeÅrsaker);
             }
         }
 
@@ -270,19 +266,17 @@ public class BehandlingProsesseringTjenesteImpl implements BehandlingProsesserin
         return gruppe;
     }
 
-    private void leggTilTasksForInnhentRegisterdataPåNytt(Behandling behandling, ProsessTaskGruppe gruppe, boolean skalUtledeÅrsaker, boolean utvidetSnapshot) {
+    private void leggTilTasksForInnhentRegisterdataPåNytt(Behandling behandling, ProsessTaskGruppe gruppe, boolean skalUtledeÅrsaker) {
         leggTilInnhentRegisterdataTasks(behandling, gruppe);
-        leggTilTaskForDiffOgReposisjoner(behandling, gruppe, skalUtledeÅrsaker, utvidetSnapshot);
+        leggTilTaskForDiffOgReposisjoner(behandling, gruppe, skalUtledeÅrsaker);
     }
 
-    private void leggTilTaskForDiffOgReposisjoner(Behandling behandling, ProsessTaskGruppe gruppe, boolean skalUtledeÅrsaker, boolean utvidetSnapshot) {
+    private void leggTilTaskForDiffOgReposisjoner(Behandling behandling, ProsessTaskGruppe gruppe, boolean skalUtledeÅrsaker) {
         var diffOgReposisjoner = ProsessTaskData.forProsessTask(DiffOgReposisjonerTask.class);
         diffOgReposisjoner.setProperty(DiffOgReposisjonerTask.UTLED_ÅRSAKER, "" + skalUtledeÅrsaker);
         diffOgReposisjoner.setBehandling(behandling.getFagsakId(), behandling.getId(), behandling.getAktørId().getId());
         try {
-            var snapshotFørInnhenting = utvidetSnapshot
-                ? endringsresultatSjekker.opprettUtvidetEndringsresultatSnapshot(behandling.getId())
-                : endringsresultatSjekker.opprettEndringsresultatPåBehandlingsgrunnlagSnapshot(behandling.getId());
+            var snapshotFørInnhenting = endringsresultatSjekker.opprettEndringsresultatPåBehandlingsgrunnlagSnapshot(behandling.getId());
             diffOgReposisjoner.setPayload(JsonObjectMapper.getJson(snapshotFørInnhenting));
         } catch (IOException e) {
             throw new RuntimeException("Feil ved serialisering av snapshot", e);
@@ -368,18 +362,7 @@ public class BehandlingProsesseringTjenesteImpl implements BehandlingProsesserin
     }
 
     private boolean skalInnhentePersonopplysningerPåNytt(Behandling behandling) {
-        if (behandling.erKontrollbehandling()) {
-            // Kontrollbehandlingen bygger på vedtatte personopplysninger, som kopieres og synkes fra andre behandlinger
-            return false;
-        }
-        return !behandling.erRevurdering() || BehandlingÅrsakType.årsakerForInnhentingAvPersonopplysninger().stream().anyMatch(behandling.getBehandlingÅrsakerTyper()::contains);
-    }
-
-    private boolean skalInnhenteProgramperioder(Behandling behandling) {
-        if (behandling.getFagsakYtelseType() != FagsakYtelseType.UNGDOMSYTELSE) {
-            return false;
-        }
-        return !behandling.erRevurdering() || BehandlingÅrsakType.årsakerForInnhentingAvProgramperiode().stream().anyMatch(behandling.getBehandlingÅrsakerTyper()::contains);
+        return behandling.erFørstegangsbehandling() || BehandlingÅrsakType.årsakerForInnhentingAvPersonopplysninger().stream().anyMatch(behandling.getBehandlingÅrsakerTyper()::contains);
     }
 
     private boolean skalInnhenteInntektOgYtelser(Behandling behandling) {
