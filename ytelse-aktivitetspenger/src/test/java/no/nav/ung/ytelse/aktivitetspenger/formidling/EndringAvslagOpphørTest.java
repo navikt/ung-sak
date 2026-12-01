@@ -2,10 +2,13 @@ package no.nav.ung.ytelse.aktivitetspenger.formidling;
 
 import no.nav.ung.kodeverk.behandling.BehandlingDel;
 import no.nav.ung.kodeverk.behandling.BehandlingResultatType;
+import no.nav.ung.kodeverk.dokument.DokumentMalType;
 import no.nav.ung.kodeverk.formidling.TemplateType;
 import no.nav.ung.kodeverk.vilkår.AndreLivsoppholdsytelserIkkeOppfyltÅrsak;
 import no.nav.ung.kodeverk.vilkår.VilkårType;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
+import no.nav.ung.sak.behandlingslager.formidling.VedtaksbrevValgEntitet;
+import no.nav.ung.sak.behandlingslager.formidling.VedtaksbrevValgRepository;
 import no.nav.ung.sak.formidling.GenerertBrev;
 import no.nav.ung.sak.typer.Periode;
 import no.nav.ung.ytelse.aktivitetspenger.formidling.scenarioer.AktivitetspengerEndringAvslagScenarioer;
@@ -83,6 +86,43 @@ class EndringAvslagOpphørTest extends AbstractAktivitetspengerVedtaksbrevInnhol
                 "Fra " + brevDatoString(scenario.bostedsAvklaringer().getFirst().periode().getFom()) + " får du ikke lenger aktivitetspenger",
                 fritekst
             );
+    }
+
+    @DisplayName("Opphør med markdown i fritekst beholder enkel formatering i brevet")
+    @Test
+    void opphørFritekstMedMarkdown() {
+        var fritekst = "**Viktig:**\n\n- Du har flyttet fra Trondheim.";
+        var scenario = AktivitetspengerOpphørScenarioer.opphørPgaBostedAnnet(FOM, fritekst);
+        var behandling = lagBehandling(scenario);
+
+        GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
+
+        assertThatHtml(generertBrev.dokument().html())
+            .containsHtmlSubSequenceOnce(
+                "<strong>Viktig:</strong>",
+                "<ul>",
+                "<li>Du har flyttet fra Trondheim.</li>"
+            );
+    }
+
+    @DisplayName("Redigert opphørsbrev for aktivitetspenger bruker aktivitetspengermalen")
+    @Test
+    void redigertOpphørsbrevBrukerAktivitetspengerMal() {
+        var behandling = lagBehandling(AktivitetspengerOpphørScenarioer.opphørPgaBosted(FOM));
+        var vedtaksbrevValgRepository = new VedtaksbrevValgRepository(entityManager);
+        vedtaksbrevValgRepository.lagre(new VedtaksbrevValgEntitet(
+            behandling.getId(),
+            DokumentMalType.OPPHØR_DOK,
+            true,
+            false,
+            "<h1>Redigert overskrift</h1><p>Redigert aktivitetspengebrev.</p>"
+        ));
+
+        GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
+
+        assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_MANUELT_VEDTAKSBREV);
+        assertThatHtml(generertBrev.dokument().html())
+            .asPlainTextContains(VedtaksbrevVerifikasjon.HILSEN_NAV_KONTOR);
     }
 
     @DisplayName("Endring/avslag pga bostedsvilkåret - YTELSE_IKKE_TILGJENGELIG_PÅ_BOSTED")
