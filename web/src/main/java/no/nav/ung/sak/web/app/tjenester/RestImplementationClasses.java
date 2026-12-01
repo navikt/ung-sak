@@ -39,6 +39,7 @@ import no.nav.ung.sak.web.app.tjenester.klage.KlageRestTjeneste;
 import no.nav.ung.sak.web.app.tjenester.kodeverk.KodeverkRestTjeneste;
 import no.nav.ung.sak.web.app.tjenester.kravperioder.PerioderTilBehandlingMedKildeRestTjeneste;
 import no.nav.ung.sak.web.app.tjenester.microsoftgraph.ForvaltningTestRestTjeneste;
+import no.nav.ung.sak.web.app.tjenester.modia.ModiaRestTjeneste;
 import no.nav.ung.sak.web.app.tjenester.notat.NotatRestTjeneste;
 import no.nav.ung.sak.web.app.tjenester.register.RedirectToRegisterRestTjeneste;
 import no.nav.ung.sak.web.app.tjenester.saksbehandler.InitielleLinksRestTjeneste;
@@ -82,6 +83,7 @@ public class RestImplementationClasses {
         classes.add(AktørRestTjeneste.class);
         classes.add(IAYRegisterdataCallbackRestTjeneste.class);
         classes.add(RedirectToRegisterRestTjeneste.class);
+        classes.add(ModiaRestTjeneste.class);
 
         classes.add(UngdomsytelseRestTjeneste.class);
         classes.add(KontrollerInntektRestTjeneste.class);
