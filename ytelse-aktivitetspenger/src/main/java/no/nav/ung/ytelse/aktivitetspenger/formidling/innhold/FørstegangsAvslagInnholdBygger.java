@@ -13,6 +13,7 @@ import no.nav.ung.sak.behandlingslager.inngangsvilkår.InngangsvilkårVurderingR
 import no.nav.ung.sak.behandlingslager.inngangsvilkår.VilkårsvurderingResultat;
 import no.nav.ung.sak.formidling.innhold.TemplateInnholdResultat;
 import no.nav.ung.sak.formidling.innhold.VedtaksbrevInnholdBygger;
+import no.nav.ung.sak.formidling.informasjonsbrev.innhold.MarkdownParser;
 import no.nav.ung.sak.formidling.vedtak.resultat.DetaljertResultatTidslinje;
 import no.nav.ung.sak.formidling.vedtak.resultat.DetaljertVilkårResultat;
 import no.nav.ung.ytelse.aktivitetspenger.formidling.dto.AvslagInngangsvilkårDto;
@@ -100,7 +101,10 @@ public class FørstegangsAvslagInnholdBygger implements VedtaksbrevInnholdBygger
         if (fritekster.size() > 1) {
             throw new IllegalStateException("Forventer kun én fritekst for " + VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET + ", men fant " + fritekster.size());
         }
-        return new AvslåttMedlemskap(forutgåendeMedlemskapPeriode.getMinLocalDate(), fritekster.getFirst());
+        return new AvslåttMedlemskap(
+            forutgåendeMedlemskapPeriode.getMinLocalDate(),
+            MarkdownParser.markdownTilHtml(fritekster.getFirst())
+        );
     }
 
     private static VilkårsvurderingResultat hentVilkårsvurderingResultatPeriodeForVilkår(LocalDateTimeline<Map<VilkårType, VilkårsvurderingResultat>> vilkårVurdering,

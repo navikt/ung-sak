@@ -427,7 +427,6 @@ class VurderAktivitetsvilkårStegTest {
             UUID.randomUUID(),
             DatoIntervallEntitet.fraOgMedTilOgMed(fom, tom),
             årsak.getKode(),
-            "Begrunnelse for relevante fakta lagt til grunn i avklaring",
             skalSendeVarsel,
             skalSendeVarsel ? "Fritekst til varselet" : null,
             skalSendeVarsel ? null : "Begrunnelse for ikke varsling",
@@ -504,7 +503,7 @@ class VurderAktivitetsvilkårStegTest {
     }
 
     private VurderAktivitetsvilkårSteg lagSteg(List<EtterlysningData> etterlysninger) {
-        var vilkårTjeneste = new VilkårTjeneste(behandlingRepository, vilkårsPerioderTilVurderingTjenester, vilkårResultatRepository);
+        var vilkårTjeneste = new VilkårTjeneste(behandlingRepository, vilkårResultatRepository);
         var etterlysningTjeneste = new EtterlysningTjeneste(null, null) {
             @Override
             public List<EtterlysningData> hentGjeldendeEtterlysninger(Long behandlingId, Long fagsakId, EtterlysningType type) {

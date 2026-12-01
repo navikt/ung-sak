@@ -209,7 +209,6 @@ class VurderingAvAndreLivsoppholdsytelserEtterAvklaringOppdatererTest {
                 UUID.randomUUID(),
                 DatoIntervallEntitet.fraOgMedTilOgMed(periode.getFom(), periode.getTom()),
                 årsak.getKode(),
-                "begrunnelse for avklaring",
                 true,
                 fritekstTilVarsel,
                 null,
@@ -225,7 +224,7 @@ class VurderingAvAndreLivsoppholdsytelserEtterAvklaringOppdatererTest {
     }
 
     private static VurderingAvVilkårPeriodeEtterAvklaringDto vurdering(Periode periode, boolean erVilkårOppfylt, String begrunnelse, String fritekstVurderingBrev) {
-        return new VurderingAvVilkårPeriodeEtterAvklaringDto(new ÅpenPeriode(periode.getFom(), periode.getTom()), erVilkårOppfylt, begrunnelse, fritekstVurderingBrev, false);
+        return new VurderingAvVilkårPeriodeEtterAvklaringDto(new ÅpenPeriode(periode.getFom(), periode.getTom()), erVilkårOppfylt, begrunnelse, fritekstVurderingBrev, true);
     }
 
     private static DatoIntervallEntitet tilDatoIntervallEntitet(Periode periode) {

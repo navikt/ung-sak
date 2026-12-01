@@ -87,8 +87,24 @@ class AvslåttVilkårBrevinnholdHjelperTest {
 
         assertThat(livsopphold.årsak()).isEqualTo(Livsoppholdsårsak.MOTTAR_DAGPENGER);
         assertThat(livsopphold.ytelseNavn()).isEqualTo("dagpenger");
-        assertThat(livsopphold.fritekstBrev()).isEqualTo(FRITEKST);
+        assertThat(livsopphold.fritekstBrev()).isEqualTo("<p>" + FRITEKST + "</p>\n");
         assertThat(livsopphold.periode()).isEqualTo(PERIODE);
+    }
+
+    @DisplayName("Fritekst i brev støtter enkel markdown-formatering")
+    @Test
+    void fritekstStøtterMarkdown() {
+        var bosted = AvslåttVilkårBrevinnholdHjelper.lagAvslåttBosted(
+            new AvslåttVurdering(vurdering(
+                VilkårType.BOSTEDSVILKÅR,
+                BostedsvilkårIkkeOppfyltÅrsak.ANNET,
+                "**Viktig:**\n\n- første grunn\n- andre grunn"
+            ), PERIODE));
+
+        assertThat(bosted.fritekstBrev())
+            .contains("<strong>Viktig:</strong>")
+            .contains("<ul>")
+            .contains("<li>første grunn</li>");
     }
 
     @DisplayName("Ytelsenavn fra vurderingen brukes ved MOTTAR_ANNEN_YTELSE, ellers standardteksten")

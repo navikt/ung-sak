@@ -40,7 +40,6 @@ public final class BostedsAvklaringDataMapper {
             referanse,
             innhold.hentPeriodeSomDatoIntervallEntitet(),
             innhold.ikkeOppfyltÅrsak().getKode(),
-            bostedAvklaring.begrunnelse(),
             innhold.skalSendeVarsel(),
             innhold.fritekstTilVarsel(),
             bostedAvklaring.begrunnelseIkkeVarsel(),
@@ -61,13 +60,13 @@ public final class BostedsAvklaringDataMapper {
         var innhold = new BostedVarselInnhold(
             new Periode(fom, tom),
             dto.vurdering().fraflyttingsÅrsak(),
-            dto.skalSendeVarsel(),
+            dto.vurdering().skalSendeVarsel(),
             dto.vurdering().fritekstTilVarsel(),
             dto.vurdering().kilde(),
             dto.vurdering().kildeFritekst(),
             avklaringtype
         );
 
-        return new BostedAvklaring(innhold, dto.vurdering().begrunnelse(), dto.vurdering().begrunnelseIkkeVarsel(), vurdertAv, vurdertTidspunkt);
+        return new BostedAvklaring(innhold, dto.vurdering().begrunnelseIkkeVarsel(), vurdertAv, vurdertTidspunkt);
     }
 }

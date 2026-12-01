@@ -16,4 +16,8 @@ public final class MarkdownParser {
         return htmlRenderer.render(node);
     }
 
+    public static String markdownTilHtmlHvisFinnes(String input) {
+        return input == null ? null : markdownTilHtml(input);
+    }
+
 }
