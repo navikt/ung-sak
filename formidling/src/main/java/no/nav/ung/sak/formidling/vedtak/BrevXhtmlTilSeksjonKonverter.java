@@ -16,9 +16,16 @@ public class BrevXhtmlTilSeksjonKonverter {
     private static final Safelist SAFELIST = Safelist.none()
         .addTags(
             "div",
+            "br",
+            "ul",
+            "ol",
+            "strong",
+            "li",
             "p",
             "h1",
             "h2",
+            "h3",
+            "h4",
             "a",
             "span",
             "section",
@@ -28,7 +35,6 @@ public class BrevXhtmlTilSeksjonKonverter {
             "table",
             "tr",
             "td"
-
         )
         .addAttributes(":all", "class", "id")
         .addAttributes("div", "data-hidden", "data-editable")

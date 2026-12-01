@@ -134,7 +134,7 @@ public class VedtaksbrevGenerererTjenesteImpl implements VedtaksbrevGenerererTje
     public GenerertBrev genererManuellVedtaksbrev(Long behandlingId, String brevHtml, boolean kunHtml) {
         var behandling = behandlingRepository.hentBehandling(behandlingId);
         Map<BehandlingDel, BehandlingAnsvarlig> behandlingAnsvarlig = behandlingAnsvarligRepository.hentBehandlingAnsvarlige(behandlingId);
-        var resultat = manueltVedtaksbrevInnholdBygger.bygg(brevHtml);
+        var resultat = manueltVedtaksbrevInnholdBygger.bygg(behandling.getFagsakYtelseType(), brevHtml);
         var pdlMottaker = brevMottakerTjeneste.hentMottaker(behandling);
 
         var input = new TemplateInput(resultat.templateType(),

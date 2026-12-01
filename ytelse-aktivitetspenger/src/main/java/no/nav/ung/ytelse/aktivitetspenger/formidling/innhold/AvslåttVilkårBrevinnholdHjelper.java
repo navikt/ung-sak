@@ -4,6 +4,7 @@ import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.ung.kodeverk.vilkår.*;
 import no.nav.ung.sak.behandlingslager.inngangsvilkår.AndreLivsoppholdsytelserVurderingResultat;
 import no.nav.ung.sak.behandlingslager.inngangsvilkår.VilkårsvurderingResultat;
+import no.nav.ung.sak.formidling.informasjonsbrev.innhold.MarkdownParser;
 import no.nav.ung.sak.formidling.vedtak.resultat.DetaljertResultatTidslinje;
 import no.nav.ung.sak.inngangsvilkår.avklaring.VilkårsavklaringMedVurdering;
 import no.nav.ung.ytelse.aktivitetspenger.formidling.dto.AvslåttAndreLivsoppholdsytelser;
@@ -140,7 +141,7 @@ public class AvslåttVilkårBrevinnholdHjelper {
         if (fritekst == null && årsak.kreverFritekst()) {
             throw new IllegalStateException("Fritekst i brev mangler for ikkeOppfyltÅrsak som krever det: " + årsak);
         }
-        return fritekst;
+        return MarkdownParser.markdownTilHtmlHvisFinnes(fritekst);
     }
 
     private static IllegalStateException utenBrevtekst(IkkeOppfyltDetaljertÅrsak årsak) {
