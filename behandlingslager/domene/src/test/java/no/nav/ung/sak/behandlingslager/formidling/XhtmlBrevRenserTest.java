@@ -47,9 +47,19 @@ class XhtmlBrevRenserTest {
     void skal_fjerne_tagg_men_beholde_innhold_i_ukjente_tagger() {
         String text = "tekst inni en tagg";
         assertThat(rens("<FINNESIKKE>" + text + "</FINNESIKKE>")).isEqualTo(text);
-        assertThat(rens("<![CDATA[" + text + "]]>")).isEqualTo(text);
         assertThat(rens("<FINNESIKKE>")).isEqualTo("");
         assertThat(rens("</FINNESIKKE>")).isEqualTo("");
+    }
+
+    @Test
+    void skal_behandle_enkel_tekst_i_cdata_som_tekst() {
+        assertThat(rens("<![CDATA[tekst]]>")).isEqualTo("tekst");
+    }
+
+    @Test
+    void skal_bevare_linjeskift_i_cdata() {
+        assertThat(rens("<![CDATA[linje 1\n<script>x & y</script>\nlinje 3]]>"))
+            .isEqualTo("linje 1\n&lt;script&gt;x &amp; y&lt;/script&gt;\nlinje 3");
     }
 
     @Test

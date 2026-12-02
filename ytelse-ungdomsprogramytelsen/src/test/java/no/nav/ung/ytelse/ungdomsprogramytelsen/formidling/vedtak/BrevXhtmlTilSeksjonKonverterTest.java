@@ -35,6 +35,7 @@ class BrevXhtmlTilSeksjonKonverterTest {
                     <div data-editable="true">
                         <h1>Redigerbar overskrift</h1>
                         <p>Dette kan redigeres</p>
+                        <p><![CDATA[<b>tekst</b> & mer]]></p>
                     </div>
                     <h2>Du kan klage</h2>
                     <p>Klagefrist</p>
@@ -69,6 +70,7 @@ class BrevXhtmlTilSeksjonKonverterTest {
         assertThat(seksjoner.get(2).type()).isEqualTo(VedtaksbrevSeksjonType.REDIGERBAR);
         assertThat(seksjoner.get(2).innhold()).contains("<h1>Redigerbar overskrift</h1>");
         assertThat(seksjoner.get(2).innhold()).contains("Dette kan redigeres");
+        assertThat(seksjoner.get(2).innhold()).contains("<p>&lt;b&gt;tekst&lt;/b&gt; &amp; mer</p>");
         assertThat(seksjoner.get(2).innhold()).doesNotContain("Du kan klage");
         // Skal ikke inneholde selve div taggen, bare innholdet
         assertThat(seksjoner.get(2).innhold()).doesNotContain("data-editable");
@@ -81,4 +83,3 @@ class BrevXhtmlTilSeksjonKonverterTest {
 
 
 }
-
