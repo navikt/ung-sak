@@ -486,7 +486,7 @@ class EndringAvslagOpphørTest extends AbstractAktivitetspengerVedtaksbrevInnhol
     @Test
     void endringAvslagAktivitet() {
         var fritekst = "Du har ikke deltatt i aktivitetene du har avtalt med veilederen din.";
-        var scenario = AktivitetspengerEndringAvslagScenarioer.avslagPgaAktivitet(FOM, fritekst);
+        var scenario = AktivitetspengerEndringAvslagScenarioer.avslagPgaAktivitet(FOM, AktivitetsvilkåretIkkeOppfyltÅrsak.ANNET, fritekst);
         var behandling = lagBehandling(scenario);
 
         GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());

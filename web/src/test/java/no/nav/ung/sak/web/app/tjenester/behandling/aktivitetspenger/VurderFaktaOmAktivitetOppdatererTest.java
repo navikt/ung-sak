@@ -57,6 +57,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -168,6 +170,35 @@ class VurderFaktaOmAktivitetOppdatererTest {
 
         assertThat(etterlysningRepository.hentEtterlysninger(behandling.getId())).isEmpty();
         verify(prosessTaskTjeneste, never()).lagre(any(ProsessTaskData.class));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = AktivitetsvilkåretIkkeOppfyltÅrsak.class, names = {
+        "FRAVÆR_FRA_PLANLAGT_AKTIVITET",
+        "AVSTÅR_FRA_TILBUD_OM_ARBEID_UTEN_RIMELIG_GRUNN"
+    })
+    void opphorsårsak_skal_ikke_lagres_med_lukket_periode(AktivitetsvilkåretIkkeOppfyltÅrsak årsak) {
+        assertThatThrownBy(() -> oppdater(dtoUtenVarsel(new ÅpenPeriode(FOM, TOM), årsak)))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining(årsak.name())
+            .hasMessageContaining("bare brukes ved opphør");
+
+        assertThat(vilkårsavklaringGrunnlagRepository.hentGrunnlagHvisEksisterer(
+            behandling.getId(), VilkårType.AKTIVITETSVILKÅR)).isEmpty();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = AktivitetsvilkåretIkkeOppfyltÅrsak.class, names = {
+        "FRAVÆR_FRA_PLANLAGT_AKTIVITET",
+        "AVSTÅR_FRA_TILBUD_OM_ARBEID_UTEN_RIMELIG_GRUNN"
+    })
+    void opphorsårsak_skal_lagres_med_åpen_periode(AktivitetsvilkåretIkkeOppfyltÅrsak årsak) {
+        oppdater(dtoUtenVarsel(new ÅpenPeriode(FOM, null), årsak));
+
+        var avklaringer = hentSorterteAvklaringer();
+        assertThat(avklaringer).hasSize(1);
+        assertThat(avklaringer.getFirst().getIkkeOppfyltÅrsakKode()).isEqualTo(årsak.getKode());
+        assertThat(avklaringer.getFirst().getPeriode()).isEqualTo(DatoIntervallEntitet.fraOgMedTilOgMed(FOM, TOM));
     }
 
     @Test

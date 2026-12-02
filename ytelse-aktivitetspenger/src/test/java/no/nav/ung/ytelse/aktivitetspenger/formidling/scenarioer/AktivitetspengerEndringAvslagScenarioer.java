@@ -81,9 +81,10 @@ public class AktivitetspengerEndringAvslagScenarioer {
             .build();
     }
 
-    public static AktivitetspengerTestScenario avslagPgaAktivitet(LocalDate fom, String fritekstTilBrev) {
+    public static AktivitetspengerTestScenario avslagPgaAktivitet(LocalDate fom,
+                                                                  AktivitetsvilkåretIkkeOppfyltÅrsak ikkeOppfyltÅrsak,
+                                                                  String fritekstTilBrev) {
         var avslåttVilkårPeriode = avslåttPeriode(fom);
-        var ikkeOppfyltÅrsak = AktivitetsvilkåretIkkeOppfyltÅrsak.ANNET;
 
         var vurderinger = InngangsvilkårVurderingTestData.builder()
             .medAktivitetsvilkårResultat(avslåttVilkårPeriode, false, ikkeOppfyltÅrsak, fritekstTilBrev)
