@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import no.nav.ung.sak.domene.abakus.AbakusInMemoryInntektArbeidYtelseTjeneste;
+import no.nav.ung.sak.domene.abakus.AbakusInntektArbeidYtelseTjeneste;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -83,6 +85,9 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
     private YtelsesgrunnlagSynkroniserer ytelsesgrunnlagSynkroniserer;
     private KontrollerteInntektperioderTjeneste kontrollerteInntektperioderTjeneste;
     private SynkroniserÅpneBehandlingerTjeneste tjeneste;
+    @Inject
+    private AbakusInntektArbeidYtelseTjeneste abakusInntektArbeidYtelseTjeneste;
+
 
     private Behandling førstegangsbehandling;
     private LocalDate fagsakFom;
@@ -98,7 +103,6 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
         tilkjentYtelseRepository = new TilkjentYtelseRepository(entityManager);
         historikkinnslagRepository = new HistorikkinnslagRepository(entityManager);
         ytelsesgrunnlagSynkroniserer = mock(YtelsesgrunnlagSynkroniserer.class);
-
         var parallelleBehandlingerRepository = new ParallelleBehandlingerRepository(entityManager);
         var behandlingskontrollTjeneste = VurderVedtaksprioritetStegTest.behandlingskontrollMedModell(
             Stream.concat(Stream.of(NAV_KONTOR_BESLUTTER_VILKÅR),
@@ -108,7 +112,9 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
             new VedtaksprioritetTjeneste(parallelleBehandlingerRepository, behandlingskontrollTjeneste),
             historikkinnslagRepository, behandlingVedtakRepository, vilkårResultatRepository, uttalelseRepository, tilkjentYtelseRepository,
             new StartdatoRepository(entityManager), new PersonopplysningRepository(entityManager),
-            new UnitTestLookupInstanceImpl<>(ytelsesgrunnlagSynkroniserer), behandlingskontrollTjeneste, kontrollerteInntektperioderTjeneste);
+            new UnitTestLookupInstanceImpl<>(ytelsesgrunnlagSynkroniserer), behandlingskontrollTjeneste, kontrollerteInntektperioderTjeneste,
+            abakusInntektArbeidYtelseTjeneste
+            );
 
         førstegangsbehandling = TestScenarioBuilder.builderMedSøknad().lagre(repositoryProvider);
         fagsakFom = førstegangsbehandling.getFagsak().getPeriode().getFomDato();
