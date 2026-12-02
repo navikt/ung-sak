@@ -21,6 +21,7 @@ import org.eclipse.jetty.ee11.webapp.WebAppContext;
 import org.eclipse.jetty.plus.jndi.EnvEntry;
 import org.eclipse.jetty.security.DefaultIdentityService;
 import org.eclipse.jetty.security.SecurityHandler;
+import org.eclipse.jetty.security.UserIdentity;
 import org.eclipse.jetty.security.jaas.JAASLoginService;
 import org.eclipse.jetty.server.*;
 import org.eclipse.jetty.util.Callback;
@@ -33,9 +34,12 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 
 import java.io.IOException;
+import java.security.Principal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import javax.security.auth.Subject;
 
 public class JettyServer {
 
@@ -239,7 +243,12 @@ public class JettyServer {
         JAASLoginService loginService = new JAASLoginService();
         loginService.setName("jetty-login");
         loginService.setLoginModuleName("jetty-login");
-        loginService.setIdentityService(new DefaultIdentityService());
+        loginService.setIdentityService(new DefaultIdentityService() {
+            @Override
+            public UserIdentity newUserIdentity(Subject subject, Principal principal, String[] roles) {
+                return super.newUserIdentity(subject, principal, roles == null ? new String[0] : roles);
+            }
+        });
         securityHandler.setLoginService(loginService);
 
         return securityHandler;
