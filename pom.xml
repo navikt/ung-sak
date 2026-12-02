@@ -798,6 +798,9 @@
                         <argLine>
                             -javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar
                         </argLine>
+                        <systemPropertyVariables>
+                            <org.apache.avro.SERIALIZABLE_PACKAGES>no.nav.joarkjournalfoeringhendelser,no.nav.person.pdl.leesah</org.apache.avro.SERIALIZABLE_PACKAGES>
+                        </systemPropertyVariables>
                     </configuration>
                 </plugin>
                 <plugin>

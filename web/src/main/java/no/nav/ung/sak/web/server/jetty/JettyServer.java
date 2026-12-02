@@ -130,6 +130,7 @@ public class JettyServer {
         System.setProperty("task.manager.tasks.queue.size", "100");
         System.setProperty("task.manager.polling.tasks.size", "10");
         System.setProperty("task.manager.polling.scrolling.select.size", "10");
+        System.setProperty("org.apache.avro.SERIALIZABLE_PACKAGES", "no.nav.joarkjournalfoeringhendelser,no.nav.person.pdl.leesah");
 
         if (ENV.isDev()) {
             System.setProperty("task.manager.auto.traceparent", "true");
