@@ -1443,9 +1443,9 @@
         "x-enum-varnames" : [ "BRUKER", "NAV", "ANNET" ]
       },
       "ung.kodeverk.vilkår.AktivitetsvilkåretIkkeOppfyltÅrsak" : {
-        "enum" : [ "ANNET", "AVKORTET", "UDEFINERT" ],
+        "enum" : [ "FRAVÆR_FRA_PLANLAGT_AKTIVITET", "AVSTÅR_FRA_TILBUD_OM_ARBEID_UTEN_RIMELIG_GRUNN", "ANNET", "AVKORTET", "UDEFINERT" ],
         "type" : "string",
-        "x-enum-varnames" : [ "ANNET", "AVKORTET", "UDEFINERT" ]
+        "x-enum-varnames" : [ "FRAVÆR_FRA_PLANLAGT_AKTIVITET", "AVSTÅR_FRA_TILBUD_OM_ARBEID_UTEN_RIMELIG_GRUNN", "ANNET", "AVKORTET", "UDEFINERT" ]
       },
       "ung.kodeverk.vilkår.AndreLivsoppholdsytelserAvklaringKildeType" : {
         "enum" : [ "BRUKER", "NAV", "ANNET" ],
@@ -1473,9 +1473,9 @@
         "x-enum-varnames" : [ "BRUKER", "ANNET" ]
       },
       "ung.kodeverk.vilkår.BistandsvilkårIkkeOppfyltÅrsak" : {
-        "enum" : [ "IKKE_14A_VEDTAK", "KOMMET_I_UTDANNING", "KOMMET_I_ARBEID", "ANNET", "AVKORTET", "UDEFINERT" ],
+        "enum" : [ "KOMMET_I_UTDANNING", "KOMMET_I_ARBEID", "ANNET", "AVKORTET", "UDEFINERT" ],
         "type" : "string",
-        "x-enum-varnames" : [ "IKKE_14A_VEDTAK", "KOMMET_I_UTDANNING", "KOMMET_I_ARBEID", "ANNET", "AVKORTET", "UDEFINERT" ]
+        "x-enum-varnames" : [ "KOMMET_I_UTDANNING", "KOMMET_I_ARBEID", "ANNET", "AVKORTET", "UDEFINERT" ]
       },
       "ung.kodeverk.vilkår.BostedsavklaringKildeType" : {
         "enum" : [ "BRUKER", "FOLKEREGISTER", "ANNET" ],
