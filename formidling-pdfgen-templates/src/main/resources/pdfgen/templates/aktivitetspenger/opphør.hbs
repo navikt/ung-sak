@@ -23,9 +23,7 @@
                 </p>
             {{/eq}}
             {{#if fritekstBrev}}
-                <p>
-                    {{fritekstBrev}}
-                </p>
+                {{safe fritekstBrev}}
             {{/if}}
 
             {{> aktivitetspenger/footer/hjemmel paragraf="2"}}
@@ -51,12 +49,21 @@
                 </p>
             {{/eq}}
             {{#if fritekstBrev}}
-                <p>
-                    {{fritekstBrev}}
-                </p>
+                {{safe fritekstBrev}}
             {{/if}}
 
             {{> aktivitetspenger/footer/hjemmel paragraf="6"}}
+        {{/with}}
+
+        {{#with aktivitet}}
+            <p>
+                Fra {{periode.fom}} får du ikke lenger aktivitetspenger.
+            </p>
+            {{#if fritekstBrev}}
+                {{safe fritekstBrev}}
+            {{/if}}
+
+            {{> aktivitetspenger/footer/hjemmel paragraf="8"}}
         {{/with}}
 
         {{#with andreLivsoppholdsytelser}}
@@ -66,9 +73,7 @@
                 Du kan ikke få aktivitetspenger samtidig som du får en annen livsoppholdsytelse.
             </p>
             {{#if fritekstBrev}}
-                <p>
-                    {{fritekstBrev}}
-                </p>
+                {{safe fritekstBrev}}
             {{/if}}
 
             {{> aktivitetspenger/footer/hjemmel paragraf="4"}}

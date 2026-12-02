@@ -1,5 +1,6 @@
 package no.nav.ung.ytelse.aktivitetspenger.formidling.innhold;
 
+import no.nav.ung.kodeverk.vilkår.AktivitetsvilkåretIkkeOppfyltÅrsak;
 import no.nav.ung.kodeverk.vilkår.AndreLivsoppholdsytelserIkkeOppfyltÅrsak;
 import no.nav.ung.kodeverk.vilkår.BistandsvilkårIkkeOppfyltÅrsak;
 import no.nav.ung.kodeverk.vilkår.BostedsvilkårIkkeOppfyltÅrsak;
@@ -9,6 +10,7 @@ import no.nav.ung.sak.behandlingslager.inngangsvilkår.AndreLivsoppholdsytelserV
 import no.nav.ung.sak.behandlingslager.inngangsvilkår.GenereltVilkårsvurderingResultat;
 import no.nav.ung.sak.behandlingslager.inngangsvilkår.VilkårsvurderingResultat;
 import no.nav.ung.sak.typer.Periode;
+import no.nav.ung.ytelse.aktivitetspenger.formidling.dto.AvslåttAktivitet.Aktivitetsårsak;
 import no.nav.ung.ytelse.aktivitetspenger.formidling.dto.AvslåttAndreLivsoppholdsytelser;
 import no.nav.ung.ytelse.aktivitetspenger.formidling.dto.AvslåttAndreLivsoppholdsytelser.Livsoppholdsårsak;
 import no.nav.ung.ytelse.aktivitetspenger.formidling.dto.AvslåttBistand.Bistandsårsak;
@@ -51,6 +53,15 @@ class AvslåttVilkårBrevinnholdHjelperTest {
         assertThat(brevårsaker).doesNotHaveDuplicates().containsExactlyInAnyOrder(Bistandsårsak.values());
     }
 
+    @DisplayName("Hver aktivitetsårsak i kodeverket oversettes til sin egen årsak i brevet")
+    @Test
+    void aktivitetsårsakerOversettesEntydig() {
+        var brevårsaker = oversett(AktivitetsvilkåretIkkeOppfyltÅrsak.class, VilkårType.AKTIVITETSVILKÅR,
+            vurdering -> AvslåttVilkårBrevinnholdHjelper.lagAvslåttAktivitet(new AvslåttVurdering(vurdering, PERIODE)).årsak());
+
+        assertThat(brevårsaker).doesNotHaveDuplicates().containsExactlyInAnyOrder(Aktivitetsårsak.values());
+    }
+
     @DisplayName("Hver livsoppholdsårsak i kodeverket oversettes til sin egen årsak i brevet")
     @Test
     void livsoppholdsårsakerOversettesEntydig() {
@@ -76,8 +87,24 @@ class AvslåttVilkårBrevinnholdHjelperTest {
 
         assertThat(livsopphold.årsak()).isEqualTo(Livsoppholdsårsak.MOTTAR_DAGPENGER);
         assertThat(livsopphold.ytelseNavn()).isEqualTo("dagpenger");
-        assertThat(livsopphold.fritekstBrev()).isEqualTo(FRITEKST);
+        assertThat(livsopphold.fritekstBrev()).isEqualTo("<p>" + FRITEKST + "</p>\n");
         assertThat(livsopphold.periode()).isEqualTo(PERIODE);
+    }
+
+    @DisplayName("Fritekst i brev støtter enkel markdown-formatering")
+    @Test
+    void fritekstStøtterMarkdown() {
+        var bosted = AvslåttVilkårBrevinnholdHjelper.lagAvslåttBosted(
+            new AvslåttVurdering(vurdering(
+                VilkårType.BOSTEDSVILKÅR,
+                BostedsvilkårIkkeOppfyltÅrsak.ANNET,
+                "**Viktig:**\n\n- første grunn\n- andre grunn"
+            ), PERIODE));
+
+        assertThat(bosted.fritekstBrev())
+            .contains("<strong>Viktig:</strong>")
+            .contains("<ul>")
+            .contains("<li>første grunn</li>");
     }
 
     @DisplayName("Ytelsenavn fra vurderingen brukes ved MOTTAR_ANNEN_YTELSE, ellers standardteksten")

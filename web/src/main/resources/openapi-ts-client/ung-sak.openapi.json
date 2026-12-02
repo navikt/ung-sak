@@ -1324,11 +1324,6 @@
         "type" : "string",
         "x-enum-varnames" : [ "FEIL_FAKTA", "FEIL_LOV", "FEIL_REGEL", "ANNET", "UDEFINERT" ]
       },
-      "ung.kodeverk.bosatt.Kilde" : {
-        "enum" : [ "SØKNAD", "SAKSBEHANDLER" ],
-        "type" : "string",
-        "x-enum-varnames" : [ "SØKNAD", "SAKSBEHANDLER" ]
-      },
       "ung.kodeverk.dokument.DokumentMalType" : {
         "enum" : [ "HENLEG", "INNVILGELSE", "ENDRING_BARNETILLEGG", "ENDRING_PROGRAMPERIODE", "ENDRING_INNTEKT", "ENDRING_INNTEKT_UTEN_REDUKSJON", "ENDRING_HØY_SATS", "FORLENGET_PERIODE", "INGEN_ENDRING", "OPPHOR", "OPPHOR_VED_MAKSDATO", "OPPHOR_OPPHEVET", "AVSLAG", "MANUELL", "GENERELT_FRITEKSTBREV", "KLAGAV", "KLAGOV", "VEDMED" ],
         "type" : "string",
@@ -1433,9 +1428,9 @@
         "x-enum-varnames" : [ "OPPRETTET", "VENTER", "MOTTATT_SVAR", "SKAL_AVBRYTES", "AVBRUTT", "UTLØPT" ]
       },
       "ung.kodeverk.varsel.EtterlysningType" : {
-        "enum" : [ "UTTALELSE_KONTROLL_INNTEKT", "UTTALELSE_ENDRET_STARTDATO", "UTTALELSE_ENDRET_SLUTTDATO", "UTTALELSE_ENDRET_PERIODE", "UTTALELSE_OPPHOR_VED_MAKSDATO", "UTTALELSE_BOSTED", "UTTALELSE_BISTAND", "UTTALELSE_ANDRE_LIVSOPPHOLDSYTELSER" ],
+        "enum" : [ "UTTALELSE_KONTROLL_INNTEKT", "UTTALELSE_ENDRET_STARTDATO", "UTTALELSE_ENDRET_SLUTTDATO", "UTTALELSE_ENDRET_PERIODE", "UTTALELSE_OPPHOR_VED_MAKSDATO", "UTTALELSE_BOSTED", "UTTALELSE_BISTAND", "UTTALELSE_AKTIVITET", "UTTALELSE_ANDRE_LIVSOPPHOLDSYTELSER" ],
         "type" : "string",
-        "x-enum-varnames" : [ "UTTALELSE_KONTROLL_INNTEKT", "UTTALELSE_ENDRET_STARTDATO", "UTTALELSE_ENDRET_SLUTTDATO", "UTTALELSE_ENDRET_PERIODE", "UTTALELSE_OPPHOR_VED_MAKSDATO", "UTTALELSE_BOSTED", "UTTALELSE_BISTAND", "UTTALELSE_ANDRE_LIVSOPPHOLDSYTELSER" ]
+        "x-enum-varnames" : [ "UTTALELSE_KONTROLL_INNTEKT", "UTTALELSE_ENDRET_STARTDATO", "UTTALELSE_ENDRET_SLUTTDATO", "UTTALELSE_ENDRET_PERIODE", "UTTALELSE_OPPHOR_VED_MAKSDATO", "UTTALELSE_BOSTED", "UTTALELSE_BISTAND", "UTTALELSE_AKTIVITET", "UTTALELSE_ANDRE_LIVSOPPHOLDSYTELSER" ]
       },
       "ung.kodeverk.vedtak.VedtakResultatType" : {
         "enum" : [ "INNVILGET", "DELVIS_INNVILGET", "AVSLAG", "OPPHØR", "VEDTAK_I_KLAGEBEHANDLING", "VEDTAK_I_ANKEBEHANDLING", "VEDTAK_I_INNSYNBEHANDLING", "-" ],
@@ -1871,13 +1866,13 @@
           "begrunnelse" : {
             "maxLength" : 5000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "besluttersBegrunnelse" : {
             "maxLength" : 5000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "definisjon" : {
@@ -1914,7 +1909,7 @@
           "venteårsakVariant" : {
             "maxLength" : 5000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "vilkarType" : {
@@ -2016,6 +2011,7 @@
             "5147" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.vilkår.livsopphold.VurderingAvAndreLivsoppholdsytelserEtterAvklaringDto",
             "5148" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.vilkår.livsopphold.VurderFaktaOmAndreLivsoppholdsytelserDto",
             "5149" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.vilkår.aktivitet.VurderFaktaOmAktivitetDto",
+            "5150" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.vilkår.aktivitet.VurderingAvAktivitetsvilkårEtterAvklaringDto",
             "5200" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.vilkår.NavKontorBeslutterVilkårAksjonspunktDto",
             "5301" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.vilkår.BekreftErMedlemVurderingDto",
             "8000" : "#/components/schemas/ung.sak.kontrakt.kontroll.FastsettInntektDto"
@@ -2034,6 +2030,8 @@
           "$ref" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.vilkår.aktivitet.VurderAktivitetDto"
         }, {
           "$ref" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.vilkår.aktivitet.VurderFaktaOmAktivitetDto"
+        }, {
+          "$ref" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.vilkår.aktivitet.VurderingAvAktivitetsvilkårEtterAvklaringDto"
         }, {
           "$ref" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.vilkår.bistand.VurderBehovForBistandDto"
         }, {
@@ -2083,7 +2081,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           }
         },
@@ -2140,7 +2138,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "periode" : {
@@ -2269,7 +2267,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "erVilkårInnvilget" : {
@@ -2278,7 +2276,7 @@
           "fritekstVurderingBrev" : {
             "maxLength" : 10000,
             "minLength" : 3,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{Pd}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "fritekstVurderingBrevSattHvisVilkårIkkeOk" : {
@@ -2296,52 +2294,10 @@
         "required" : [ "erVilkårInnvilget", "perioderVurdert" ],
         "type" : "object"
       },
-      "ung.sak.kontrakt.aktivitetspenger.vilkår.BostedAvklaringDto" : {
-        "properties" : {
-          "avklaringtype" : {
-            "$ref" : "#/components/schemas/ung.kodeverk.vilkår.Avklaringtype"
-          },
-          "begrunnelse" : {
-            "type" : "string"
-          },
-          "begrunnelseIkkeVarsel" : {
-            "type" : "string"
-          },
-          "erBosatt" : {
-            "type" : "boolean"
-          },
-          "foreslåttPeriode" : {
-            "$ref" : "#/components/schemas/ung.sak.typer.Periode"
-          },
-          "fritekstTilVarsel" : {
-            "type" : "string"
-          },
-          "ikkeOppfyltÅrsak" : {
-            "$ref" : "#/components/schemas/ung.kodeverk.vilkår.BostedsvilkårIkkeOppfyltÅrsak"
-          },
-          "kanRedigeres" : {
-            "type" : "boolean"
-          },
-          "kilde" : {
-            "$ref" : "#/components/schemas/ung.kodeverk.vilkår.BostedsavklaringKildeType"
-          },
-          "kildeFritekst" : {
-            "type" : "string"
-          },
-          "skalSendeVarsel" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "erBosatt" ],
-        "type" : "object"
-      },
       "ung.sak.kontrakt.aktivitetspenger.vilkår.BostedFaktaavklaringPeriodeDto" : {
         "properties" : {
           "periode" : {
             "$ref" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.ÅpenPeriode"
-          },
-          "skalIkkeSendeVarsel" : {
-            "type" : "boolean"
           },
           "vurdering" : {
             "$ref" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.vilkår.BostedVurderingIkkeOppfyltDto"
@@ -2352,27 +2308,9 @@
       },
       "ung.sak.kontrakt.aktivitetspenger.vilkår.BostedGrunnlagPeriodeDto" : {
         "properties" : {
-          "avklaring" : {
-            "$ref" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.vilkår.BostedAvklaringDto"
-          },
-          "erBosattITrondheim" : {
-            "type" : "boolean"
-          },
           "fom" : {
             "format" : "date",
             "type" : "string"
-          },
-          "harUttalelse" : {
-            "type" : "boolean"
-          },
-          "ikkeOppfyltÅrsak" : {
-            "$ref" : "#/components/schemas/ung.kodeverk.vilkår.BostedsvilkårIkkeOppfyltÅrsak"
-          },
-          "kilde" : {
-            "$ref" : "#/components/schemas/ung.kodeverk.bosatt.Kilde"
-          },
-          "resultat" : {
-            "$ref" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.vilkår.BostedResultatDto"
           },
           "søknadOppgittErBosattITrondheim" : {
             "type" : "boolean"
@@ -2380,12 +2318,9 @@
           "tom" : {
             "format" : "date",
             "type" : "string"
-          },
-          "uttalelseTekst" : {
-            "type" : "string"
           }
         },
-        "required" : [ "erBosattITrondheim", "fom", "kilde" ],
+        "required" : [ "fom", "søknadOppgittErBosattITrondheim" ],
         "type" : "object"
       },
       "ung.sak.kontrakt.aktivitetspenger.vilkår.BostedGrunnlagResponseDto" : {
@@ -2398,30 +2333,6 @@
           }
         },
         "required" : [ "perioder" ],
-        "type" : "object"
-      },
-      "ung.sak.kontrakt.aktivitetspenger.vilkår.BostedResultatDto" : {
-        "properties" : {
-          "begrunnelse" : {
-            "type" : "string"
-          },
-          "erBosatt" : {
-            "type" : "boolean"
-          },
-          "friteksttilBrev" : {
-            "type" : "string"
-          },
-          "ikkeOppfyltÅrsak" : {
-            "$ref" : "#/components/schemas/ung.kodeverk.vilkår.BostedsvilkårIkkeOppfyltÅrsak"
-          },
-          "manuellVurdering" : {
-            "type" : "boolean"
-          },
-          "vurdertAv" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "erBosatt", "manuellVurdering", "vurdertAv" ],
         "type" : "object"
       },
       "ung.sak.kontrakt.aktivitetspenger.vilkår.BostedVurderingIkkeOppfyltDto" : {
@@ -2455,6 +2366,9 @@
             "minLength" : 0,
             "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
+          },
+          "skalSendeVarsel" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "begrunnelse", "fraflyttingsÅrsak", "kilde" ],
@@ -2473,7 +2387,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           }
         },
@@ -2484,7 +2398,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           }
         },
@@ -2503,7 +2417,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           }
         },
@@ -2515,7 +2429,7 @@
           "begrunnelse" : {
             "maxLength" : 5000,
             "minLength" : 3,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "erVilkårOppfylt" : {
@@ -2524,11 +2438,14 @@
           "fritekstVurderingBrev" : {
             "maxLength" : 10000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "periode" : {
             "$ref" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.ÅpenPeriode"
+          },
+          "skalSendeVarsel" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "begrunnelse", "periode" ],
@@ -2566,7 +2483,7 @@
             "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
-          "skalIkkeSendeVarsel" : {
+          "skalSendeVarsel" : {
             "type" : "boolean"
           }
         },
@@ -2593,7 +2510,7 @@
           "begrunnelse" : {
             "maxLength" : 5000,
             "minLength" : 3,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "erVilkårOppfylt" : {
@@ -2602,7 +2519,7 @@
           "fritekstVurderingBrev" : {
             "maxLength" : 10000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "harAvslagsårsakSattVedInnvilgelse" : {
@@ -2623,7 +2540,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "vurdertePerioder" : {
@@ -2651,11 +2568,31 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           }
         },
         "required" : [ "avklaringer" ],
+        "type" : "object"
+      },
+      "ung.sak.kontrakt.aktivitetspenger.vilkår.aktivitet.VurderingAvAktivitetsvilkårEtterAvklaringDto" : {
+        "properties" : {
+          "begrunnelse" : {
+            "maxLength" : 4000,
+            "minLength" : 0,
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "type" : "string"
+          },
+          "vurdertePerioder" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ung.sak.kontrakt.aktivitetspenger.vilkår.VurderingAvVilkårPeriodeEtterAvklaringDto"
+            },
+            "maxItems" : 100,
+            "minItems" : 1,
+            "type" : "array"
+          }
+        },
+        "required" : [ "vurdertePerioder" ],
         "type" : "object"
       },
       "ung.sak.kontrakt.aktivitetspenger.vilkår.avklaring.UttalelseDto" : {
@@ -2677,9 +2614,6 @@
         "properties" : {
           "avklaringtype" : {
             "$ref" : "#/components/schemas/ung.kodeverk.vilkår.Avklaringtype"
-          },
-          "begrunnelse" : {
-            "type" : "string"
           },
           "begrunnelseIkkeVarsel" : {
             "type" : "string"
@@ -2797,6 +2731,9 @@
           "ikkeOppfyltÅrsak" : {
             "type" : "string"
           },
+          "skalSendeVarsel" : {
+            "type" : "boolean"
+          },
           "vurdertAv" : {
             "type" : "string"
           },
@@ -2805,7 +2742,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "erManuellVurdering", "erVilkårOppfylt", "vurdertAv", "vurdertTidspunkt" ],
+        "required" : [ "erManuellVurdering", "erVilkårOppfylt", "skalSendeVarsel", "vurdertAv", "vurdertTidspunkt" ],
         "type" : "object"
       },
       "ung.sak.kontrakt.aktivitetspenger.vilkår.avklaring.VilkårsvurderingOgAvklaringPeriodeDto" : {
@@ -2858,7 +2795,7 @@
             "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
-          "skalIkkeSendeVarsel" : {
+          "skalSendeVarsel" : {
             "type" : "boolean"
           }
         },
@@ -2885,7 +2822,7 @@
           "begrunnelse" : {
             "maxLength" : 5000,
             "minLength" : 3,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "erVilkårOppfylt" : {
@@ -2894,7 +2831,7 @@
           "fritekstVurderingBrev" : {
             "maxLength" : 10000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "harAvslagsårsakSattVedInnvilgelse" : {
@@ -2915,7 +2852,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "vurdertePerioder" : {
@@ -2943,7 +2880,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           }
         },
@@ -2955,7 +2892,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "vurdertePerioder" : {
@@ -2975,7 +2912,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "vurdertePerioder" : {
@@ -2998,7 +2935,7 @@
           "begrunnelse" : {
             "maxLength" : 5000,
             "minLength" : 3,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "erVilkårOppfylt" : {
@@ -3007,7 +2944,7 @@
           "fritekstVurderingBrev" : {
             "maxLength" : 10000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "harAvslagsårsakSattVedInnvilgelse" : {
@@ -3028,7 +2965,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "vurdertePerioder" : {
@@ -3075,7 +3012,7 @@
             "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
-          "skalIkkeSendeVarsel" : {
+          "skalSendeVarsel" : {
             "type" : "boolean"
           }
         },
@@ -3102,7 +3039,7 @@
           "begrunnelse" : {
             "maxLength" : 5000,
             "minLength" : 3,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "erVilkårOppfylt" : {
@@ -3111,7 +3048,7 @@
           "fritekstVurderingBrev" : {
             "maxLength" : 10000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "harAvslagsårsakSattVedInnvilgelse" : {
@@ -3126,7 +3063,7 @@
           "ytelseNavn" : {
             "maxLength" : 200,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           }
         },
@@ -3138,7 +3075,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "vurdertePerioder" : {
@@ -3166,7 +3103,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           }
         },
@@ -3178,7 +3115,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "vurdertePerioder" : {
@@ -3736,7 +3673,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "behandlingId" : {
@@ -3790,7 +3727,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "behandlingId" : {
@@ -3955,7 +3892,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           }
         },
@@ -3966,7 +3903,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           }
         },
@@ -3977,7 +3914,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "frist" : {
@@ -3987,7 +3924,7 @@
           "fritekst" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "sendVarsel" : {
@@ -4144,6 +4081,148 @@
         "required" : [ "perioder" ],
         "type" : "object"
       },
+      "ung.sak.kontrakt.ekstern.ytelse.BarnetilleggPeriode" : {
+        "properties" : {
+          "antallBarn" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "dagsatsBarnetillegg" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "fom" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "tom" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "fom", "tom" ],
+        "type" : "object"
+      },
+      "ung.sak.kontrakt.ekstern.ytelse.BarnetilleggResponse" : {
+        "properties" : {
+          "vedtak" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ung.sak.kontrakt.ekstern.ytelse.BarnetilleggVedtak"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "vedtak" ],
+        "type" : "object"
+      },
+      "ung.sak.kontrakt.ekstern.ytelse.BarnetilleggVedtak" : {
+        "properties" : {
+          "perioder" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ung.sak.kontrakt.ekstern.ytelse.BarnetilleggPeriode"
+            },
+            "type" : "array"
+          },
+          "saksnummer" : {
+            "type" : "string"
+          },
+          "vedtakReferanse" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "vedtattTidspunkt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "ytelse" : {
+            "$ref" : "#/components/schemas/ung.sak.kontrakt.ekstern.ytelse.YtelseType"
+          }
+        },
+        "required" : [ "perioder", "saksnummer", "vedtakReferanse", "vedtattTidspunkt", "ytelse" ],
+        "type" : "object"
+      },
+      "ung.sak.kontrakt.ekstern.ytelse.Ytelse" : {
+        "properties" : {
+          "perioder" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ung.sak.kontrakt.ekstern.ytelse.YtelsePeriode"
+            },
+            "type" : "array"
+          },
+          "saksnummer" : {
+            "type" : "string"
+          },
+          "vedtakReferanse" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "vedtattTidspunkt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "ytelse" : {
+            "$ref" : "#/components/schemas/ung.sak.kontrakt.ekstern.ytelse.YtelseType"
+          }
+        },
+        "required" : [ "perioder", "saksnummer", "vedtakReferanse", "vedtattTidspunkt", "ytelse" ],
+        "type" : "object"
+      },
+      "ung.sak.kontrakt.ekstern.ytelse.YtelsePeriode" : {
+        "properties" : {
+          "beløp" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "dagsats" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "fom" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "tom" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "fom", "tom" ],
+        "type" : "object"
+      },
+      "ung.sak.kontrakt.ekstern.ytelse.YtelseRequest" : {
+        "properties" : {
+          "fom" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "ident" : {
+            "type" : "string"
+          },
+          "tom" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "fom", "ident", "tom" ],
+        "type" : "object"
+      },
+      "ung.sak.kontrakt.ekstern.ytelse.YtelseResponse" : {
+        "properties" : {
+          "vedtak" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ung.sak.kontrakt.ekstern.ytelse.Ytelse"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "vedtak" ],
+        "type" : "object"
+      },
+      "ung.sak.kontrakt.ekstern.ytelse.YtelseType" : {
+        "enum" : [ "UNGDOMSPROGRAMYTELSE", "AKTIVITETSPENGER" ],
+        "type" : "string",
+        "x-enum-varnames" : [ "UNGDOMSPROGRAMYTELSE", "AKTIVITETSPENGER" ]
+      },
       "ung.sak.kontrakt.etterlysning.EndreFristDto" : {
         "properties" : {
           "etterlysningEksternReferanse" : {
@@ -4278,13 +4357,13 @@
           "brødtekst" : {
             "maxLength" : 100000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{Pd}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "overskrift" : {
             "maxLength" : 200,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{Pd}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           }
         },
@@ -4474,7 +4553,7 @@
             "type" : "boolean"
           },
           "redigertHtml" : {
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{Pd}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "redigertTextAndRedigertFalse" : {
@@ -4904,7 +4983,7 @@
           "fritekstTilBrev" : {
             "maxLength" : 100000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Pd}\\p{Graph}\\p{Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "klageAvvistArsak" : {
@@ -5009,7 +5088,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "perioder" : {
@@ -5331,7 +5410,7 @@
           "notatTekst" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{Pd}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "saksnummer" : {
@@ -5373,7 +5452,7 @@
           "notatTekst" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{Pd}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "opprettetAv" : {
@@ -5405,7 +5484,7 @@
           "notatTekst" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{Pd}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "saksnummer" : {
@@ -5641,7 +5720,7 @@
           "begrunnelseForSenInnsending" : {
             "maxLength" : 5000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "mottattDato" : {
@@ -5664,7 +5743,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "fraDato" : {
@@ -5762,7 +5841,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           }
         },
@@ -5774,7 +5853,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "fraDato" : {
@@ -5807,7 +5886,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "periode" : {
@@ -5959,7 +6038,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "godkjent" : {
@@ -5977,19 +6056,19 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "fritekstBrev" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "overskrift" : {
             "maxLength" : 200,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "redusertUtbetalingÅrsaker" : {
@@ -6025,7 +6104,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           }
         },
@@ -6036,19 +6115,19 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "fritekstBrev" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "overskrift" : {
             "maxLength" : 200,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "redusertUtbetalingÅrsaker" : {
@@ -6076,19 +6155,19 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "fritekstBrev" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "overskrift" : {
             "maxLength" : 200,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "redusertUtbetalingÅrsaker" : {
@@ -6125,7 +6204,7 @@
           "besluttersBegrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "totrinnskontrollGodkjent" : {
@@ -6196,7 +6275,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "evaluering" : {
@@ -6209,7 +6288,7 @@
           "fritekstVurderingBrev" : {
             "maxLength" : 10000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "ikkeOppfyltÅrsak" : {
@@ -6360,7 +6439,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           }
         },
@@ -6404,13 +6483,13 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "varseltekst" : {
             "maxLength" : 12000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "videreBehandling" : {
@@ -6425,7 +6504,7 @@
           "begrunnelse" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]+$",
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
             "type" : "string"
           },
           "hindreTilbaketrekk" : {
@@ -6778,7 +6857,7 @@
           "fritekstTilBrev" : {
             "maxLength" : 100000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Pd}\\p{Graph}\\p{Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "klageHjemmel" : {
@@ -7126,6 +7205,15 @@
           }
         },
         "required" : [ "ident" ],
+        "type" : "object"
+      },
+      "ung.sak.web.app.tjenester.modia.ModiaLenkeDto" : {
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "url" ],
         "type" : "object"
       }
     }
@@ -9036,6 +9124,64 @@
         "tags" : [ "ekstern" ]
       }
     },
+    "/api/ekstern/ytelse/v1/barnetillegg" : {
+      "post" : {
+        "description" : "Henter barnetillegg i gjeldende vedtak om aktivitetspenger og ungdomsprogramytelsen som overlapper forespurt periode. Kun for barnebidrag.",
+        "operationId" : "hentBarnetillegg",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ung.sak.kontrakt.ekstern.ytelse.YtelseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ung.sak.kontrakt.ekstern.ytelse.BarnetilleggResponse"
+                }
+              }
+            },
+            "description" : "Vedtak med perioder med barnetillegg. Tom liste dersom personen ikke har barnetillegg i perioden. vedtattTidspunkt har tidssone, men kan være én time for tidlig for vedtak fattet mellom kl. 02 og 03 natten vi går over til vintertid."
+          }
+        },
+        "tags" : [ "ekstern" ]
+      }
+    },
+    "/api/ekstern/ytelse/v1/vedtak" : {
+      "post" : {
+        "description" : "Henter gjeldende vedtak om aktivitetspenger og ungdomsprogramytelsen som overlapper forespurt periode, med alle periodene i vedtaket. Kun for andre ytelser i Nav.",
+        "operationId" : "hentVedtak",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ung.sak.kontrakt.ekstern.ytelse.YtelseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ung.sak.kontrakt.ekstern.ytelse.YtelseResponse"
+                }
+              }
+            },
+            "description" : "Vedtak med perioder. Tom liste dersom personen ikke har vedtak i perioden. Dagsats og beløp er i hele kroner: null betyr at perioden ikke er beregnet ennå, 0 at ingenting utbetales. Innvilgede perioder er alltid med. vedtattTidspunkt har tidssone, men kan være én time for tidlig for vedtak fattet mellom kl. 02 og 03 natten vi går over til vintertid."
+          }
+        },
+        "tags" : [ "ekstern" ]
+      }
+    },
     "/api/fagsak" : {
       "get" : {
         "description" : "Hent fagsak for saksnummer",
@@ -10278,6 +10424,36 @@
             "description" : "default response"
           }
         }
+      }
+    },
+    "/api/modia/lenke" : {
+      "post" : {
+        "description" : "Lager lenke til Modia for søker i saken. Lenken har en kortlevd kode i stedet for fødselsnummer.",
+        "operationId" : "lagModiaLenke",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ung.sak.kontrakt.behandling.SaksnummerDto"
+              }
+            }
+          },
+          "description" : "Saksnummer",
+          "required" : true
+        },
+        "responses" : {
+          "default" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ung.sak.web.app.tjenester.modia.ModiaLenkeDto"
+                }
+              }
+            },
+            "description" : "default response"
+          }
+        },
+        "tags" : [ "modia" ]
       }
     },
     "/api/nav-ansatt" : {

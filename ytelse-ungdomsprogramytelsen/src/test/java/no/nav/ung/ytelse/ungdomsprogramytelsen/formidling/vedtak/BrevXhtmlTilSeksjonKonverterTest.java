@@ -39,6 +39,7 @@ class BrevXhtmlTilSeksjonKonverterTest {
                     </div>
                     <h2>Du kan klage</h2>
                     <p>Klagefrist</p>
+                    <br>linjeskift som følge av markdown<br>
                     <p>Med vennlig Hilsen</p>
                     <p>Nav</p>
                 </section>
