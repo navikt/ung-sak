@@ -495,14 +495,14 @@ class EndringAvslagOpphørTest extends AbstractAktivitetspengerVedtaksbrevInnhol
         assertThatHtml(generertBrev.dokument().html())
             .containsHtmlSubSequenceOnce(
                 "<h1>Nav har endret aktivitetspengene dine</h1>",
-                "Du får ikke aktivitetspenger i perioden fra "
-                    + brevDatoString(aktivitetsperiode(scenario).getFom()) + " til "
-                    + brevDatoString(aktivitetsperiode(scenario).getTom()),
+                "Fra " + brevDatoString(aktivitetsperiode(scenario).getFom()) + " til "
+                    + brevDatoString(aktivitetsperiode(scenario).getTom()) + " får du ikke aktivitetspenger. "
+                    + "Det er fordi du ikke er i aktivitet i denne perioden. "
+                    + "For å ha rett til aktivitetspenger må du være i aktivitet.",
                 fritekst
             )
             .asPlainTextContains(VedtaksbrevVerifikasjon.hjemmelsetning("8").trim())
-            .asPlainTextNotContains(MELD_FRA_OM_ENDRINGER)
-            .asPlainTextNotContains("For å ha rett til aktivitetspenger");
+            .asPlainTextNotContains(MELD_FRA_OM_ENDRINGER);
     }
 
     private static Periode aktivitetsperiode(AktivitetspengerTestScenario scenario) {
