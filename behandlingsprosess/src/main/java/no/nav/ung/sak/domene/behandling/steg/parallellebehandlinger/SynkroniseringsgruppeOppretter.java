@@ -14,6 +14,7 @@ import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Inject;
 import no.nav.k9.prosesstask.api.ProsessTaskData;
 import no.nav.k9.prosesstask.api.ProsessTaskGruppe;
+import no.nav.ung.kodeverk.behandling.BehandlingStatus;
 import no.nav.ung.kodeverk.behandling.aksjonspunkt.AksjonspunktDefinisjon;
 import no.nav.ung.sak.behandling.prosessering.BehandlingProsesseringTjeneste;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
@@ -129,7 +130,7 @@ public class SynkroniseringsgruppeOppretter {
 
     /**
      * Som {@link VedtaksprioritetTjeneste#byggerPåSisteVedtak(Long, Long)}, men mot en gitt kilde. Er
-     * originalbehandlingen ikke avsluttet, bygger behandlingen på et vedtak under iverksetting, som er nyere enn kilden.
+     * originalbehandlingen under iverksetting, bygger behandlingen på et vedtak som er nyere enn kilden.
      */
     private boolean byggerPå(Behandling behandling, Long kildeId) {
         Optional<Long> originalBehandlingId = behandling.getOriginalBehandlingId();
@@ -139,7 +140,7 @@ public class SynkroniseringsgruppeOppretter {
         if (originalBehandlingId.get().equals(kildeId)) {
             return true;
         }
-        return !behandlingRepository.hentBehandling(originalBehandlingId.get()).erAvsluttet();
+        return behandlingRepository.hentBehandling(originalBehandlingId.get()).erUnderIverksettelse();
     }
 
     private void gjenoppta(Behandling behandling) {

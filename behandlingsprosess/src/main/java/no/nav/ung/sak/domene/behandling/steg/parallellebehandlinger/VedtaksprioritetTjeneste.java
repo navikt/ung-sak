@@ -78,9 +78,8 @@ public class VedtaksprioritetTjeneste {
     /**
      * En behandling bygger på siste vedtak når originalbehandlingen er siste avsluttede, ikke-henlagte ytelsesbehandling.
      * <p>
-     * Er originalbehandlingen ikke avsluttet ennå, er behandlingen opprettet fra et vedtak under iverksetting. Den bygger
-     * da på et nyere vedtak enn siste avsluttede og regnes som synkronisert. Har fagsaken ikke vedtak, er det ingenting å
-     * synkronisere mot.
+     * Er originalbehandlingen under iverksetting, bygger behandlingen på et nyere vedtak enn siste avsluttede og regnes
+     * som synkronisert. Har fagsaken ikke vedtak, er det ingenting å synkronisere mot.
      */
     public boolean byggerPåSisteVedtak(Long fagsakId, Long behandlingId) {
         Optional<Long> sisteVedtak = parallelleBehandlingerRepository.finnSisteAvsluttedeIkkeHenlagteYtelsesbehandlingId(fagsakId);
@@ -94,6 +93,6 @@ public class VedtaksprioritetTjeneste {
         if (Objects.equals(originalBehandlingId.get(), sisteVedtak.get())) {
             return true;
         }
-        return parallelleBehandlingerRepository.hentStatus(originalBehandlingId.get()) != BehandlingStatus.AVSLUTTET;
+        return parallelleBehandlingerRepository.hentStatus(originalBehandlingId.get()) == BehandlingStatus.IVERKSETTER_VEDTAK;
     }
 }

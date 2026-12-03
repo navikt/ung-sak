@@ -180,6 +180,18 @@ class SynkroniseringsgruppeOppretterTest {
     }
 
     @Test
+    void behandling_som_bygger_på_ikke_avsluttet_behandling_før_iverksetting_synkroniseres() {
+        var revurdering = nyBehandling(førstegangsbehandling, BehandlingType.REVURDERING, VURDER_KOMPLETTHET);
+        var kontroll = nyBehandling(revurdering, BehandlingType.KONTROLL, VURDER_KOMPLETTHET);
+
+        oppretter.opprettVedAvslutning(førstegangsbehandling);
+
+        assertThat(lagretGruppe().getTasks()).extracting(e -> e.getTask().getTaskType())
+            .contains(SynkroniserBehandlingTask.TASKTYPE);
+        verify(behandlingProsesseringTjeneste).opprettTaskGruppeForSynkronisering(kontroll);
+    }
+
+    @Test
     void lager_ikke_ny_gruppe_når_behandlingen_har_uferdig_synkronisering() {
         var kontroll = nyBehandling(førstegangsbehandling, BehandlingType.KONTROLL, VURDER_VEDTAKSPRIORITET);
         when(fagsakProsessTaskRepository.finnAlleÅpneTasksForAngittSøk(kontroll.getFagsakId(), kontroll.getId(), null))

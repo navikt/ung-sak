@@ -176,6 +176,18 @@ class VurderVedtaksprioritetStegTest {
     }
 
     @Test
+    void venter_og_ber_om_synkronisering_når_originalbehandlingen_ikke_har_iverksatt_vedtak() {
+        avslutt(førstegangsbehandling);
+        var revurdering = nyBehandling(førstegangsbehandling, BehandlingType.REVURDERING, VURDER_KOMPLETTHET);
+        var kontroll = nyBehandling(revurdering, BehandlingType.KONTROLL, VURDER_VEDTAKSPRIORITET);
+
+        var resultat = steg.utførSteg(kontekst(kontroll));
+
+        assertVenter(resultat);
+        verify(synkroniseringTaskOppretter).opprettHvisIkkeFinnes(argThat(b -> b.getId().equals(kontroll.getId())));
+    }
+
+    @Test
     void passerer_når_annen_behandling_venter_i_ventepunktet_for_vedtaksprioritet() {
         avslutt(førstegangsbehandling);
         nyBehandling(førstegangsbehandling, BehandlingType.REVURDERING, VURDER_VEDTAKSPRIORITET);
