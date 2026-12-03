@@ -90,6 +90,8 @@ spec:
         - application: ung-tilbake
         - application: kabal-api
           namespace: klage
+        - application: modiacontextholder
+          namespace: personoversikt
       external:
         - host: "dokarkiv-q2.dev-fss-pub.nais.io"
         - host: "k9-abakus.dev-fss-pub.nais.io"
@@ -245,6 +247,12 @@ spec:
       value: http://kabal-api.klage
     - name: KABAL_SCOPE
       value: api://dev-gcp.klage.kabal-api/.default
+    - name: MODIACONTEXTHOLDER_URL
+      value: http://modiacontextholder.personoversikt
+    - name: MODIACONTEXTHOLDER_SCOPE
+      value: api://dev-gcp.personoversikt.modiacontextholder/.default
+    - name: MODIAPERSONOVERSIKT_URL
+      value: https://modiapersonoversikt.intern.dev.nav.no
     - name: INNTEKTSKOMPONENTEN_URL
       value: https://ikomp-q2.dev-fss-pub.nais.io/rest/v2/abonnement
     - name: INNTEKTSKOMPONENTEN_SCOPE

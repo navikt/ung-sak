@@ -44,14 +44,14 @@ public abstract class ForeslåBehandlingsresultatTjeneste {
         var behandling = behandlingRepository.hentBehandling(behandlingId);
         log.info("Foreslår Vedtak. Behandling {}. BehandlingResultatType={} (før)", ref.getBehandlingId(), behandling.getBehandlingResultatType());
 
-        if (skalBehandlingResultatSettesTilAvslått(ref, vilkårene)) {
-            behandling.setBehandlingResultatType(BehandlingResultatType.AVSLÅTT);
-        } else if (skalBehandlingResultatSettesTilDelvisInnvilget(ref, vilkårene)) {
+        if (skalBehandlingResultatSettesTilDelvisInnvilget(ref, vilkårene)) {
             behandling.setBehandlingResultatType(BehandlingResultatType.DELVIS_INNVILGET);
             log.info("Behandling {} delvis innvilget", ref.getBehandlingId());
         } else if (skalBehandlingResultatSettesTilOpphør(ref, vilkårene)) {
             behandling.setBehandlingResultatType(BehandlingResultatType.OPPHØR);
             log.info("Behandling {} opphørt", ref.getBehandlingId());
+        } else if (skalBehandlingResultatSettesTilAvslått(ref, vilkårene)) {
+            behandling.setBehandlingResultatType(BehandlingResultatType.AVSLÅTT);
         } else {
             behandling.setBehandlingResultatType(BehandlingResultatType.INNVILGET);
             log.info("Behandling {} innvilget", ref.getBehandlingId());

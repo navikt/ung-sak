@@ -16,6 +16,9 @@ import no.nav.ung.sak.kontrakt.ekstern.ytelse.YtelseType;
 import no.nav.ung.sak.typer.AktørId;
 import no.nav.ung.sak.typer.Periode;
 
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.Collection;
 import java.util.Map;
 
@@ -33,6 +36,9 @@ public class VedtakYtelseTjeneste {
     private static final Map<FagsakYtelseType, YtelseType> YTELSER = Map.of(
         FagsakYtelseType.UNGDOMSYTELSE, YtelseType.UNGDOMSPROGRAMYTELSE,
         FagsakYtelseType.AKTIVITETSPENGER, YtelseType.AKTIVITETSPENGER);
+
+    // Vedtakstidspunkt lagres uten tidssone, i norsk tid
+    private static final ZoneId NORSK_TID = ZoneId.of("Europe/Oslo");
 
     private VedtakYtelseRepository vedtakYtelseRepository;
 
@@ -79,16 +85,28 @@ public class VedtakYtelseTjeneste {
             YTELSER.get(vedtak.getYtelseType()),
             vedtak.getSaksnummer().getVerdi(),
             vedtak.getVedtakReferanse(),
-            vedtak.getVedtattTidspunkt(),
+            tilVedtattTidspunkt(vedtak),
             vedtak.getAnvisninger().stream().map(VedtakYtelseTjeneste::tilPeriode).toList());
     }
 
+    /**
+     * Dagsats rundes av til hele kroner i beregningen, og beløp er dagsats ganget med virkedager. Feiler hvis et beløp
+     * likevel har øre, i stedet for å runde av stille.
+     */
     private static YtelsePeriode tilPeriode(YtelseAnvist anvisning) {
         return new YtelsePeriode(
             anvisning.getPeriode().getFomDato(),
             anvisning.getPeriode().getTomDato(),
-            anvisning.getDagsats().orElse(null),
-            anvisning.getBeløp().orElse(null));
+            anvisning.getDagsats().map(BigDecimal::intValueExact).orElse(null),
+            anvisning.getBeløp().map(BigDecimal::intValueExact).orElse(null));
+    }
+
+    /**
+     * Natten vi går over til vintertid kommer timen mellom kl. 02 og 03 to ganger. Tidspunktet er lagret uten tidssone,
+     * så vi kan ikke skille dem, og velger sommertid. Vedtak fattet i den andre timen blir derfor én time for tidlig.
+     */
+    private static OffsetDateTime tilVedtattTidspunkt(VedtakYtelse vedtak) {
+        return vedtak.getVedtattTidspunkt().atZone(NORSK_TID).toOffsetDateTime();
     }
 
     private static BarnetilleggVedtak tilBarnetilleggVedtak(VedtakYtelse vedtak) {
@@ -103,7 +121,7 @@ public class VedtakYtelseTjeneste {
             YTELSER.get(vedtak.getYtelseType()),
             vedtak.getSaksnummer().getVerdi(),
             vedtak.getVedtakReferanse(),
-            vedtak.getVedtattTidspunkt(),
+            tilVedtattTidspunkt(vedtak),
             perioder);
     }
 

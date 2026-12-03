@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -60,7 +60,7 @@ class EksternYtelseRestTjenesteTest {
 
     @Test
     void skal_hente_vedtak_for_alle_aktørIder() {
-        var vedtak = new YtelseResponse(List.of(new Ytelse(YtelseType.AKTIVITETSPENGER, "SAK1", UUID.randomUUID(), LocalDateTime.now(), List.of())));
+        var vedtak = new YtelseResponse(List.of(new Ytelse(YtelseType.AKTIVITETSPENGER, "SAK1", UUID.randomUUID(), OffsetDateTime.now(), List.of())));
         when(vedtakYtelseTjeneste.hentVedtak(aktørIder, new Periode(FOM, TOM))).thenReturn(vedtak);
 
         var resultat = tjeneste.hentVedtak(request);
@@ -71,8 +71,8 @@ class EksternYtelseRestTjenesteTest {
     @Test
     void skal_legge_konsument_endepunkt_og_saksnumre_i_mdc_ved_oppslag_av_vedtak() {
         when(vedtakYtelseTjeneste.hentVedtak(aktørIder, new Periode(FOM, TOM))).thenReturn(new YtelseResponse(List.of(
-            new Ytelse(YtelseType.UNGDOMSPROGRAMYTELSE, "SAK2", UUID.randomUUID(), LocalDateTime.now(), List.of()),
-            new Ytelse(YtelseType.AKTIVITETSPENGER, "SAK1", UUID.randomUUID(), LocalDateTime.now(), List.of()))));
+            new Ytelse(YtelseType.UNGDOMSPROGRAMYTELSE, "SAK2", UUID.randomUUID(), OffsetDateTime.now(), List.of()),
+            new Ytelse(YtelseType.AKTIVITETSPENGER, "SAK1", UUID.randomUUID(), OffsetDateTime.now(), List.of()))));
 
         tjeneste.hentVedtak(request);
 
@@ -84,7 +84,7 @@ class EksternYtelseRestTjenesteTest {
     @Test
     void skal_legge_saksnummer_i_mdc_ved_oppslag_av_barnetillegg() {
         when(vedtakYtelseTjeneste.hentBarnetillegg(aktørIder, new Periode(FOM, TOM))).thenReturn(new BarnetilleggResponse(List.of(
-            new BarnetilleggVedtak(YtelseType.AKTIVITETSPENGER, "SAK1", UUID.randomUUID(), LocalDateTime.now(), List.of()))));
+            new BarnetilleggVedtak(YtelseType.AKTIVITETSPENGER, "SAK1", UUID.randomUUID(), OffsetDateTime.now(), List.of()))));
 
         tjeneste.hentBarnetillegg(request);
 

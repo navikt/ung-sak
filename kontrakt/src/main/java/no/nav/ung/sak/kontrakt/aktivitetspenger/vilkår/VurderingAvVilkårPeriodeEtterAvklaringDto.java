@@ -25,7 +25,7 @@ public record VurderingAvVilkårPeriodeEtterAvklaringDto(
 
     @Size(max = 10000)
     @Valid
-    @Pattern(regexp = Patterns.FRITEKST, message = Patterns.FRITEKST_MISMATCH_MELDING)
+    @Pattern(regexp = Patterns.FRITEKSTBREV, message = Patterns.FRITEKST_MISMATCH_MELDING)
     String fritekstVurderingBrev,
 
     boolean skalSendeVarsel

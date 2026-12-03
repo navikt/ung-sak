@@ -87,6 +87,11 @@ public class VurderFaktaOmAktivitetOppdaterer implements AksjonspunktOppdaterer<
         if (nyeAvklaringer.size() > 1) {
             throw new IllegalArgumentException("Støtter kun lagring av én avklaring for aktivitetsvilkåret samtidig");
         }
+        for (var avklaring : nyeAvklaringer) {
+            if (!avklaring.erGyldigAvklaring()) {
+                throw new IllegalArgumentException("Aktivitetsårsaken " + avklaring.innhold().ikkeOppfyltÅrsak() + " kan bare brukes ved opphør");
+            }
+        }
 
         Map<VilkårsvarselInnhold, UUID> nyeForeslåtteAvklaringer = vilkårsavklaringTjeneste.lagreForeslåtteAvklaringer(behandlingId, VilkårType.AKTIVITETSVILKÅR, nyeAvklaringer, AktivitetAvklaringDataMapper::mapTilAktivitetAvklaringInnhold);
 

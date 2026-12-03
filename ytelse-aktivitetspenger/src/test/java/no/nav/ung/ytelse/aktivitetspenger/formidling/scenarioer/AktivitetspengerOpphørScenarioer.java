@@ -64,9 +64,10 @@ public class AktivitetspengerOpphørScenarioer {
             .build();
     }
 
-    public static AktivitetspengerTestScenario opphørPgaAktivitet(LocalDate fom, String fritekstTilBrev) {
+    public static AktivitetspengerTestScenario opphørPgaAktivitet(LocalDate fom,
+                                                                  AktivitetsvilkåretIkkeOppfyltÅrsak ikkeOppfyltÅrsak,
+                                                                  String fritekstTilBrev) {
         var opphørtVilkårPeriode = opphørtPeriode(fom);
-        var ikkeOppfyltÅrsak = AktivitetsvilkåretIkkeOppfyltÅrsak.ANNET;
 
         var vurderinger = InngangsvilkårVurderingTestData.builder()
             .medAktivitetsvilkårResultat(opphørtVilkårPeriode, false, ikkeOppfyltÅrsak, fritekstTilBrev)

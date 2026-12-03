@@ -32,8 +32,8 @@ class AvslåttVilkårBrevinnholdHjelperTest {
     private static final String FRITEKST = "Saksbehandlers begrunnelse.";
     private static final Periode PERIODE = new Periode(LocalDate.of(2025, 8, 1), LocalDate.of(2025, 8, 31));
 
-    // AVKORTET er kun et teknisk avslag, som ikke brevet skal begrunne, og UDEFINERT er ingen årsak. IKKE_14A_VEDTAK skal utgå
-    private static final Set<String> IKKE_I_BREVET = Set.of("AVKORTET", "UDEFINERT", "IKKE_14A_VEDTAK");
+    // AVKORTET er kun et teknisk avslag, som ikke brevet skal begrunne, og UDEFINERT er ingen årsak.
+    private static final Set<String> IKKE_I_BREVET = Set.of("AVKORTET", "UDEFINERT");
 
     @DisplayName("Hver bostedsårsak i kodeverket oversettes til sin egen årsak i brevet")
     @Test
@@ -87,8 +87,24 @@ class AvslåttVilkårBrevinnholdHjelperTest {
 
         assertThat(livsopphold.årsak()).isEqualTo(Livsoppholdsårsak.MOTTAR_DAGPENGER);
         assertThat(livsopphold.ytelseNavn()).isEqualTo("dagpenger");
-        assertThat(livsopphold.fritekstBrev()).isEqualTo(FRITEKST);
+        assertThat(livsopphold.fritekstBrev()).isEqualTo("<p>" + FRITEKST + "</p>\n");
         assertThat(livsopphold.periode()).isEqualTo(PERIODE);
+    }
+
+    @DisplayName("Fritekst i brev støtter enkel markdown-formatering")
+    @Test
+    void fritekstStøtterMarkdown() {
+        var bosted = AvslåttVilkårBrevinnholdHjelper.lagAvslåttBosted(
+            new AvslåttVurdering(vurdering(
+                VilkårType.BOSTEDSVILKÅR,
+                BostedsvilkårIkkeOppfyltÅrsak.ANNET,
+                "**Viktig:**\n\n- første grunn\n- andre grunn"
+            ), PERIODE));
+
+        assertThat(bosted.fritekstBrev())
+            .contains("<strong>Viktig:</strong>")
+            .contains("<ul>")
+            .contains("<li>første grunn</li>");
     }
 
     @DisplayName("Ytelsenavn fra vurderingen brukes ved MOTTAR_ANNEN_YTELSE, ellers standardteksten")

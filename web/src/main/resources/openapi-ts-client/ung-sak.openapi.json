@@ -77,7 +77,8 @@
             "items" : {
               "$ref" : "#/components/schemas/fpsak.tidsserie.LocalDateInterval"
             },
-            "type" : "array"
+            "type" : "array",
+            "uniqueItems" : true
           },
           "maxLocalDate" : {
             "format" : "date",
@@ -1314,9 +1315,9 @@
         "x-enum-varnames" : [ "KONTROLL_AV_INNTEKT", "FAKTA_OM_SIMULERING", "SOEKNADSFRIST", "BOSTEDSVILKÅR", "BISTANDSVILKÅR", "AKTIVITETSVILKÅR", "VURDER_ANDRE_LIVSOPPHOLDSYTELSER", "UDEFINERT", "FAKTA_OM_MEDLEMSKAP", "FORUTGÅENDE_MEDLEMSKAP", "OPPLYSNINGSPLIKT", "TILKJENT_YTELSE", "VEDTAK", "NAV_KONTOR_FORESLÅR_VILKÅR", "NAV_KONTOR_BESLUTTER_VILKÅR", "FORMKRAV_KLAGE_VEDTAKSINSTANS", "KLAGE_BEH_VEDTAKSINSTANS" ]
       },
       "ung.kodeverk.behandling.aksjonspunkt.Venteårsak" : {
-        "enum" : [ "-", "AVV_DOK", "FOR_TIDLIG_SOKNAD", "VENT_INNTEKT_RAPPORTERINGSFRIST", "VENT_TIDLIGERE_BEHANDLING", "VENTER_SVAR_TEAMS", "ANNET", "VENT_ØKONOMI", "VENT_TILBAKEKREVING", "VENTER_ETTERLYS_INNTEKT_UTTALELSE", "VENTER_BEKREFT_ENDRET_UNGDOMSPROGRAMPERIODE", "VENTER_ETTERLYS_BOSTEDUTTALELSE", "VENTER_ETTERLYS_BISTANDUTTALELSE", "VENTER_ETTERLYS_AKTIVITETUTTALELSE", "VENTER_ETTERLYS_LIVSOPPHOLDUTTALELSE", "OVERSENDT_KABAL" ],
+        "enum" : [ "-", "AVV_DOK", "FOR_TIDLIG_SOKNAD", "VENT_INNTEKT_RAPPORTERINGSFRIST", "VENT_TIDLIGERE_BEHANDLING", "VENTER_SVAR_TEAMS", "ANNET", "VENT_OPPL_MEDLEMSKAP_UTLAND", "VENT_ØKONOMI", "VENT_TILBAKEKREVING", "VENTER_ETTERLYS_INNTEKT_UTTALELSE", "VENTER_BEKREFT_ENDRET_UNGDOMSPROGRAMPERIODE", "VENTER_ETTERLYS_BOSTEDUTTALELSE", "VENTER_ETTERLYS_BISTANDUTTALELSE", "VENTER_ETTERLYS_AKTIVITETUTTALELSE", "VENTER_ETTERLYS_LIVSOPPHOLDUTTALELSE", "OVERSENDT_KABAL" ],
         "type" : "string",
-        "x-enum-varnames" : [ "UDEFINERT", "AVV_DOK", "FOR_TIDLIG_SOKNAD", "VENT_INNTEKT_RAPPORTERINGSFRIST", "VENT_TIDLIGERE_BEHANDLING", "VENTER_SVAR_TEAMS", "ANNET", "VENT_ØKONOMI", "VENT_TILBAKEKREVING", "VENTER_PÅ_ETTERLYST_INNTEKT_UTTALELSE", "VENTER_BEKREFTELSE_ENDRET_UNGDOMSPROGRAMPERIODE", "VENTER_PÅ_ETTERLYST_BOSTEDUTTALELSE", "VENTER_PÅ_ETTERLYST_BISTANDUTTALELSE", "VENTER_PÅ_ETTERLYST_AKTIVITETUTTALELSE", "VENTER_PÅ_ETTERLYST_LIVSOPPHOLDSYTELSEUTTALELSE", "OVERSENDT_KABAL" ]
+        "x-enum-varnames" : [ "UDEFINERT", "AVV_DOK", "FOR_TIDLIG_SOKNAD", "VENT_INNTEKT_RAPPORTERINGSFRIST", "VENT_TIDLIGERE_BEHANDLING", "VENTER_SVAR_TEAMS", "ANNET", "VENT_OPPL_MEDLEMSKAP_UTLAND", "VENT_ØKONOMI", "VENT_TILBAKEKREVING", "VENTER_PÅ_ETTERLYST_INNTEKT_UTTALELSE", "VENTER_BEKREFTELSE_ENDRET_UNGDOMSPROGRAMPERIODE", "VENTER_PÅ_ETTERLYST_BOSTEDUTTALELSE", "VENTER_PÅ_ETTERLYST_BISTANDUTTALELSE", "VENTER_PÅ_ETTERLYST_AKTIVITETUTTALELSE", "VENTER_PÅ_ETTERLYST_LIVSOPPHOLDSYTELSEUTTALELSE", "OVERSENDT_KABAL" ]
       },
       "ung.kodeverk.behandling.aksjonspunkt.VurderÅrsak" : {
         "enum" : [ "FEIL_FAKTA", "FEIL_LOV", "FEIL_REGEL", "ANNET", "-" ],
@@ -1442,9 +1443,9 @@
         "x-enum-varnames" : [ "BRUKER", "NAV", "ANNET" ]
       },
       "ung.kodeverk.vilkår.AktivitetsvilkåretIkkeOppfyltÅrsak" : {
-        "enum" : [ "ANNET", "AVKORTET", "UDEFINERT" ],
+        "enum" : [ "FRAVÆR_FRA_PLANLAGT_AKTIVITET", "AVSTÅR_FRA_TILBUD_OM_ARBEID_UTEN_RIMELIG_GRUNN", "ANNET", "AVKORTET", "UDEFINERT" ],
         "type" : "string",
-        "x-enum-varnames" : [ "ANNET", "AVKORTET", "UDEFINERT" ]
+        "x-enum-varnames" : [ "FRAVÆR_FRA_PLANLAGT_AKTIVITET", "AVSTÅR_FRA_TILBUD_OM_ARBEID_UTEN_RIMELIG_GRUNN", "ANNET", "AVKORTET", "UDEFINERT" ]
       },
       "ung.kodeverk.vilkår.AndreLivsoppholdsytelserAvklaringKildeType" : {
         "enum" : [ "BRUKER", "NAV", "ANNET" ],
@@ -1472,9 +1473,9 @@
         "x-enum-varnames" : [ "BRUKER", "ANNET" ]
       },
       "ung.kodeverk.vilkår.BistandsvilkårIkkeOppfyltÅrsak" : {
-        "enum" : [ "IKKE_14A_VEDTAK", "KOMMET_I_UTDANNING", "KOMMET_I_ARBEID", "ANNET", "AVKORTET", "UDEFINERT" ],
+        "enum" : [ "KOMMET_I_UTDANNING", "KOMMET_I_ARBEID", "ANNET", "AVKORTET", "UDEFINERT" ],
         "type" : "string",
-        "x-enum-varnames" : [ "IKKE_14A_VEDTAK", "KOMMET_I_UTDANNING", "KOMMET_I_ARBEID", "ANNET", "AVKORTET", "UDEFINERT" ]
+        "x-enum-varnames" : [ "KOMMET_I_UTDANNING", "KOMMET_I_ARBEID", "ANNET", "AVKORTET", "UDEFINERT" ]
       },
       "ung.kodeverk.vilkår.BostedsavklaringKildeType" : {
         "enum" : [ "BRUKER", "FOLKEREGISTER", "ANNET" ],
@@ -2437,7 +2438,7 @@
           "fritekstVurderingBrev" : {
             "maxLength" : 10000,
             "minLength" : 0,
-            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "periode" : {
@@ -2518,7 +2519,7 @@
           "fritekstVurderingBrev" : {
             "maxLength" : 10000,
             "minLength" : 0,
-            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "harAvslagsårsakSattVedInnvilgelse" : {
@@ -2830,7 +2831,7 @@
           "fritekstVurderingBrev" : {
             "maxLength" : 10000,
             "minLength" : 0,
-            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "harAvslagsårsakSattVedInnvilgelse" : {
@@ -2943,7 +2944,7 @@
           "fritekstVurderingBrev" : {
             "maxLength" : 10000,
             "minLength" : 0,
-            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "harAvslagsårsakSattVedInnvilgelse" : {
@@ -3047,7 +3048,7 @@
           "fritekstVurderingBrev" : {
             "maxLength" : 10000,
             "minLength" : 0,
-            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "harAvslagsårsakSattVedInnvilgelse" : {
@@ -4169,10 +4170,12 @@
       "ung.sak.kontrakt.ekstern.ytelse.YtelsePeriode" : {
         "properties" : {
           "beløp" : {
-            "type" : "number"
+            "format" : "int32",
+            "type" : "integer"
           },
           "dagsats" : {
-            "type" : "number"
+            "format" : "int32",
+            "type" : "integer"
           },
           "fom" : {
             "format" : "date",
@@ -4980,7 +4983,7 @@
           "fritekstTilBrev" : {
             "maxLength" : 100000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Pd}\\p{Graph}\\p{Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "klageAvvistArsak" : {
@@ -5368,7 +5371,8 @@
             },
             "maxItems" : 2147483647,
             "minItems" : 0,
-            "type" : "array"
+            "type" : "array",
+            "uniqueItems" : true
           },
           "årsak" : {
             "$ref" : "#/components/schemas/ung.sak.kontrakt.krav.ÅrsakTilVurdering"
@@ -6058,7 +6062,7 @@
           "fritekstBrev" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "overskrift" : {
@@ -6117,7 +6121,7 @@
           "fritekstBrev" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "overskrift" : {
@@ -6157,7 +6161,7 @@
           "fritekstBrev" : {
             "maxLength" : 4000,
             "minLength" : 0,
-            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "overskrift" : {
@@ -6284,7 +6288,7 @@
           "fritekstVurderingBrev" : {
             "maxLength" : 10000,
             "minLength" : 0,
-            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "ikkeOppfyltÅrsak" : {
@@ -6853,7 +6857,7 @@
           "fritekstTilBrev" : {
             "maxLength" : 100000,
             "minLength" : 0,
-            "pattern" : "^[\\p{Pd}\\p{Graph}\\p{Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§]*$",
+            "pattern" : "^[\\p{Graph}\\p{IsWhite_Space}\\p{Sc}\\p{L}\\p{M}\\p{N}§\\p{P}]*$",
             "type" : "string"
           },
           "klageHjemmel" : {
@@ -7201,6 +7205,15 @@
           }
         },
         "required" : [ "ident" ],
+        "type" : "object"
+      },
+      "ung.sak.web.app.tjenester.modia.ModiaLenkeDto" : {
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "url" ],
         "type" : "object"
       }
     }
@@ -9134,7 +9147,7 @@
                 }
               }
             },
-            "description" : "Vedtak med perioder med barnetillegg. Tom liste dersom personen ikke har barnetillegg i perioden."
+            "description" : "Vedtak med perioder med barnetillegg. Tom liste dersom personen ikke har barnetillegg i perioden. vedtattTidspunkt har tidssone, men kan være én time for tidlig for vedtak fattet mellom kl. 02 og 03 natten vi går over til vintertid."
           }
         },
         "tags" : [ "ekstern" ]
@@ -9163,7 +9176,7 @@
                 }
               }
             },
-            "description" : "Vedtak med perioder. Tom liste dersom personen ikke har vedtak i perioden."
+            "description" : "Vedtak med perioder. Tom liste dersom personen ikke har vedtak i perioden. Dagsats og beløp er i hele kroner: null betyr at perioden ikke er beregnet ennå, 0 at ingenting utbetales. Innvilgede perioder er alltid med. vedtattTidspunkt har tidssone, men kan være én time for tidlig for vedtak fattet mellom kl. 02 og 03 natten vi går over til vintertid."
           }
         },
         "tags" : [ "ekstern" ]
@@ -10411,6 +10424,36 @@
             "description" : "default response"
           }
         }
+      }
+    },
+    "/api/modia/lenke" : {
+      "post" : {
+        "description" : "Lager lenke til Modia for søker i saken. Lenken har en kortlevd kode i stedet for fødselsnummer.",
+        "operationId" : "lagModiaLenke",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ung.sak.kontrakt.behandling.SaksnummerDto"
+              }
+            }
+          },
+          "description" : "Saksnummer",
+          "required" : true
+        },
+        "responses" : {
+          "default" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ung.sak.web.app.tjenester.modia.ModiaLenkeDto"
+                }
+              }
+            },
+            "description" : "default response"
+          }
+        },
+        "tags" : [ "modia" ]
       }
     },
     "/api/nav-ansatt" : {
