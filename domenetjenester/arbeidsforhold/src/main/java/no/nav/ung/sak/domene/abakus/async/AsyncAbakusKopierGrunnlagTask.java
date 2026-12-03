@@ -35,8 +35,6 @@ class AsyncAbakusKopierGrunnlagTask extends UnderBehandlingProsessTask {
     static final String ORIGINAL_BEHANDLING_ID = "original.behandlingId";
 
     static final String DATASET = "kopiergrunnlag.dataset";
-    static final String SKAL_BEHOLDE_GRUNNLAG_FRA_TARGET = "kopiergrunnlag.skalBeholdeEksisterende";
-
 
     private AbakusTjeneste abakusTjeneste;
     private BehandlingRepository behandlingRepository;
