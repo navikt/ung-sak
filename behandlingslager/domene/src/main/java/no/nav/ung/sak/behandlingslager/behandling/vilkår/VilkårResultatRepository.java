@@ -8,8 +8,12 @@ import no.nav.k9.felles.jpa.HibernateVerktøy;
 import no.nav.ung.kodeverk.vilkår.Avslagsårsak;
 import no.nav.ung.kodeverk.vilkår.Utfall;
 import no.nav.ung.kodeverk.vilkår.VilkårType;
+import no.nav.ung.sak.behandlingslager.behandling.EndringsresultatDiff;
+import no.nav.ung.sak.behandlingslager.behandling.RegisterdataDiffsjekker;
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepository;
+import no.nav.ung.sak.behandlingslager.perioder.UngdomsprogramPeriodeGrunnlag;
 import no.nav.ung.sak.diff.DiffEntity;
+import no.nav.ung.sak.diff.DiffResult;
 import no.nav.ung.sak.diff.TraverseEntityGraphFactory;
 import no.nav.ung.sak.diff.TraverseGraph;
 import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
@@ -48,6 +52,16 @@ public class VilkårResultatRepository {
 
         return HibernateVerktøy.hentUniktResultat(query);
     }
+
+    public VilkårsResultat hentVilkårsResultatPåId(Long resultatId) {
+        var query = entityManager.createQuery("SELECT vr " +
+            "FROM ResultatVilkårResultat vr " +
+            "WHERE vr.id = :resultatId", VilkårsResultat.class);
+        query.setParameter("resultatId", resultatId);
+
+        return HibernateVerktøy.hentEksaktResultat(query);
+    }
+
 
     public Vilkårene hent(Long behandlingId) {
         return hentHvisEksisterer(behandlingId).orElseThrow();
@@ -206,5 +220,19 @@ public class VilkårResultatRepository {
         NavigableSet<DatoIntervallEntitet> vilkårsperioder = new TreeSet<>(vilkårene.getVilkårTimeline(vilkårType).stream().map(segment -> DatoIntervallEntitet.fra(segment.getLocalDateInterval())).toList());
         settUtfallForPeriode(behandlingId, vilkårType, vilkårsperioder, utfall);
     }
+
+
+    public DiffResult diffResultat(EndringsresultatDiff idEndring, boolean kunSporedeEndringer) {
+        var grunnlagId1 = (Long) idEndring.getGrunnlagId1();
+        var grunnlagId2 = (Long) idEndring.getGrunnlagId2();
+        var grunnlag1 = hentVilkårsResultatPåId(grunnlagId1);
+        var grunnlag2 = hentVilkårsResultatPåId(grunnlagId2);
+        return diff(kunSporedeEndringer, grunnlag1, grunnlag2);
+    }
+
+    DiffResult diff(boolean kunSporedeEndringer, VilkårsResultat grunnlag1, VilkårsResultat grunnlag2) {
+        return new RegisterdataDiffsjekker(kunSporedeEndringer).getDiffEntity().diff(grunnlag1, grunnlag2);
+    }
+
 
 }
