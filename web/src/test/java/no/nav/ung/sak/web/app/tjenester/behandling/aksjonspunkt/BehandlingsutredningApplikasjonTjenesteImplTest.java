@@ -112,6 +112,17 @@ public class BehandlingsutredningApplikasjonTjenesteImplTest {
     }
 
     @Test
+    public void skal_avvise_venteårsak_som_ikke_gjelder_ytelsen() {
+        // Act
+        Assertions.assertThrows(RuntimeException.class, () -> behandlingsutredningApplikasjonTjeneste.settBehandlingPaVent(
+            behandlingId, LocalDate.now(), Venteårsak.VENT_OPPL_MEDLEMSKAP_UTLAND, null));
+
+        // Assert
+        Behandling behandling = behandlingRepository.hentBehandling(behandlingId);
+        assertThat(behandling.isBehandlingPåVent()).isFalse();
+    }
+
+    @Test
     public void skal_oppdatere_ventefrist_og_arsakskode() {
         // Arrange
         LocalDate toUkerFrem = LocalDate.now().plusWeeks(2);
