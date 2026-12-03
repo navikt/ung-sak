@@ -7190,9 +7190,16 @@
           },
           "navn" : {
             "type" : "string"
+          },
+          "ytelseTyper" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ung.kodeverk.behandling.FagsakYtelseType"
+            },
+            "type" : "array",
+            "uniqueItems" : true
           }
         },
-        "required" : [ "kanVelges", "kilde", "kode", "kodeverk", "navn" ],
+        "required" : [ "kanVelges", "kilde", "kode", "kodeverk", "navn", "ytelseTyper" ],
         "type" : "object"
       },
       "ung.sak.web.app.tjenester.microsoftgraph.ForvaltningTestRestTjeneste.SaksbehandlerIdentDto" : {
