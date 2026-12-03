@@ -48,7 +48,7 @@ public class VurderVedtaksprioritetSteg implements BehandlingSteg {
     private BehandlingRepository behandlingRepository;
     private FagsakLåsRepository fagsakLåsRepository;
     private VedtaksprioritetTjeneste vedtaksprioritetTjeneste;
-    private SynkroniseringsgruppeOppretter synkroniseringsgruppeOppretter;
+    private SynkroniseringtaskOppretter synkroniseringtaskOppretter;
 
     VurderVedtaksprioritetSteg() {
         // for CDI proxy
@@ -58,11 +58,11 @@ public class VurderVedtaksprioritetSteg implements BehandlingSteg {
     public VurderVedtaksprioritetSteg(BehandlingRepository behandlingRepository,
                                       FagsakLåsRepository fagsakLåsRepository,
                                       VedtaksprioritetTjeneste vedtaksprioritetTjeneste,
-                                      SynkroniseringsgruppeOppretter synkroniseringsgruppeOppretter) {
+                                      SynkroniseringtaskOppretter synkroniseringtaskOppretter) {
         this.behandlingRepository = behandlingRepository;
         this.fagsakLåsRepository = fagsakLåsRepository;
         this.vedtaksprioritetTjeneste = vedtaksprioritetTjeneste;
-        this.synkroniseringsgruppeOppretter = synkroniseringsgruppeOppretter;
+        this.synkroniseringtaskOppretter = synkroniseringtaskOppretter;
     }
 
     @Override
@@ -79,7 +79,7 @@ public class VurderVedtaksprioritetSteg implements BehandlingSteg {
         Behandling behandling = behandlingRepository.hentBehandling(behandlingId);
         if (!vedtaksprioritetTjeneste.byggerPåSisteVedtak(fagsakId, behandlingId)) {
             log.info("Behandling {} i sak {} bygger ikke på siste vedtak, venter på synkronisering", behandlingId, behandling.getFagsak().getSaksnummer());
-            synkroniseringsgruppeOppretter.opprettHvisIkkeFinnes(behandling);
+            synkroniseringtaskOppretter.opprettHvisIkkeFinnes(behandling);
             return settPåVent();
         }
 

@@ -16,22 +16,22 @@ import java.util.Optional;
  * Lager tasken som oppdaterer en åpen ytelsesbehandling (B) med siste vedtak
  */
 @Dependent
-public class SynkroniseringsgruppeOppretter {
+public class SynkroniseringtaskOppretter {
 
-    private static final Logger log = LoggerFactory.getLogger(SynkroniseringsgruppeOppretter.class);
+    private static final Logger log = LoggerFactory.getLogger(SynkroniseringtaskOppretter.class);
 
     private BehandlingRepository behandlingRepository;
     private ParallelleBehandlingerRepository parallelleBehandlingerRepository;
     private FagsakProsessTaskRepository fagsakProsessTaskRepository;
 
-    SynkroniseringsgruppeOppretter() {
+    SynkroniseringtaskOppretter() {
         // for CDI proxy
     }
 
     @Inject
-    public SynkroniseringsgruppeOppretter(BehandlingRepository behandlingRepository,
-                                          ParallelleBehandlingerRepository parallelleBehandlingerRepository,
-                                          FagsakProsessTaskRepository fagsakProsessTaskRepository) {
+    public SynkroniseringtaskOppretter(BehandlingRepository behandlingRepository,
+                                       ParallelleBehandlingerRepository parallelleBehandlingerRepository,
+                                       FagsakProsessTaskRepository fagsakProsessTaskRepository) {
         this.behandlingRepository = behandlingRepository;
         this.parallelleBehandlingerRepository = parallelleBehandlingerRepository;
         this.fagsakProsessTaskRepository = fagsakProsessTaskRepository;

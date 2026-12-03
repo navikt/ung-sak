@@ -69,7 +69,7 @@ class VurderVedtaksprioritetStegTest {
     private BehandlingRepositoryProvider repositoryProvider;
     private BehandlingRepository behandlingRepository;
     private BehandlingVedtakRepository behandlingVedtakRepository;
-    private SynkroniseringsgruppeOppretter synkroniseringTaskOppretter;
+    private SynkroniseringtaskOppretter synkroniseringTaskOppretter;
     private VurderVedtaksprioritetSteg steg;
 
     private Behandling førstegangsbehandling;
@@ -80,7 +80,7 @@ class VurderVedtaksprioritetStegTest {
         repositoryProvider = new BehandlingRepositoryProvider(entityManager);
         behandlingRepository = repositoryProvider.getBehandlingRepository();
         behandlingVedtakRepository = new BehandlingVedtakRepository(entityManager, behandlingRepository);
-        synkroniseringTaskOppretter = mock(SynkroniseringsgruppeOppretter.class);
+        synkroniseringTaskOppretter = mock(SynkroniseringtaskOppretter.class);
 
         var tjeneste = new VedtaksprioritetTjeneste(new ParallelleBehandlingerRepository(entityManager), behandlingskontrollMedModell(MODELL_MED_VENTEPUNKT_FOR_VEDTAKSPRIORITET));
         steg = new VurderVedtaksprioritetSteg(behandlingRepository, new FagsakLåsRepository(entityManager), tjeneste, synkroniseringTaskOppretter);

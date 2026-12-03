@@ -18,7 +18,7 @@ import no.nav.ung.sak.behandlingslager.task.FagsakProsessTask;
  * Oppdaterer én åpen ytelsesbehandling med vedtatte data fra siste avsluttede behandling. Se
  * {@link SynkroniserÅpneBehandlingerTjeneste}.
  * <p>
- * Tasken ligger først i taskgruppen som {@link SynkroniseringsgruppeOppretter} lager, foran gjenoppta, diff og
+ * Tasken ligger først i taskgruppen som {@link SynkroniseringtaskOppretter} lager, foran gjenoppta, diff og
  * fortsett for samme behandling. Hele gruppen lagres samtidig og får ett sekvensnummer på fagsaken, så ingen andre
  * tasker på fagsaken kan kjøre mellom synkroniseringen og reposisjoneringen.
  * <p>

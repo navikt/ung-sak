@@ -34,14 +34,14 @@ class OpprettSynkVedAvslutningObserverTest {
     private EntityManager entityManager;
 
     private BehandlingRepository behandlingRepository;
-    private SynkroniseringsgruppeOppretter taskOppretter;
+    private SynkroniseringtaskOppretter taskOppretter;
     private Behandling førstegangsbehandling;
 
     @BeforeEach
     void setUp() {
         var repositoryProvider = new BehandlingRepositoryProvider(entityManager);
         behandlingRepository = repositoryProvider.getBehandlingRepository();
-        taskOppretter = mock(SynkroniseringsgruppeOppretter.class);
+        taskOppretter = mock(SynkroniseringtaskOppretter.class);
         førstegangsbehandling = TestScenarioBuilder.builderMedSøknad().lagre(repositoryProvider);
     }
 

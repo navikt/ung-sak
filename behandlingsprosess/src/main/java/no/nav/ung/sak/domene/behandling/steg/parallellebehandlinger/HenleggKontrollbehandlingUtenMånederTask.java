@@ -26,7 +26,7 @@ import no.nav.ung.sak.kontroll.RelevanteKontrollperioderUtleder;
  * Henlegger en kontrollbehandling som ikke har måneder å kontrollere etter synkronisering med nytt vedtak, for eksempel
  * når et opphør har fjernet alle månedene.
  * <p>
- * Tasken ligger i taskgruppen fra {@link SynkroniseringsgruppeOppretter}, rett etter synkroniseringen og foran
+ * Tasken ligger i taskgruppen fra {@link SynkroniseringtaskOppretter}, rett etter synkroniseringen og foran
  * gjenoppta, diff og fortsett. Den legges alltid inn for kontrollbehandlinger, og månedene sjekkes her, etter at
  * synkroniseringen har kopiert det nye vedtaket. Henleggelsen sletter resten av gruppen med
  * {@code ryddProsessTasks}. Tasken selv er knyttet til fagsaken uten behandling, så den slettes ikke. Har

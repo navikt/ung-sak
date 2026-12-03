@@ -52,7 +52,7 @@ import no.nav.ung.sak.test.util.behandling.ungdomsprogramytelse.TestScenarioBuil
 
 @ExtendWith(CdiAwareExtension.class)
 @ExtendWith(JpaExtension.class)
-class SynkroniseringsgruppeOppretterTest {
+class SynkroniseringtaskOppretterTest {
 
     @Inject
     private EntityManager entityManager;
@@ -61,7 +61,7 @@ class SynkroniseringsgruppeOppretterTest {
     private BehandlingVedtakRepository behandlingVedtakRepository;
     private BehandlingProsesseringTjeneste behandlingProsesseringTjeneste;
     private FagsakProsessTaskRepository fagsakProsessTaskRepository;
-    private SynkroniseringsgruppeOppretter oppretter;
+    private SynkroniseringtaskOppretter oppretter;
 
     private Behandling førstegangsbehandling;
     private LocalDateTime nesteVedtakstidspunkt = LocalDateTime.now().minusDays(1);
@@ -77,7 +77,7 @@ class SynkroniseringsgruppeOppretterTest {
             .thenAnswer(i -> gruppe("test.vekk"));
         fagsakProsessTaskRepository = mock(FagsakProsessTaskRepository.class);
 
-        oppretter = new SynkroniseringsgruppeOppretter(behandlingRepository, new ParallelleBehandlingerRepository(entityManager),
+        oppretter = new SynkroniseringtaskOppretter(behandlingRepository, new ParallelleBehandlingerRepository(entityManager),
             fagsakProsessTaskRepository);
 
         førstegangsbehandling = TestScenarioBuilder.builderMedSøknad().lagre(repositoryProvider);

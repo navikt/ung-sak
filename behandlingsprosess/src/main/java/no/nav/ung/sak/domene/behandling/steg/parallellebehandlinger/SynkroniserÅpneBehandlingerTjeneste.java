@@ -36,7 +36,7 @@ import no.nav.ung.sak.kontroll.KontrollerteInntektperioderTjeneste;
 
 /**
  * Oppdaterer én åpen ytelsesbehandling (B) med vedtatte data. Kalles fra {@link SynkroniserBehandlingTask}, som ligger
- * først i taskgruppen fra {@link SynkroniseringsgruppeOppretter}. Resten av gruppen gjenopptar B, sammenligner med
+ * først i taskgruppen fra {@link SynkroniseringtaskOppretter}. Resten av gruppen gjenopptar B, sammenligner med
  * snapshotet som ble tatt da gruppen ble laget, og reposisjonerer B.
  * <p>
  * Kilden (A) er siste avsluttede, ikke-henlagte ytelsesbehandling når tasken kjører. Bygger B allerede på A, eller har
