@@ -67,15 +67,13 @@ public class AsyncInntektArbeidYtelseTjeneste {
         enkeltTask.setCallIdFraEksisterende();
         enkeltTask.setBehandling(behandling.getFagsakId(), målBehandlingId, aktørId.getId());
         enkeltTask.setSaksnummer(saksnummer.getVerdi());
-        enkeltTask.setProperty(AsyncAbakusKopierGrunnlagTask.ORIGINAL_BEHANDLING_ID, kildeBehandlingId.toString());
+        enkeltTask.setProperty(AsyncAbakusSynkroniserGrunnlagTask.ORIGINAL_BEHANDLING_ID, kildeBehandlingId.toString());
 
-
-        // hvilke dataset vi kopierer med oss
-        if (dataset != null) {
-            // tar bare med hvis satt noe annet enn alle
-            List<String> datasetStringKoder = dataset.stream().map(Dataset::name).collect(Collectors.toList());
-            enkeltTask.setProperty(AsyncAbakusKopierGrunnlagTask.DATASET, String.join(",", datasetStringKoder));
+        if (dataset == null || dataset.isEmpty()) {
+            throw new IllegalArgumentException("Må oppgi datasett for synkronisering av abakus-grunnlag");
         }
+        List<String> datasetStringKoder = dataset.stream().map(Dataset::name).collect(Collectors.toList());
+        enkeltTask.setProperty(AsyncAbakusSynkroniserGrunnlagTask.DATASET, String.join(",", datasetStringKoder));
 
         prosessTaskRepository.lagre(enkeltTask);
     }
