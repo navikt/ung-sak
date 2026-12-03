@@ -73,13 +73,12 @@ class SynkroniseringsgruppeOppretterTest {
         behandlingVedtakRepository = new BehandlingVedtakRepository(entityManager, behandlingRepository);
 
         behandlingProsesseringTjeneste = mock(BehandlingProsesseringTjeneste.class);
-        when(behandlingProsesseringTjeneste.opprettTaskGruppeForSynkronisering(any())).thenAnswer(i -> gruppe("test.gjenoppta", "test.diff", "test.fortsett"));
         when(behandlingProsesseringTjeneste.opprettTaskGruppeForGjenopptaOppdaterFortsett(any(), anyBoolean(), anyBoolean(), anyBoolean()))
             .thenAnswer(i -> gruppe("test.vekk"));
         fagsakProsessTaskRepository = mock(FagsakProsessTaskRepository.class);
 
         oppretter = new SynkroniseringsgruppeOppretter(behandlingRepository, new ParallelleBehandlingerRepository(entityManager),
-            behandlingProsesseringTjeneste, fagsakProsessTaskRepository);
+            fagsakProsessTaskRepository);
 
         førstegangsbehandling = TestScenarioBuilder.builderMedSøknad().lagre(repositoryProvider);
         avslutt(førstegangsbehandling);
@@ -105,7 +104,7 @@ class SynkroniseringsgruppeOppretterTest {
         var henleggelse = tasker.get(1).getTask();
         assertThat(henleggelse.getPropertyValue(HenleggKontrollbehandlingUtenMånederTask.KONTROLLBEHANDLING_ID)).isEqualTo(kontroll.getId().toString());
         assertThat(henleggelse.getBehandlingId()).isNull();
-        verify(behandlingProsesseringTjeneste).opprettTaskGruppeForSynkronisering(kontroll);
+        verify(behandlingProsesseringTjeneste).opprettTasksForGjenopptaOppdaterFortsett(kontroll, false);
         verify(fagsakProsessTaskRepository, never()).lagreNyGruppeKunHvisIkkeAlleredeFinnesOgIngenHarFeilet(anyLong(), anyLong(), any());
         // Synkroniseringen skjer i tasken, ikke når gruppen lages
         assertThat(behandlingRepository.hentBehandling(kontroll.getId()).getOriginalBehandlingId()).contains(førstegangsbehandling.getId());
@@ -139,31 +138,15 @@ class SynkroniseringsgruppeOppretterTest {
     }
 
     @Test
-    void behandling_som_bygger_på_kilden_og_venter_i_ventepunktet_for_vedtaksprioritet_tas_bare_av_vent() {
+    void behandling_som_bygger_på_kilden_får_no_op() {
         var revurdering = nyBehandling(førstegangsbehandling, BehandlingType.REVURDERING, VURDER_VEDTAKSPRIORITET);
         settPåVentIVentepunktForVedtaksprioritet(revurdering);
         nyBehandling(førstegangsbehandling, BehandlingType.KONTROLL, VURDER_KOMPLETTHET);
 
         oppretter.opprettVedAvslutning(førstegangsbehandling);
 
-        verify(behandlingProsesseringTjeneste).opprettTaskGruppeForGjenopptaOppdaterFortsett(revurdering, false, false, false);
-        verify(behandlingProsesseringTjeneste, never()).opprettTaskGruppeForSynkronisering(any());
+        verify(fagsakProsessTaskRepository, never()).lagreNyGruppe(any(ProsessTaskGruppe.class));
         assertThat(lagretGruppe().getTasks()).extracting(e -> e.getTask().getTaskType()).containsExactly("test.vekk");
-    }
-
-    @Test
-    void henlagt_behandling_blir_ikke_kilde_og_ventende_behandling_tas_bare_av_vent() {
-        var revurdering = nyBehandling(førstegangsbehandling, BehandlingType.REVURDERING, VURDER_VEDTAKSPRIORITET);
-        settPåVentIVentepunktForVedtaksprioritet(revurdering);
-        var kontroll = nyBehandling(førstegangsbehandling, BehandlingType.KONTROLL, KONTROLLER_REGISTER_INNTEKT);
-        kontroll.setBehandlingResultatType(BehandlingResultatType.HENLAGT_MASKINELT);
-        kontroll.avsluttBehandling();
-        lagreOgFlush(kontroll);
-
-        oppretter.opprettVedAvslutning(kontroll);
-
-        verify(behandlingProsesseringTjeneste).opprettTaskGruppeForGjenopptaOppdaterFortsett(revurdering, false, false, false);
-        verify(behandlingProsesseringTjeneste, never()).opprettTaskGruppeForSynkronisering(any());
     }
 
     @Test
@@ -175,7 +158,6 @@ class SynkroniseringsgruppeOppretterTest {
 
         oppretter.opprettVedAvslutning(førstegangsbehandling);
 
-        verify(behandlingProsesseringTjeneste, never()).opprettTaskGruppeForSynkronisering(any());
         verify(fagsakProsessTaskRepository, never()).lagreNyGruppe(any(ProsessTaskGruppe.class));
     }
 
@@ -211,38 +193,6 @@ class SynkroniseringsgruppeOppretterTest {
         oppretter.opprettHvisIkkeFinnes(kontroll);
 
         verify(fagsakProsessTaskRepository, times(1)).lagreNyGruppe(any(ProsessTaskGruppe.class));
-    }
-
-    @Test
-    void avsluttet_behandling_får_bare_synkronisering_og_henleggelse() {
-        var kontroll = nyBehandling(førstegangsbehandling, BehandlingType.KONTROLL, KONTROLLER_REGISTER_INNTEKT);
-        kontroll.setBehandlingResultatType(BehandlingResultatType.HENLAGT_MASKINELT);
-        kontroll.avsluttBehandling();
-        lagreOgFlush(kontroll);
-
-        var gruppe = oppretter.lagSynkroniseringsgruppe(kontroll);
-
-        assertThat(gruppe.getTasks()).extracting(e -> e.getTask().getTaskType())
-            .containsExactly(SynkroniserBehandlingTask.TASKTYPE, HenleggKontrollbehandlingUtenMånederTask.TASKTYPE);
-        verify(behandlingProsesseringTjeneste, never()).opprettTaskGruppeForSynkronisering(any());
-    }
-
-    @Test
-    void leggTil_beholder_rekkefølge_og_parallelle_tasker() {
-        var gruppe = gruppe("test.synk");
-        var tillegg = gruppe("test.gjenoppta");
-        tillegg.addNesteParallell(List.of(task("test.innhent1"), task("test.innhent2")));
-        tillegg.addNesteSekvensiell(task("test.fortsett"));
-
-        SynkroniseringsgruppeOppretter.leggTil(gruppe, tillegg);
-
-        assertThat(gruppe.getTasks()).extracting(e -> e.getTask().getTaskType(), ProsessTaskGruppe.Entry::getSekvens)
-            .containsExactly(
-                tuple("test.synk", "1"),
-                tuple("test.gjenoppta", "2"),
-                tuple("test.innhent1", "3"),
-                tuple("test.innhent2", "3"),
-                tuple("test.fortsett", "4"));
     }
 
     private ProsessTaskGruppe lagretGruppe() {

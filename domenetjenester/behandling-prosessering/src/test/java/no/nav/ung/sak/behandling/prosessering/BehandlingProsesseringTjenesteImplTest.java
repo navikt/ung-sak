@@ -46,16 +46,4 @@ class BehandlingProsesseringTjenesteImplTest {
         when(behandling.erYtelseBehandling()).thenReturn(true);
     }
 
-    @Test
-    void synkronisering_får_gjenoppta_gruppe_selv_om_behandlingen_har_uferdig_gjenoppta_task() {
-        when(fagsakProsessTaskRepository.finnAlleÅpneTasksForAngittSøk(FAGSAK_ID, BEHANDLING_ID, null))
-            .thenReturn(List.of(ProsessTaskData.forProsessTask(GjenopptaBehandlingTask.class)));
-
-        assertThat(tjeneste.opprettTaskGruppeForGjenopptaOppdaterFortsett(behandling, false, false, false)).isNull();
-
-        ProsessTaskGruppe gruppe = tjeneste.opprettTaskGruppeForSynkronisering(behandling);
-
-        assertThat(gruppe.getTasks()).extracting(e -> e.getTask().getTaskType())
-            .containsExactly(GjenopptaBehandlingTask.TASKTYPE, DiffOgReposisjonerTask.TASKTYPE, FortsettBehandlingTask.TASKTYPE);
-    }
 }

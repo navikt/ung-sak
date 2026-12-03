@@ -217,17 +217,7 @@ public class BehandlingProsesseringTjenesteImpl implements BehandlingProsesserin
     }
 
     @Override
-    public ProsessTaskGruppe opprettTaskGruppeForSynkronisering(Behandling behandling) {
-        // Årsaker utledes ikke: synken kopierer data fra et vedtak, ikke nye registeropplysninger.
-        return opprettTaskGruppeForGjenopptaOppdaterFortsett(behandling, false, false, false, false);
-    }
-
-    @Override
     public ProsessTaskGruppe opprettTaskGruppeForGjenopptaOppdaterFortsett(Behandling behandling, boolean nyCallId, boolean skalUtledeÅrsaker, boolean forceInnhentingAvRegisterdata) {
-        return opprettTaskGruppeForGjenopptaOppdaterFortsett(behandling, nyCallId, skalUtledeÅrsaker, forceInnhentingAvRegisterdata, true);
-    }
-
-    private ProsessTaskGruppe opprettTaskGruppeForGjenopptaOppdaterFortsett(Behandling behandling, boolean nyCallId, boolean skalUtledeÅrsaker, boolean forceInnhentingAvRegisterdata, boolean sjekkEksisterendeGjenopptaTask) {
         Long fagsakId = behandling.getFagsakId();
         Long behandlingId = behandling.getId();
 
@@ -239,12 +229,10 @@ public class BehandlingProsesseringTjenesteImpl implements BehandlingProsesserin
         var gjenopptaTaskType = GjenopptaBehandlingTask.TASKTYPE;
         var gjenopptaBehandlingTask = ProsessTaskData.forProsessTask(GjenopptaBehandlingTask.class);
 
-        if (sjekkEksisterendeGjenopptaTask) {
-            var eksisterendeGjenopptaTask = getEksisterendeTaskAvType(fagsakId, behandlingId, gjenopptaTaskType);
-            if (eksisterendeGjenopptaTask.isPresent()) {
-                log.warn("Har eksisterende task [{}], oppretter ikke nye for fagsakId={}, behandlingId={}: {}", gjenopptaTaskType, fagsakId, behandlingId, eksisterendeGjenopptaTask.get());
-                return null;
-            }
+        var eksisterendeGjenopptaTask = getEksisterendeTaskAvType(fagsakId, behandlingId, gjenopptaTaskType);
+        if (eksisterendeGjenopptaTask.isPresent()) {
+            log.warn("Har eksisterende task [{}], oppretter ikke nye for fagsakId={}, behandlingId={}: {}", gjenopptaTaskType, fagsakId, behandlingId, eksisterendeGjenopptaTask.get());
+            return null;
         }
 
         gjenopptaBehandlingTask.setBehandling(fagsakId, behandlingId, behandling.getAktørId().getId());

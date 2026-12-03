@@ -18,6 +18,9 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import no.nav.k9.prosesstask.api.ProsessTaskTjeneste;
+import no.nav.k9.prosesstask.impl.ProsessTaskRepositoryImpl;
+import no.nav.k9.prosesstask.impl.ProsessTaskTjenesteImpl;
 import no.nav.ung.sak.domene.abakus.AbakusInMemoryInntektArbeidYtelseTjeneste;
 import no.nav.ung.sak.domene.abakus.AbakusInntektArbeidYtelseTjeneste;
 import org.junit.jupiter.api.BeforeEach;
@@ -87,6 +90,7 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
     private SynkroniserÅpneBehandlingerTjeneste tjeneste;
     @Inject
     private AbakusInntektArbeidYtelseTjeneste abakusInntektArbeidYtelseTjeneste;
+    private ProsessTaskTjeneste prosessTaskTjeneste;
 
 
     private Behandling førstegangsbehandling;
@@ -103,6 +107,7 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
         tilkjentYtelseRepository = new TilkjentYtelseRepository(entityManager);
         historikkinnslagRepository = new HistorikkinnslagRepository(entityManager);
         ytelsesgrunnlagSynkroniserer = mock(YtelsesgrunnlagSynkroniserer.class);
+        prosessTaskTjeneste = mock(ProsessTaskTjeneste.class);
         var parallelleBehandlingerRepository = new ParallelleBehandlingerRepository(entityManager);
         var behandlingskontrollTjeneste = VurderVedtaksprioritetStegTest.behandlingskontrollMedModell(
             Stream.concat(Stream.of(NAV_KONTOR_BESLUTTER_VILKÅR),
@@ -113,7 +118,7 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
             historikkinnslagRepository, behandlingVedtakRepository, vilkårResultatRepository, uttalelseRepository, tilkjentYtelseRepository,
             new StartdatoRepository(entityManager), new PersonopplysningRepository(entityManager),
             new UnitTestLookupInstanceImpl<>(ytelsesgrunnlagSynkroniserer), behandlingskontrollTjeneste, kontrollerteInntektperioderTjeneste,
-            abakusInntektArbeidYtelseTjeneste
+            abakusInntektArbeidYtelseTjeneste, prosessTaskTjeneste
             );
 
         førstegangsbehandling = TestScenarioBuilder.builderMedSøknad().lagre(repositoryProvider);
@@ -221,6 +226,7 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
         assertThat(uttalelseRepository.hentUttalelser(oppdatert.getId(), EndringType.ENDRET_INNTEKT))
             .extracting(UttalelseV2::getSvarJournalpostId).containsExactly(new JournalpostId(4L));
         verifyNoInteractions(kontrollerteInntektperioderTjeneste);
+        verify(prosessTaskTjeneste).lagre(HenleggKontrollbehandlingUtenMånederTask.lagTask(revurdering.getFagsakId(), revurdering.getId()));
     }
 
     @Test

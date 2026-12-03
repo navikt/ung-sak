@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import no.nav.abakus.iaygrunnlag.request.Dataset;
+import no.nav.k9.prosesstask.api.ProsessTaskTjeneste;
 import no.nav.ung.sak.domene.abakus.AbakusInntektArbeidYtelseTjeneste;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -76,6 +77,8 @@ public class SynkroniserÅpneBehandlingerTjeneste {
     private BehandlingskontrollTjeneste behandlingskontrollTjeneste;
     private KontrollerteInntektperioderTjeneste kontrollerteInntektperioderTjeneste;
     private AbakusInntektArbeidYtelseTjeneste abakusInntektArbeidYtelseTjeneste;
+    private ProsessTaskTjeneste prosessTaskTjeneste;
+
 
     SynkroniserÅpneBehandlingerTjeneste() {
         // for CDI proxy
@@ -94,7 +97,7 @@ public class SynkroniserÅpneBehandlingerTjeneste {
                                                PersonopplysningRepository personopplysningRepository,
                                                @Any Instance<YtelsesgrunnlagSynkroniserer> ytelsesgrunnlagSynkroniserere,
                                                BehandlingskontrollTjeneste behandlingskontrollTjeneste,
-                                               KontrollerteInntektperioderTjeneste kontrollerteInntektperioderTjeneste, AbakusInntektArbeidYtelseTjeneste abakusInntektArbeidYtelseTjeneste) {
+                                               KontrollerteInntektperioderTjeneste kontrollerteInntektperioderTjeneste, AbakusInntektArbeidYtelseTjeneste abakusInntektArbeidYtelseTjeneste, ProsessTaskTjeneste prosessTaskTjeneste) {
         this.behandlingRepository = behandlingRepository;
         this.parallelleBehandlingerRepository = parallelleBehandlingerRepository;
         this.vedtaksprioritetTjeneste = vedtaksprioritetTjeneste;
@@ -109,6 +112,7 @@ public class SynkroniserÅpneBehandlingerTjeneste {
         this.behandlingskontrollTjeneste = behandlingskontrollTjeneste;
         this.kontrollerteInntektperioderTjeneste = kontrollerteInntektperioderTjeneste;
         this.abakusInntektArbeidYtelseTjeneste = abakusInntektArbeidYtelseTjeneste;
+        this.prosessTaskTjeneste = prosessTaskTjeneste;
     }
 
     public void synkroniser(Behandling mål) {
@@ -143,10 +147,12 @@ public class SynkroniserÅpneBehandlingerTjeneste {
             uttalelseRepository.erstattUttalelserMedKopiFra(fra, til, ORDINÆR_BEHANDLINGS_UTTALELSER);
             YtelsesgrunnlagSynkroniserer.finnTjeneste(ytelsesgrunnlagSynkroniserere, mål.getFagsakYtelseType())
                 .erstattYtelsesgrunnlagFraOrdinærBehandling(fra, til);
+            prosessTaskTjeneste.lagre(HenleggKontrollbehandlingUtenMånederTask.lagTask(mål.getFagsakId(), mål.getId()));
         } else if (kilde.erKontrollbehandling() && mål.erOrdinærYtelseBehandling()) {
             tilkjentYtelseRepository.erstattKontrollPerioderMedKopiFra(fra, til);
             uttalelseRepository.erstattUttalelserMedKopiFra(fra, til, KONTROLLBEHANDLINGENS_UTTALELSER);
             abakusInntektArbeidYtelseTjeneste.synkroniserGrunnlagFraKilde(kilde.getId(), mål.getId(), Set.of(Dataset.OPPGITT_OPPTJENING_V2));
+
         } else {
             throw new IllegalStateException("Kan ikke synkronisere behandling " + til + " av type " + mål.getType().getKode()
                 + " med vedtatte data fra behandling " + fra + " av type " + kilde.getType().getKode()
