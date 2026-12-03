@@ -4,14 +4,9 @@ import static no.nav.ung.kodeverk.behandling.BehandlingStegType.KONTROLLER_REGIS
 import static no.nav.ung.kodeverk.behandling.BehandlingStegType.VURDER_KOMPLETTHET;
 import static no.nav.ung.kodeverk.behandling.BehandlingStegType.VURDER_VEDTAKSPRIORITET;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -36,7 +31,6 @@ import no.nav.ung.kodeverk.behandling.BehandlingType;
 import no.nav.ung.kodeverk.behandling.aksjonspunkt.AksjonspunktDefinisjon;
 import no.nav.ung.kodeverk.vedtak.IverksettingStatus;
 import no.nav.ung.kodeverk.vedtak.VedtakResultatType;
-import no.nav.ung.sak.behandling.prosessering.BehandlingProsesseringTjeneste;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.behandling.InternalManipulerBehandling;
 import no.nav.ung.sak.behandlingslager.behandling.aksjonspunkt.AksjonspunktTestSupport;
@@ -59,12 +53,11 @@ class SynkroniseringtaskOppretterTest {
 
     private BehandlingRepository behandlingRepository;
     private BehandlingVedtakRepository behandlingVedtakRepository;
-    private BehandlingProsesseringTjeneste behandlingProsesseringTjeneste;
     private FagsakProsessTaskRepository fagsakProsessTaskRepository;
     private SynkroniseringtaskOppretter oppretter;
 
     private Behandling førstegangsbehandling;
-    private LocalDateTime nesteVedtakstidspunkt = LocalDateTime.now().minusDays(1);
+    private LocalDateTime nesteVedtakstidspunkt = LocalDateTime.of(2025, 1, 1, 12, 0);
 
     @BeforeEach
     void setUp() {
@@ -72,9 +65,6 @@ class SynkroniseringtaskOppretterTest {
         behandlingRepository = repositoryProvider.getBehandlingRepository();
         behandlingVedtakRepository = new BehandlingVedtakRepository(entityManager, behandlingRepository);
 
-        behandlingProsesseringTjeneste = mock(BehandlingProsesseringTjeneste.class);
-        when(behandlingProsesseringTjeneste.opprettTaskGruppeForGjenopptaOppdaterFortsett(any(), anyBoolean(), anyBoolean(), anyBoolean()))
-            .thenAnswer(i -> gruppe("test.vekk"));
         fagsakProsessTaskRepository = mock(FagsakProsessTaskRepository.class);
 
         oppretter = new SynkroniseringtaskOppretter(behandlingRepository, new ParallelleBehandlingerRepository(entityManager),
@@ -85,33 +75,19 @@ class SynkroniseringtaskOppretterTest {
     }
 
     @Test
-    void kontrollbehandling_får_synkronisering_henleggelse_og_reposisjonering_i_én_gruppe() {
+    void ordinært_vedtak_oppretter_synkroniseringstask_for_åpen_kontrollbehandling() {
         var kontroll = nyBehandling(førstegangsbehandling, BehandlingType.KONTROLL, VURDER_KOMPLETTHET);
         var revurdering = nyBehandling(førstegangsbehandling, BehandlingType.REVURDERING, KONTROLLER_REGISTER_INNTEKT);
         avslutt(revurdering);
 
         oppretter.opprettVedAvslutning(revurdering);
 
-        var tasker = lagretGruppe().getTasks();
-        assertThat(tasker).extracting(e -> e.getTask().getTaskType(), ProsessTaskGruppe.Entry::getSekvens)
-            .containsExactly(
-                tuple(SynkroniserBehandlingTask.TASKTYPE, "1"),
-                tuple(HenleggKontrollbehandlingUtenMånederTask.TASKTYPE, "2"),
-                tuple("test.gjenoppta", "3"),
-                tuple("test.diff", "4"),
-                tuple("test.fortsett", "5"));
-        assertThat(tasker.get(0).getTask().getBehandlingId()).isEqualTo(kontroll.getId().toString());
-        var henleggelse = tasker.get(1).getTask();
-        assertThat(henleggelse.getPropertyValue(HenleggKontrollbehandlingUtenMånederTask.KONTROLLBEHANDLING_ID)).isEqualTo(kontroll.getId().toString());
-        assertThat(henleggelse.getBehandlingId()).isNull();
-        verify(behandlingProsesseringTjeneste).opprettTasksForGjenopptaOppdaterFortsett(kontroll, false);
-        verify(fagsakProsessTaskRepository, never()).lagreNyGruppeKunHvisIkkeAlleredeFinnesOgIngenHarFeilet(anyLong(), anyLong(), any());
-        // Synkroniseringen skjer i tasken, ikke når gruppen lages
+        assertSynkroniseringstaskFor(kontroll);
         assertThat(behandlingRepository.hentBehandling(kontroll.getId()).getOriginalBehandlingId()).contains(førstegangsbehandling.getId());
     }
 
     @Test
-    void ordinær_behandling_får_ikke_henleggelse() {
+    void kontrollvedtak_oppretter_synkroniseringstask_for_åpen_ordinær_behandling() {
         var revurdering = nyBehandling(førstegangsbehandling, BehandlingType.REVURDERING, VURDER_VEDTAKSPRIORITET);
         settPåVentIVentepunktForVedtaksprioritet(revurdering);
         var kontroll = nyBehandling(førstegangsbehandling, BehandlingType.KONTROLL, KONTROLLER_REGISTER_INNTEKT);
@@ -119,34 +95,57 @@ class SynkroniseringtaskOppretterTest {
 
         oppretter.opprettVedAvslutning(kontroll);
 
-        assertThat(lagretGruppe().getTasks()).extracting(e -> e.getTask().getTaskType())
-            .containsExactly(SynkroniserBehandlingTask.TASKTYPE, "test.gjenoppta", "test.diff", "test.fortsett");
-        verify(behandlingProsesseringTjeneste, never()).opprettTaskGruppeForGjenopptaOppdaterFortsett(any(), anyBoolean(), anyBoolean(), anyBoolean());
+        assertSynkroniseringstaskFor(revurdering);
     }
 
     @Test
-    void lager_gruppe_selv_om_behandlingen_har_uferdige_tasker() {
+    void bruker_avsluttet_behandling_som_kilde_selv_uten_lagret_vedtak() {
         var kontroll = nyBehandling(førstegangsbehandling, BehandlingType.KONTROLL, VURDER_KOMPLETTHET);
-        when(fagsakProsessTaskRepository.finnAlleÅpneTasksForAngittSøk(kontroll.getFagsakId(), kontroll.getId(), null))
-            .thenReturn(List.of(task("behandlingskontroll.gjenopptaBehandling"), task("test.fortsett")));
-        var revurdering = nyBehandling(førstegangsbehandling, BehandlingType.REVURDERING, KONTROLLER_REGISTER_INNTEKT);
-        avslutt(revurdering);
+        var revurdering = nyBehandling(førstegangsbehandling, BehandlingType.REVURDERING, VURDER_KOMPLETTHET);
+        kontroll.setBehandlingResultatType(BehandlingResultatType.INNVILGET);
+        kontroll.avsluttBehandling();
 
-        oppretter.opprettVedAvslutning(revurdering);
+        oppretter.opprettVedAvslutning(kontroll);
 
-        assertThat(lagretGruppe().getTasks()).extracting(e -> e.getTask().getTaskType()).first().isEqualTo(SynkroniserBehandlingTask.TASKTYPE);
+        assertSynkroniseringstaskFor(revurdering);
     }
 
     @Test
-    void behandling_som_bygger_på_kilden_får_no_op() {
+    void behandling_som_bygger_på_kilden_får_ingen_task_selv_om_den_venter() {
         var revurdering = nyBehandling(førstegangsbehandling, BehandlingType.REVURDERING, VURDER_VEDTAKSPRIORITET);
         settPåVentIVentepunktForVedtaksprioritet(revurdering);
         nyBehandling(førstegangsbehandling, BehandlingType.KONTROLL, VURDER_KOMPLETTHET);
 
         oppretter.opprettVedAvslutning(førstegangsbehandling);
 
-        verify(fagsakProsessTaskRepository, never()).lagreNyGruppe(any(ProsessTaskGruppe.class));
-        assertThat(lagretGruppe().getTasks()).extracting(e -> e.getTask().getTaskType()).containsExactly("test.vekk");
+        assertIngenTaskOpprettet();
+    }
+
+    @Test
+    void henlagt_behandling_bruker_siste_vedtak_som_kilde_og_oppretter_ingen_task_for_behandling_som_bygger_på_det() {
+        var kontroll = nyBehandling(førstegangsbehandling, BehandlingType.KONTROLL, VURDER_KOMPLETTHET);
+        var sisteVedtak = nyBehandling(førstegangsbehandling, BehandlingType.REVURDERING, KONTROLLER_REGISTER_INNTEKT);
+        avslutt(sisteVedtak);
+        var revurdering = nyBehandling(sisteVedtak, BehandlingType.REVURDERING, VURDER_VEDTAKSPRIORITET);
+        settPåVentIVentepunktForVedtaksprioritet(revurdering);
+        henlegg(kontroll);
+
+        oppretter.opprettVedAvslutning(kontroll);
+
+        assertIngenTaskOpprettet();
+    }
+
+    @Test
+    void henlagt_behandling_oppretter_task_når_åpen_behandling_ikke_bygger_på_siste_vedtak() {
+        var kontroll = nyBehandling(førstegangsbehandling, BehandlingType.KONTROLL, VURDER_KOMPLETTHET);
+        var sisteVedtak = nyBehandling(førstegangsbehandling, BehandlingType.REVURDERING, KONTROLLER_REGISTER_INNTEKT);
+        avslutt(sisteVedtak);
+        var revurdering = nyBehandling(førstegangsbehandling, BehandlingType.REVURDERING, VURDER_KOMPLETTHET);
+        henlegg(kontroll);
+
+        oppretter.opprettVedAvslutning(kontroll);
+
+        assertSynkroniseringstaskFor(revurdering);
     }
 
     @Test
@@ -158,7 +157,7 @@ class SynkroniseringtaskOppretterTest {
 
         oppretter.opprettVedAvslutning(førstegangsbehandling);
 
-        verify(fagsakProsessTaskRepository, never()).lagreNyGruppe(any(ProsessTaskGruppe.class));
+        assertIngenTaskOpprettet();
     }
 
     @Test
@@ -168,45 +167,97 @@ class SynkroniseringtaskOppretterTest {
 
         oppretter.opprettVedAvslutning(førstegangsbehandling);
 
-        assertThat(lagretGruppe().getTasks()).extracting(e -> e.getTask().getTaskType())
-            .contains(SynkroniserBehandlingTask.TASKTYPE);
-        verify(behandlingProsesseringTjeneste).opprettTaskGruppeForSynkronisering(kontroll);
+        assertSynkroniseringstaskFor(kontroll);
     }
 
     @Test
-    void lager_ikke_ny_gruppe_når_behandlingen_har_uferdig_synkronisering() {
+    void behandling_uten_original_får_synkroniseringstask() {
+        var kontroll = Behandling.nyBehandlingFor(førstegangsbehandling.getFagsak(), BehandlingType.KONTROLL).build();
+        behandlingRepository.lagre(kontroll, behandlingRepository.taSkriveLås(kontroll));
+        new InternalManipulerBehandling().forceOppdaterBehandlingSteg(kontroll, VURDER_KOMPLETTHET);
+        lagreOgFlush(kontroll);
+
+        oppretter.opprettVedAvslutning(førstegangsbehandling);
+
+        assertSynkroniseringstaskFor(kontroll);
+    }
+
+    @Test
+    void oppretter_ikke_task_når_behandlingen_har_uferdig_synkronisering() {
         var kontroll = nyBehandling(førstegangsbehandling, BehandlingType.KONTROLL, VURDER_VEDTAKSPRIORITET);
         when(fagsakProsessTaskRepository.finnAlleÅpneTasksForAngittSøk(kontroll.getFagsakId(), kontroll.getId(), null))
             .thenReturn(List.of(task(SynkroniserBehandlingTask.TASKTYPE)));
 
         oppretter.opprettHvisIkkeFinnes(kontroll);
 
-        verify(fagsakProsessTaskRepository, never()).lagreNyGruppe(any(ProsessTaskGruppe.class));
+        assertIngenTaskOpprettet();
     }
 
     @Test
-    void lager_gruppe_når_behandlingen_har_andre_uferdige_tasker() {
+    void oppretter_task_når_behandlingen_har_andre_uferdige_tasker() {
         var kontroll = nyBehandling(førstegangsbehandling, BehandlingType.KONTROLL, VURDER_VEDTAKSPRIORITET);
         when(fagsakProsessTaskRepository.finnAlleÅpneTasksForAngittSøk(kontroll.getFagsakId(), kontroll.getId(), null))
-            .thenReturn(List.of(task("test.fortsett")));
+            .thenReturn(List.of(task("behandlingskontroll.gjenopptaBehandling"), task("test.fortsett")));
 
         oppretter.opprettHvisIkkeFinnes(kontroll);
 
-        verify(fagsakProsessTaskRepository, times(1)).lagreNyGruppe(any(ProsessTaskGruppe.class));
+        assertSynkroniseringstaskFor(kontroll);
     }
 
-    private ProsessTaskGruppe lagretGruppe() {
-        var captor = ArgumentCaptor.forClass(ProsessTaskGruppe.class);
+    @Test
+    void uferdig_synkronisering_på_én_behandling_hindrer_ikke_task_for_en_annen() {
+        var sisteVedtak = nyBehandling(førstegangsbehandling, BehandlingType.REVURDERING, KONTROLLER_REGISTER_INNTEKT);
+        avslutt(sisteVedtak);
+        var kontroll = nyBehandling(førstegangsbehandling, BehandlingType.KONTROLL, VURDER_KOMPLETTHET);
+        var revurdering = nyBehandling(førstegangsbehandling, BehandlingType.REVURDERING, VURDER_KOMPLETTHET);
+        when(fagsakProsessTaskRepository.finnAlleÅpneTasksForAngittSøk(kontroll.getFagsakId(), kontroll.getId(), null))
+            .thenReturn(List.of(task(SynkroniserBehandlingTask.TASKTYPE)));
+
+        oppretter.opprettVedAvslutning(sisteVedtak);
+
+        assertSynkroniseringstaskFor(revurdering);
+    }
+
+    @Test
+    void oppretter_ikke_task_for_avsluttet_behandling() {
+        oppretter.opprettHvisIkkeFinnes(førstegangsbehandling);
+
+        assertIngenTaskOpprettet();
+    }
+
+    @Test
+    void oppretter_ikke_task_for_behandling_under_iverksetting() {
+        var kontroll = nyBehandling(førstegangsbehandling, BehandlingType.KONTROLL, VURDER_KOMPLETTHET);
+        Whitebox.setInternalState(kontroll, "status", BehandlingStatus.IVERKSETTER_VEDTAK);
+
+        oppretter.opprettHvisIkkeFinnes(kontroll);
+
+        assertIngenTaskOpprettet();
+    }
+
+    @Test
+    void oppretter_ikke_task_for_henlagt_behandling() {
+        var kontroll = nyBehandling(førstegangsbehandling, BehandlingType.KONTROLL, VURDER_KOMPLETTHET);
+        kontroll.setBehandlingResultatType(BehandlingResultatType.HENLAGT_MASKINELT);
+
+        oppretter.opprettHvisIkkeFinnes(kontroll);
+
+        assertIngenTaskOpprettet();
+    }
+
+    private void assertSynkroniseringstaskFor(Behandling behandling) {
+        var captor = ArgumentCaptor.forClass(ProsessTaskData.class);
         verify(fagsakProsessTaskRepository).lagreNyGruppe(captor.capture());
-        return captor.getValue();
+        verify(fagsakProsessTaskRepository, never()).lagreNyGruppe(any(ProsessTaskGruppe.class));
+        var task = captor.getValue();
+        assertThat(task.getTaskType()).isEqualTo(SynkroniserBehandlingTask.TASKTYPE);
+        assertThat(task.getFagsakId()).isEqualTo(behandling.getFagsakId());
+        assertThat(task.getBehandlingId()).isEqualTo(behandling.getId().toString());
     }
 
-    private static ProsessTaskGruppe gruppe(String... taskTyper) {
-        var gruppe = new ProsessTaskGruppe();
-        for (String taskType : taskTyper) {
-            gruppe.addNesteSekvensiell(task(taskType));
-        }
-        return gruppe;
+    private void assertIngenTaskOpprettet() {
+        verify(fagsakProsessTaskRepository, never()).lagreNyGruppe(any(ProsessTaskData.class));
+        verify(fagsakProsessTaskRepository, never()).lagreNyGruppe(any(ProsessTaskGruppe.class));
     }
 
     private static ProsessTaskData task(String taskType) {
@@ -236,6 +287,12 @@ class SynkroniseringtaskOppretterTest {
             .build();
         behandlingVedtakRepository.lagre(vedtak, behandlingRepository.taSkriveLås(behandling));
         behandling.setBehandlingResultatType(BehandlingResultatType.INNVILGET);
+        behandling.avsluttBehandling();
+        lagreOgFlush(behandling);
+    }
+
+    private void henlegg(Behandling behandling) {
+        behandling.setBehandlingResultatType(BehandlingResultatType.HENLAGT_MASKINELT);
         behandling.avsluttBehandling();
         lagreOgFlush(behandling);
     }

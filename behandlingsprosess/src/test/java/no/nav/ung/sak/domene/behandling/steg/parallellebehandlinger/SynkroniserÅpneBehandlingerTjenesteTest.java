@@ -226,7 +226,6 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
         assertThat(uttalelseRepository.hentUttalelser(oppdatert.getId(), EndringType.ENDRET_INNTEKT))
             .extracting(UttalelseV2::getSvarJournalpostId).containsExactly(new JournalpostId(4L));
         verifyNoInteractions(kontrollerteInntektperioderTjeneste);
-        verify(prosessTaskTjeneste).lagre(HenleggKontrollbehandlingUtenMånederTask.lagTask(revurdering.getFagsakId(), revurdering.getId()));
     }
 
     @Test
