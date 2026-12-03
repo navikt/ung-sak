@@ -16,7 +16,6 @@ public enum AktivitetsvilkåretIkkeOppfyltÅrsak implements IkkeOppfyltDetaljert
     ;
 
     private static final EnumSet<AktivitetsvilkåretIkkeOppfyltÅrsak> ÅRSAKER_SOM_KUN_GJELDER_OPPHØR = EnumSet.of(
-        FRAVÆR_FRA_PLANLAGT_AKTIVITET,
         AVSTÅR_FRA_TILBUD_OM_ARBEID_UTEN_RIMELIG_GRUNN
     );
 
