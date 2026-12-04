@@ -87,7 +87,7 @@ public class KontrollbehandlingRuting {
             return false;
         }
         if (behandlingRepository.finnSisteAvsluttedeIkkeHenlagteYtelsebehandling(fagsak.getId()).isEmpty()) {
-            return false;
+            throw new IllegalStateException("Forventer ikkje å få inntektsrapportering før første vedtak.");
         }
         return !harÅpenOrdinærBehandlingSomKontrollererInntekt(fagsak);
     }
