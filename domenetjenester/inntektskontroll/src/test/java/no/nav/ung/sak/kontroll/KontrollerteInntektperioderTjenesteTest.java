@@ -63,6 +63,46 @@ class KontrollerteInntektperioderTjenesteTest {
     }
 
     @Test
+    void skal_fjerne_perioder_utenfor_relevante_måneder_og_beholde_perioder_til_vurdering() {
+        var januar = kontrollperiode(FOM, TOM);
+        var februar = kontrollperiode(FOM.plusMonths(1), TOM.plusMonths(1).withDayOfMonth(28));
+        when(tilkjentYtelseRepository.hentKontrollertInntektPerioder(1L)).thenReturn(
+            Optional.of(KontrollertInntektPerioder.ny(1L).medPerioder(List.of(januar, februar)).build()));
+        when(relevanteKontrollperioderUtleder.utledPerioderRelevantForKontrollAvInntekt(1L))
+            .thenReturn(new LocalDateTimeline<>(FOM, TOM, new RelevanteKontrollperioderUtleder.InfoOmRådata(true)));
+        when(relevanteKontrollperioderUtleder.utledPerioderForKontrollAvInntekt(1L))
+            .thenReturn(new LocalDateTimeline<>(FOM, TOM, true));
+
+        tjeneste.fjernPerioderSomIkkeErRelevanteForKontroll(1L);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<KontrollertInntektPeriode>> captor = ArgumentCaptor.forClass(List.class);
+        verify(tilkjentYtelseRepository).lagre(eq(1L), captor.capture());
+        assertThat(captor.getValue()).extracting(KontrollertInntektPeriode::getPeriode)
+            .containsExactly(DatoIntervallEntitet.fraOgMedTilOgMed(FOM, TOM));
+    }
+
+    @Test
+    void skal_ikke_lagre_når_alle_perioder_er_relevante_for_kontroll() {
+        when(tilkjentYtelseRepository.hentKontrollertInntektPerioder(1L)).thenReturn(
+            Optional.of(KontrollertInntektPerioder.ny(1L).medPerioder(List.of(kontrollperiode(FOM, TOM))).build()));
+        when(relevanteKontrollperioderUtleder.utledPerioderRelevantForKontrollAvInntekt(1L))
+            .thenReturn(new LocalDateTimeline<>(FOM, TOM, new RelevanteKontrollperioderUtleder.InfoOmRådata(true)));
+
+        tjeneste.fjernPerioderSomIkkeErRelevanteForKontroll(1L);
+
+        verify(tilkjentYtelseRepository, never()).lagre(eq(1L), anyList());
+    }
+
+    private static KontrollertInntektPeriode kontrollperiode(LocalDate fom, LocalDate tom) {
+        return KontrollertInntektPeriode.ny()
+            .medPeriode(DatoIntervallEntitet.fraOgMedTilOgMed(fom, tom))
+            .medInntekt(BigDecimal.valueOf(5000))
+            .medKilde(KontrollertInntektKilde.REGISTER)
+            .build();
+    }
+
+    @Test
     void skal_separere_atfl_og_ytelse_korrekt() {
         var atflBeløp = BigDecimal.valueOf(5000);
         var ytelseBeløp = BigDecimal.valueOf(3000);

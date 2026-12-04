@@ -57,6 +57,8 @@ public interface InntektArbeidYtelseTjeneste {
      */
     void kopierGrunnlagFraEksisterendeBehandling(Long fraBehandlingId, Long tilBehandlingId);
 
+    void synkroniserGrunnlagFraKilde(Long kildeBehandlingId, Long målBehandlingId, Set<Dataset> dataset);
+
     /**
      * Kopier IAY grunnlag fra en behandling til en annen.
      *

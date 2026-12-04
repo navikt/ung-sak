@@ -160,6 +160,10 @@ public class BehandlingReferanse {
         return BehandlingType.REVURDERING.equals(behandlingType);
     }
 
+    public boolean erKontrollbehandling() {
+        return BehandlingType.KONTROLL.equals(behandlingType);
+    }
+
     public DatoIntervallEntitet getFagsakPeriode() {
         return fagsakPeriode;
     }

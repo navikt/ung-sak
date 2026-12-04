@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import no.nav.ung.sak.diff.ChangeTracked;
 import org.hibernate.annotations.BatchSize;
 
 import jakarta.persistence.CascadeType;
@@ -44,6 +45,7 @@ public class Vilkår extends BaseEntitet implements IndexKey {
     @JoinColumn(name = "vilkar_id", nullable = false)
     @OrderBy(value = "periode.fomDato asc nulls first")
     @BatchSize(size = 20)
+    @ChangeTracked // For endringssjekk ved oppdatering av parallelle behandlinger
     private List<VilkårPeriode> perioder = new ArrayList<>();
 
     @Version

@@ -15,6 +15,7 @@ import no.nav.ung.sak.behandlingslager.behandling.personopplysning.PersonInforma
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepository;
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepositoryProvider;
 import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårResultatRepository;
+import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårsResultat;
 import no.nav.ung.sak.behandlingslager.perioder.UngdomsprogramPeriodeGrunnlag;
 import no.nav.ung.sak.behandlingslager.perioder.UngdomsprogramPeriodeRepository;
 import no.nav.ung.sak.domene.arbeidsforhold.IAYGrunnlagDiff;
@@ -40,6 +41,7 @@ public class EndringsresultatSjekker {
 
     private ProsessTriggereRepository prosessTriggereRepository;
     private UngdomsprogramPeriodeRepository ungdomsprogramPeriodeRepository;
+    private VilkårResultatRepository vilkårResultatRepository;
     private Instance<InformasjonselementerUtleder> informasjonselementer;
     private BehandlingRepository behandlingRepository;
 
@@ -56,7 +58,7 @@ public class EndringsresultatSjekker {
                                    @Any Instance<SøknadDokumentTjeneste> søknadsDokumentTjenester,
                                    InntektArbeidYtelseTjeneste inntektArbeidYtelseTjeneste,
                                    ProsessTriggereRepository prosessTriggereRepository,
-                                   UngdomsprogramPeriodeRepository ungdomsprogramPeriodeRepository,
+                                   UngdomsprogramPeriodeRepository ungdomsprogramPeriodeRepository, VilkårResultatRepository vilkårResultatRepository,
                                    BehandlingRepository behandlingRepository) {
         this.personopplysningTjeneste = personopplysningTjeneste;
         this.informasjonselementer = informasjonselementer;
@@ -65,6 +67,7 @@ public class EndringsresultatSjekker {
         this.inntektArbeidYtelseTjeneste = inntektArbeidYtelseTjeneste;
         this.prosessTriggereRepository = prosessTriggereRepository;
         this.ungdomsprogramPeriodeRepository = ungdomsprogramPeriodeRepository;
+        this.vilkårResultatRepository = vilkårResultatRepository;
         this.behandlingRepository = behandlingRepository;
     }
 
@@ -142,9 +145,15 @@ public class EndringsresultatSjekker {
             }
         });
 
+
         var søknadDokumentTjeneste = SøknadDokumentTjeneste.finnTjeneste(søknadsDokumentTjenester, behandling.getFagsakYtelseType());
         søknadDokumentTjeneste.ifPresent(dokumentTjeneste -> idDiff.hentDelresultat(dokumentTjeneste.getGrunnlagsKlasse())
             .ifPresent(idEndring -> sporedeEndringerDiff.leggTilSporetEndring(idEndring, () -> dokumentTjeneste.diffResultat(idEndring, kunSporedeEndringer))));
+
+        // Dette er nødvendig for å flytte kontrollbehandlinger tilbake dersom de blir oppdatert med endret vilkårsresultat. Skal ellers føre til ingen endring
+        EndringStartpunktUtleder.finnUtleder(startpunktUtledere, VilkårsResultat.class, behandling.getFagsakYtelseType())
+            .flatMap(u -> idDiff.hentDelresultat(VilkårsResultat.class))
+            .ifPresent(idEndring -> sporedeEndringerDiff.leggTilSporetEndring(idEndring, () -> vilkårResultatRepository.diffResultat(idEndring, kunSporedeEndringer)));
 
         var utvidetBehandlingsgrunnlagTjeneste = DiffUtvidetBehandlingsgrunnlagTjeneste.finnTjeneste(behandling.getFagsakYtelseType());
         utvidetBehandlingsgrunnlagTjeneste.ifPresent(diffUtvidetBehandlingsgrunnlagTjeneste -> diffUtvidetBehandlingsgrunnlagTjeneste.leggTilDiffResultat(BehandlingReferanse.fra(behandling), idDiff, sporedeEndringerDiff));
