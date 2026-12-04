@@ -34,7 +34,7 @@ class AsyncAbakusSynkroniserGrunnlagTask extends UnderBehandlingProsessTask {
      */
     static final String ORIGINAL_BEHANDLING_ID = "original.behandlingId";
 
-    static final String DATASET = "kopiergrunnlag.dataset";
+    static final String DATASET = "synkronisergrunnlag.dataset";
 
 
     private AbakusTjeneste abakusTjeneste;
