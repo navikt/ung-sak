@@ -172,12 +172,9 @@ class VurderFaktaOmAktivitetOppdatererTest {
         verify(prosessTaskTjeneste, never()).lagre(any(ProsessTaskData.class));
     }
 
-    @ParameterizedTest
-    @EnumSource(value = AktivitetsvilkåretIkkeOppfyltÅrsak.class, names = {
-        "FRAVÆR_FRA_PLANLAGT_AKTIVITET",
-        "AVSTÅR_FRA_TILBUD_OM_ARBEID_UTEN_RIMELIG_GRUNN"
-    })
-    void opphorsårsak_skal_ikke_lagres_med_lukket_periode(AktivitetsvilkåretIkkeOppfyltÅrsak årsak) {
+    @Test
+    void opphorsårsak_skal_ikke_lagres_med_lukket_periode() {
+        var årsak = AktivitetsvilkåretIkkeOppfyltÅrsak.AVSTÅR_FRA_TILBUD_OM_ARBEID_UTEN_RIMELIG_GRUNN;
         assertThatThrownBy(() -> oppdater(dtoUtenVarsel(new ÅpenPeriode(FOM, TOM), årsak)))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining(årsak.name())
@@ -185,6 +182,20 @@ class VurderFaktaOmAktivitetOppdatererTest {
 
         assertThat(vilkårsavklaringGrunnlagRepository.hentGrunnlagHvisEksisterer(
             behandling.getId(), VilkårType.AKTIVITETSVILKÅR)).isEmpty();
+    }
+
+    @Test
+    void fravær_skal_kunne_lagres_med_lukket_periode() {
+        oppdater(dtoUtenVarsel(
+            new ÅpenPeriode(FOM, TOM),
+            AktivitetsvilkåretIkkeOppfyltÅrsak.FRAVÆR_FRA_PLANLAGT_AKTIVITET
+        ));
+
+        var avklaringer = hentSorterteAvklaringer();
+        assertThat(avklaringer).hasSize(1);
+        assertThat(avklaringer.getFirst().getIkkeOppfyltÅrsakKode())
+            .isEqualTo(AktivitetsvilkåretIkkeOppfyltÅrsak.FRAVÆR_FRA_PLANLAGT_AKTIVITET.getKode());
+        assertThat(avklaringer.getFirst().getPeriode()).isEqualTo(DatoIntervallEntitet.fraOgMedTilOgMed(FOM, TOM));
     }
 
     @ParameterizedTest
