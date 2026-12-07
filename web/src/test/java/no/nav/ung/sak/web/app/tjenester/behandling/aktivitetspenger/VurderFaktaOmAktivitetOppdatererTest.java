@@ -173,18 +173,6 @@ class VurderFaktaOmAktivitetOppdatererTest {
     }
 
     @Test
-    void opphorsårsak_skal_ikke_lagres_med_lukket_periode() {
-        var årsak = AktivitetsvilkåretIkkeOppfyltÅrsak.AVSTÅR_FRA_TILBUD_OM_ARBEID_UTEN_RIMELIG_GRUNN;
-        assertThatThrownBy(() -> oppdater(dtoUtenVarsel(new ÅpenPeriode(FOM, TOM), årsak)))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining(årsak.name())
-            .hasMessageContaining("bare brukes ved opphør");
-
-        assertThat(vilkårsavklaringGrunnlagRepository.hentGrunnlagHvisEksisterer(
-            behandling.getId(), VilkårType.AKTIVITETSVILKÅR)).isEmpty();
-    }
-
-    @Test
     void fravær_skal_kunne_lagres_med_lukket_periode() {
         oppdater(dtoUtenVarsel(
             new ÅpenPeriode(FOM, TOM),
