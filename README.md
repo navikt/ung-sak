@@ -63,6 +63,74 @@ For å koble til databasen kan man kjøre dette hjelpeskriptet, som bruker [`nai
 
 `--environment` kan være `dev-gcp` eller `prod-gcp`. Valgfrie flagg: `--all-privileges` (gir alle rettigheter på skjemaet i `prepare`) og `--port` (lokal port for proxy, default `5432`).
 
+## Papirsøknad om aktivitetspenger
+
+Skannede inngående søknader på tema AVP med søknadens brevkode og kanal
+`SKAN_IM`, `SKAN_NETS` eller `SKAN_PEN` oppretter automatisk en punsjeoppgave.
+Samme originaljournalpost gir bare én registrering. Oppgaven kan opprettes uten
+sak og søkt startdato; journalføringssteget nedenfor knytter den til en sak uten
+å endre registrerings-ID. Disse søknadene skal ikke også gi en Gosys-oppgave.
+`POST /oppgave` med `{registreringId, søkerIdent}` henter registreringen også
+før sakstilknytning, med persontilgangskontroll og kontroll av at oppgaven
+tilhører personen. Ident sendes i body, ikke i URL.
+
+API-et under `/api/aktivitetspenger/papirsoknad` bruker en allerede skannet
+originaljournalpost på tema AVP. Ingen filer lastes opp, og papirkanalen endrer
+ikke om personen er digital bruker.
+
+1. `POST /journalfor` med `{søkerIdent, journalpostId, startdato}` finner eller
+   oppretter en aktivitetspengesak og starter journalføring av originalen.
+2. `POST /send-inn` med `{saksnummer, registreringId, opplysninger}` fryser
+   søknadsopplysningene og starter arkivering av lesbar PDF og strukturert JSON.
+   JSON behandles gjennom ordinær søknadsmottaksflyt. Mottaksdatoen er
+   originaljournalpostens registrerte mottaksdato, ikke tidspunktet for punsjing.
+
+Begge POST-kall returnerer `202` med en `PapirsøknadResponse`. Bruk
+`GET /registrering?saksnummer=...&registreringId=...` for å følge status og
+`GET /registreringer?saksnummer=...` for å finne registreringene på saken igjen.
+En automatisk opprettet oppgave starter med `VENTER_PÅ_JOURNALFØRING`.
+Ved journalføring går status fra `JOURNALFØRING_PÅGÅR` til `KLAR_FOR_REGISTRERING`, deretter
+`INNSENDING_PÅGÅR`, `ARKIVERT` og `MOTTATT`. Vent på `KLAR_FOR_REGISTRERING` før
+innsending. `ARKIVERT` betyr at den strukturerte journalposten er opprettet,
+men ennå ikke mottatt i saksbehandlingen. Feil i registreringens prosesstask vises
+som `FEILET` og håndteres gjennom vanlig prosesstaskoppfølging.
+
+`opplysninger` har samme innhold som ordinær søknad: startdato, språk, bosted i
+Trondheim, medlemskapsopplysninger med utenlandsopphold, inntekter og eventuell
+begrunnelse for innsending. Se OpenAPI for felter og valideringsregler.
+Innsendte opplysninger returneres uendret ved senere oppslag, slik at skjemaet
+kan gjenåpnes skrivebeskyttet. Det finnes ingen kladdelagring eller retting etter
+innsending. Identiske gjentatte POST-kall gjenbruker registreringen; endring av
+allerede innsendte opplysninger avvises med `409`.
+
+### Oppgavehendelser til LOS
+
+`UngSakPapirinnsendingEventDto` publiseres som JSON på et eget Kafka-topic,
+konfigurert med `kafka.papirinnsending.aiven.topic` (standard
+`k9saksbehandling.ung-sak-papirinnsending`). Dette er ikke fagsak- eller
+behandlingshendelser. Topic og nødvendige Kafka-tilganger må være opprettet før
+bruk; LOS-konsument og LOS-grensesnitt inngår ikke i denne endringen.
+
+Eventen inneholder stabil `eksternId` (registrerings-UUID og Kafka-nøkkel),
+`aktørId`, nullable `saksnummer`, `eventTid`, `eventHendelse`
+(`OPPRETTET`, `OPPDATERT`, `LUKKET`), `status` (`AAPEN`, `LUKKET`),
+`ventestatus`, uendret `opprettet` og stigende `versjon` per oppgave.
+`opprettet` er oppgavens opprettelsestidspunkt, ikke originalens mottaksdato.
+Aktør-ID inngår i kontrakten for personoppslag og tilgangskontroll, men logges
+ikke. Skjemasvar og fødselsnummer sendes ikke på topicet.
+
+Oppgaven forblir `AAPEN` under journalføring, innsending, arkivering og tekniske
+feil. Den blir `LUKKET` først når den strukturerte søknaden er validert og
+lagret i ung-saks dokumentmottak. Teknisk innsendingsstatus og oppgavestatus er
+separate; begge returneres av registrerings-API-et.
+
+Eventøyeblikksbildet lagres som prosesstask i samme transaksjon som endringen.
+Publisering prøves på nytt ved feil, med samme nøkkel og innhold. Konsumenten
+må tåle duplikater og ignorere allerede behandlede eller eldre versjoner.
+Ventestatus sendes foreløpig som `{påVent: false}` uten frist, type eller årsak.
+Manuell ventsetting er ikke implementert. Reservasjon og reservasjonens levetid
+eies av LOS.
+
 ## Kode generert av GitHub Copilot
 
 Dette repoet bruker GitHub Copilot til å generere kode.

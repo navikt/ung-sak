@@ -16,6 +16,10 @@
 
     <dependencies>
         <dependency>
+            <groupId>no.nav.k9.felles.integrasjon</groupId>
+            <artifactId>k9-kafka-klient</artifactId>
+        </dependency>
+        <dependency>
             <groupId>no.nav.ung.sak</groupId>
             <artifactId>mottak</artifactId>
         </dependency>
