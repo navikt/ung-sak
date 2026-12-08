@@ -80,7 +80,7 @@ public class AktivitetspengerEndringInntektScenarioer {
     }
 
     /**
-     * Ingen utbetaling pga for mye inntekt: 23 000 kr andre måned.
+     * Ingen utbetaling pga for mye inntekt: 25 000 kr andre måned.
      */
     public static AktivitetspengerTestScenario endringMedInntektIngenUtbetaling(LocalDate fom) {
         LocalDate førsteIMåneden = fom.withDayOfMonth(1);
@@ -88,7 +88,7 @@ public class AktivitetspengerEndringInntektScenarioer {
             List.of(new LocalDateSegment<>(
                 førsteIMåneden.plusMonths(1),
                 førsteIMåneden.plusMonths(1).with(TemporalAdjusters.lastDayOfMonth()),
-                BigDecimal.valueOf(23000))));
+                BigDecimal.valueOf(25000))));
 
         return endringMedInntekt(fom, registerInntektTimeline);
     }
@@ -103,7 +103,7 @@ public class AktivitetspengerEndringInntektScenarioer {
                 new LocalDateSegment<>(
                     førsteIMåneden.plusMonths(1),
                     førsteIMåneden.plusMonths(1).with(TemporalAdjusters.lastDayOfMonth()),
-                    BigDecimal.valueOf(23000)),
+                    BigDecimal.valueOf(25000)),
                 new LocalDateSegment<>(
                     førsteIMåneden.plusMonths(2),
                     førsteIMåneden.plusMonths(2).with(TemporalAdjusters.lastDayOfMonth()),
@@ -144,7 +144,7 @@ public class AktivitetspengerEndringInntektScenarioer {
                 new LocalDateSegment<>(
                     førsteIMåneden.plusMonths(1),
                     førsteIMåneden.plusMonths(1).with(TemporalAdjusters.lastDayOfMonth()),
-                    BigDecimal.valueOf(23000)),
+                    BigDecimal.valueOf(25000)),
                 new LocalDateSegment<>(
                     førsteIMåneden.plusMonths(2),
                     førsteIMåneden.plusMonths(2).with(TemporalAdjusters.lastDayOfMonth()),
@@ -156,7 +156,7 @@ public class AktivitetspengerEndringInntektScenarioer {
                 new LocalDateSegment<>(
                     førsteIMåneden.plusMonths(4),
                     førsteIMåneden.plusMonths(4).with(TemporalAdjusters.lastDayOfMonth()),
-                    BigDecimal.valueOf(24000)),
+                    BigDecimal.valueOf(25000)),
                 new LocalDateSegment<>(
                     førsteIMåneden.plusMonths(5),
                     førsteIMåneden.plusMonths(5).with(TemporalAdjusters.lastDayOfMonth()),
