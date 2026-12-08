@@ -505,6 +505,50 @@ class EndringAvslagOpphørTest extends AbstractAktivitetspengerVedtaksbrevInnhol
             .asPlainTextNotContains(MELD_FRA_OM_ENDRINGER);
     }
 
+    @DisplayName("Endring/avslag pga fravær fra planlagt aktivitet")
+    @Test
+    void endringAvslagAktivitetPgaFravær() {
+        var scenario = AktivitetspengerEndringAvslagScenarioer.avslagPgaAktivitet(
+            FOM, AktivitetsvilkåretIkkeOppfyltÅrsak.FRAVÆR_FRA_PLANLAGT_AKTIVITET, null);
+        var behandling = lagBehandling(scenario);
+
+        GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
+        assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_ENDRING_AVSLAG);
+
+        assertThatHtml(generertBrev.dokument().html())
+            .containsHtmlSubSequenceOnce(
+                "<h1>Nav har endret aktivitetspengene dine</h1>",
+                "Fra " + brevDatoString(aktivitetsperiode(scenario).getFom()) + " til "
+                    + brevDatoString(aktivitetsperiode(scenario).getTom()) + " får du ikke aktivitetspenger. "
+                    + "For å ha rett til aktivitetspenger må du følge aktivitetsplanen din. "
+                    + "Fordi du ikke deltok i aktivitetene som var planlagt for deg i denne perioden, får du ikke aktivitetspenger."
+            )
+            .asPlainTextContains(VedtaksbrevVerifikasjon.hjemmelsetning("8").trim())
+            .asPlainTextNotContains(MELD_FRA_OM_ENDRINGER);
+    }
+
+    @DisplayName("Endring/avslag fordi du avstår fra tilbud om jobb")
+    @Test
+    void endringAvslagAktivitetFordiDuAvstårFraTilbudOmJobb() {
+        var scenario = AktivitetspengerEndringAvslagScenarioer.avslagPgaAktivitet(
+            FOM, AktivitetsvilkåretIkkeOppfyltÅrsak.AVSTÅR_FRA_TILBUD_OM_ARBEID_UTEN_RIMELIG_GRUNN, null);
+        var behandling = lagBehandling(scenario);
+
+        GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
+        assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_ENDRING_AVSLAG);
+
+        assertThatHtml(generertBrev.dokument().html())
+            .containsHtmlSubSequenceOnce(
+                "<h1>Nav har endret aktivitetspengene dine</h1>",
+                "Fra " + brevDatoString(aktivitetsperiode(scenario).getFom()) + " til "
+                    + brevDatoString(aktivitetsperiode(scenario).getTom()) + " får du ikke aktivitetspenger. "
+                    + "For å ha rett til aktivitetspenger må du starte i en jobb når du har muligheten til det. "
+                    + "Fordi du ikke startet i en jobb da du hadde mulighet til det i denne perioden, får du ikke aktivitetspenger."
+            )
+            .asPlainTextContains(VedtaksbrevVerifikasjon.hjemmelsetning("8").trim())
+            .asPlainTextNotContains(MELD_FRA_OM_ENDRINGER);
+    }
+
     private static Periode aktivitetsperiode(AktivitetspengerTestScenario scenario) {
         return scenario.vilkårsavklaringer().get(VilkårType.AKTIVITETSVILKÅR).getFirst().periode();
     }

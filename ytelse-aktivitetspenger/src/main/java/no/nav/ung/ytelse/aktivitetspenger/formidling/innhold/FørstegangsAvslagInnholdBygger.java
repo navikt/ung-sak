@@ -5,6 +5,7 @@ import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Inject;
 import no.nav.fpsak.tidsserie.LocalDateSegment;
 import no.nav.fpsak.tidsserie.LocalDateTimeline;
+import no.nav.ung.kodeverk.behandling.BehandlingType;
 import no.nav.ung.kodeverk.formidling.TemplateType;
 import no.nav.ung.kodeverk.vilkår.VilkårType;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
@@ -44,8 +45,9 @@ public class FørstegangsAvslagInnholdBygger implements VedtaksbrevInnholdBygger
         this.inngangsvilkårVurderingRepository = inngangsvilkårVurderingRepository;
     }
 
-    public static boolean erInngangsvilkårIMalen(VilkårType vilkårType) {
-        return vilkårType != VilkårType.AKTIVITETSVILKÅR && VILKÅR_I_MALEN.contains(vilkårType);
+    public static boolean erVilkårIMalen(Behandling behandling, VilkårType vilkårType) {
+        return VILKÅR_I_MALEN.contains(vilkårType)
+            && (vilkårType != VilkårType.AKTIVITETSVILKÅR || behandling.getType() != BehandlingType.FØRSTEGANGSSØKNAD);
     }
 
     @WithSpan
@@ -56,7 +58,7 @@ public class FørstegangsAvslagInnholdBygger implements VedtaksbrevInnholdBygger
             .map(DetaljertVilkårResultat::vilkårType)
             .collect(Collectors.toSet());
 
-        if (avslåtteVilkårTyper.stream().noneMatch(FørstegangsAvslagInnholdBygger::erInngangsvilkårIMalen)) {
+        if (avslåtteVilkårTyper.stream().noneMatch(vilkårType -> erVilkårIMalen(behandling, vilkårType))) {
             throw new IllegalStateException("Avslag for vilkårtyper ikke implementert: " + avslåtteVilkårTyper + ", behandlingId: " + behandling.getId());
         }
 
@@ -72,6 +74,10 @@ public class FørstegangsAvslagInnholdBygger implements VedtaksbrevInnholdBygger
         var bistand = avslåtteVilkårTyper.contains(VilkårType.BISTANDSVILKÅR)
             ? AvslåttVilkårBrevinnholdHjelper.lagAvslåttBistand(vurderingFor.apply(VilkårType.BISTANDSVILKÅR))
             : null;
+        var aktivitet = erVilkårIMalen(behandling, VilkårType.AKTIVITETSVILKÅR)
+            && avslåtteVilkårTyper.contains(VilkårType.AKTIVITETSVILKÅR)
+            ? AvslåttVilkårBrevinnholdHjelper.lagAvslåttAktivitet(vurderingFor.apply(VilkårType.AKTIVITETSVILKÅR))
+            : null;
         var andreLivsoppholdsytelser = avslåtteVilkårTyper.contains(VilkårType.ANDRE_LIVSOPPHOLDSYTELSER_VILKÅR)
             ? AvslåttVilkårBrevinnholdHjelper.lagAvslåttPgaAndreLivsoppholdsytelser(vurderingFor.apply(VilkårType.ANDRE_LIVSOPPHOLDSYTELSER_VILKÅR))
             : null;
@@ -80,7 +86,7 @@ public class FørstegangsAvslagInnholdBygger implements VedtaksbrevInnholdBygger
             : null;
 
         return new TemplateInnholdResultat(TemplateType.AKTIVITETSPENGER_AVSLAG_INNGANG,
-            new AvslagInngangsvilkårDto(bosted, bistand, andreLivsoppholdsytelser, medlemskap));
+            new AvslagInngangsvilkårDto(bosted, bistand, aktivitet, andreLivsoppholdsytelser, medlemskap));
     }
 
     private AvslåttMedlemskap lagAvslåttMedlemskap(Behandling behandling, LocalDateTimeline<Boolean> avslagsperiode) {

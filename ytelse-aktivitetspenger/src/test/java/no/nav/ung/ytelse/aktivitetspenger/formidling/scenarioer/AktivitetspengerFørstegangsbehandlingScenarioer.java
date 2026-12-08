@@ -215,6 +215,15 @@ public class AktivitetspengerFørstegangsbehandlingScenarioer {
             InngangsvilkårVurderingTestData.builder());
     }
 
+    public static AktivitetspengerTestScenario avslåttAktivitetVedForlengelse(LocalDate fom,
+                                                                               AktivitetsvilkåretIkkeOppfyltÅrsak ikkeOppfyltÅrsak,
+                                                                               String fritekstBrev) {
+        var vurderinger = InngangsvilkårVurderingTestData.builder()
+            .medAktivitetsvilkårResultat(false, ikkeOppfyltÅrsak, fritekstBrev);
+        return fullAvslagScenario(fom, VilkårType.AKTIVITETSVILKÅR,
+            Avslagsårsak.AKTIVITETSVILKÅR_GENERELL_AVSLAGSÅRSAK, fritekstBrev, vurderinger);
+    }
+
     public static AktivitetspengerTestScenario avslåttBostedOgMedlemskap(LocalDate fom, String fritekstMedlemskap) {
         var vurderinger = InngangsvilkårVurderingTestData.builder()
             .medBostedsvilkårResultat(false, BostedsvilkårIkkeOppfyltÅrsak.IKKE_BOSATTADRESSE_I_TRONDHEIM, null);
