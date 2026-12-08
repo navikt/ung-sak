@@ -41,7 +41,7 @@ public final class AvslagInngangsvilkårStrategy implements VedtaksbrevInnholdby
             && periodeTilVurdering.stream().allMatch(it -> it.getValue().erAvslått());
         boolean harAvslagIMalen = periodeTilVurdering.stream()
             .flatMap(it -> it.getValue().avslåtteVilkår().stream())
-            .anyMatch(it -> FørstegangsAvslagInnholdBygger.erInngangsvilkårIMalen(it.vilkårType()));
+            .anyMatch(it -> FørstegangsAvslagInnholdBygger.erVilkårIMalen(behandling, it.vilkårType()));
 
         if (fullAvslag && harAvslagIMalen) {
             return List.of(new VedtaksbrevStrategyResultat(

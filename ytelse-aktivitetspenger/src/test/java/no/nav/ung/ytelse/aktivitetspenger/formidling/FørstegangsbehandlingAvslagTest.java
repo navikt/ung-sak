@@ -3,11 +3,13 @@ package no.nav.ung.ytelse.aktivitetspenger.formidling;
 import no.nav.ung.kodeverk.behandling.BehandlingDel;
 import no.nav.ung.kodeverk.behandling.BehandlingResultatType;
 import no.nav.ung.kodeverk.formidling.TemplateType;
+import no.nav.ung.kodeverk.vilkår.AktivitetsvilkåretIkkeOppfyltÅrsak;
 import no.nav.ung.kodeverk.vilkår.AndreLivsoppholdsytelserIkkeOppfyltÅrsak;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.formidling.GenerertBrev;
 import no.nav.ung.ytelse.aktivitetspenger.formidling.scenarioer.AktivitetspengerEndringAvslagScenarioer;
 import no.nav.ung.ytelse.aktivitetspenger.formidling.scenarioer.AktivitetspengerFørstegangsbehandlingScenarioer;
+import no.nav.ung.ytelse.aktivitetspenger.formidling.scenarioer.AktivitetspengerRevurderingTestOppsett;
 import no.nav.ung.ytelse.aktivitetspenger.testdata.AktivitetspengerTestScenario;
 import no.nav.ung.ytelse.aktivitetspenger.testdata.AktivitetspengerTestScenarioBuilder;
 import org.junit.jupiter.api.DisplayName;
@@ -321,6 +323,65 @@ class FørstegangsbehandlingAvslagTest extends AbstractAktivitetspengerVedtaksbr
                 FRITEKST_MEDLEMSKAP,
                 "Trøndelag <span class=\"ikke-bryt\">§ 3</span>."
             );
+    }
+
+    @DisplayName("Avslag på forlengelse pga fravær fra planlagt aktivitet bruker inngangsmalen")
+    @Test
+    void avslagAktivitetVedForlengelsePgaFravær() {
+        var behandling = lagForlengelsesavslag(
+            AktivitetsvilkåretIkkeOppfyltÅrsak.FRAVÆR_FRA_PLANLAGT_AKTIVITET, null);
+
+        GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
+
+        assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_AVSLAG_INNGANG);
+        assertThatHtml(generertBrev.dokument().html())
+            .containsHtmlSubSequenceOnce(
+                "For å ha rett til aktivitetspenger må du følge aktivitetsplanen din. "
+                    + "Fordi du ikke deltok i aktivitetene som var planlagt for deg, har vi avslått søknaden din om aktivitetspenger.",
+                "Trøndelag <span class=\"ikke-bryt\">§ 8</span>."
+            );
+    }
+
+    @DisplayName("Avslag på forlengelse pga avståelse fra jobbtilbud bruker inngangsmalen")
+    @Test
+    void avslagAktivitetVedForlengelsePgaAvståttJobbtilbud() {
+        var behandling = lagForlengelsesavslag(
+            AktivitetsvilkåretIkkeOppfyltÅrsak.AVSTÅR_FRA_TILBUD_OM_ARBEID_UTEN_RIMELIG_GRUNN, null);
+
+        GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
+
+        assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_AVSLAG_INNGANG);
+        assertThatHtml(generertBrev.dokument().html())
+            .containsHtmlSubSequenceOnce(
+                "For å ha rett til aktivitetspenger må du starte i en jobb når du har muligheten til det. "
+                    + "Fordi du ikke startet i en jobb da du hadde mulighet til det, har vi avslått søknaden din om aktivitetspenger."
+            );
+    }
+
+    @DisplayName("Avslag på forlengelse pga annen aktivitetssårsak inkluderer fritekst")
+    @Test
+    void avslagAktivitetVedForlengelsePgaAnnenÅrsak() {
+        var fritekst = "Du har ikke gjennomført den avtalte aktiviteten.";
+        var behandling = lagForlengelsesavslag(AktivitetsvilkåretIkkeOppfyltÅrsak.ANNET, fritekst);
+
+        GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
+
+        assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_AVSLAG_INNGANG);
+        assertThatHtml(generertBrev.dokument().html())
+            .containsHtmlSubSequenceOnce(
+                "For å ha rett til aktivitetspenger må du være i aktivitet. "
+                    + "Fordi du ikke er i aktivitet, har vi avslått søknaden din om aktivitetspenger.",
+                fritekst
+            );
+    }
+
+    private Behandling lagForlengelsesavslag(AktivitetsvilkåretIkkeOppfyltÅrsak ikkeOppfyltÅrsak, String fritekst) {
+        var fom = LocalDate.of(2025, 8, 1);
+        var original = AktivitetspengerFørstegangsbehandlingScenarioer.innvilgetKunLavSats(fom);
+        var forlengelse = AktivitetspengerFørstegangsbehandlingScenarioer.avslåttAktivitetVedForlengelse(
+            fom, ikkeOppfyltÅrsak, fritekst);
+        return AktivitetspengerRevurderingTestOppsett.lagRevurdering(
+            repositories, original, forlengelse, BehandlingDel.NAV_KONTOR);
     }
 
     private Behandling lagAvslåttBehandling(AktivitetspengerTestScenario scenario) {
