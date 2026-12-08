@@ -34,6 +34,8 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 
+import static no.nav.ung.ytelse.aktivitetspenger.beregning.beste.BeregningStegTjeneste.DEKNINGSGRAD;
+
 public class AktivitetspengerBrevScenarioerUtils {
 
     public static final String DEFAULT_NAVN = "Ung Testesen";
@@ -93,9 +95,12 @@ public class AktivitetspengerBrevScenarioerUtils {
         );
     }
 
-    public static Beregningsgrunnlag lagBeregningsgrunnlag(LocalDate skjæringstidspunkt) {
-        var input = new BeregningInput(new Beløp(0), new Beløp(0), new Beløp(0), skjæringstidspunkt, Year.from(skjæringstidspunkt).minusYears(1));
-        return new Beregningsgrunnlag(input, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, grunnbeløpVed(skjæringstidspunkt), "test-sporing");
+    public static Beregningsgrunnlag lagBeregningsgrunnlagMedIngenPgi(LocalDate skjæringstidspunkt) {
+        Beløp inntekt = new Beløp(0);
+        var beregningInput = new BeregningInput(inntekt, inntekt, inntekt, skjæringstidspunkt, Year.from(skjæringstidspunkt));
+        var besteBeregningResultat = BeregningTjeneste.avgjørBesteberegning(beregningInput);
+        BigDecimal beregningsgrunnlagRedusert = besteBeregningResultat.getBeregningsgrunnlag().multiply(DEKNINGSGRAD);
+        return new Beregningsgrunnlag(besteBeregningResultat.getBeregningInput(), besteBeregningResultat.getÅrsinntektSisteÅr(), besteBeregningResultat.getÅrsinntektSisteTreÅr(), besteBeregningResultat.getBeregningsgrunnlag(), beregningsgrunnlagRedusert, besteBeregningResultat.getGrunnbeløp(), besteBeregningResultat.getRegelSporing());
     }
 
     /**

@@ -47,7 +47,7 @@ public class AktivitetspengerEndringBarnetilleggScenarioer {
         var satsGrunnlagTidslinje = new LocalDateTimeline<>(p, satsMedBarn);
 
         var beregningsgrunnlag = new LocalDateTimeline<>(List.of(
-            new LocalDateSegment<>(fom, null, lagBeregningsgrunnlag(fom))
+            new LocalDateSegment<>(fom, null, lagBeregningsgrunnlagMedIngenPgi(fom))
         ));
 
         return AktivitetspengerTestScenario.builder()
@@ -81,7 +81,7 @@ public class AktivitetspengerEndringBarnetilleggScenarioer {
         ));
 
         var beregningsgrunnlag = new LocalDateTimeline<>(List.of(
-            new LocalDateSegment<>(fom, null, lagBeregningsgrunnlag(fom))
+            new LocalDateSegment<>(fom, null, lagBeregningsgrunnlagMedIngenPgi(fom))
         ));
 
         LocalDateInterval tilkjentPeriode = new LocalDateInterval(fom, p.getTomDato());

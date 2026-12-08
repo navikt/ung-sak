@@ -80,7 +80,7 @@ public class AktivitetspengerFørstegangsbehandlingScenarioer {
      * Kun høy sats (minstesats). Ingen inntektsgradering og ingen barn.
      */
     public static AktivitetspengerTestScenario innvilgetKunHøySats(LocalDate fom) {
-        return innvilgetMedÉnSatsBuilder(fom, fom.minusYears(30), høySatsBuilder(fom).build(), lagBeregningsgrunnlag(fom)).build();
+        return innvilgetMedÉnSatsBuilder(fom, fom.minusYears(30), høySatsBuilder(fom).build(), lagBeregningsgrunnlagMedIngenPgi(fom)).build();
     }
 
     public static AktivitetspengerTestScenario innvilgetKunHøySatsUtenInntektskontroll(LocalDate fom) {
@@ -125,7 +125,7 @@ public class AktivitetspengerFørstegangsbehandlingScenarioer {
      * Ingen inntektsgradering og ingen barn.
      */
     public static AktivitetspengerTestScenario innvilget24årBle25årførsteMåned(LocalDate fom) {
-        return innvilget24ÅrBle25ÅrBuilder(fom, lagBeregningsgrunnlag(fom), 0).build();
+        return innvilget24ÅrBle25ÅrBuilder(fom, lagBeregningsgrunnlagMedIngenPgi(fom), 0).build();
     }
 
     private static AktivitetspengerTestScenario.Builder innvilget24ÅrBle25ÅrBuilder(LocalDate fom, Beregningsgrunnlag beregningsgrunnlagVerdi, int antallBarn) {
@@ -152,7 +152,7 @@ public class AktivitetspengerFørstegangsbehandlingScenarioer {
     }
 
     private static AktivitetspengerTestScenario.Builder innvilgetMedÉnSatsBuilder(LocalDate fom, LocalDate fødselsdato, AktivitetspengerSatsGrunnlag sats) {
-        return innvilgetMedÉnSatsBuilder(fom, fødselsdato, sats, lagBeregningsgrunnlag(fom));
+        return innvilgetMedÉnSatsBuilder(fom, fødselsdato, sats, lagBeregningsgrunnlagMedIngenPgi(fom));
     }
 
     private static AktivitetspengerTestScenario.Builder innvilgetMedÉnSatsBuilder(LocalDate fom, LocalDate fødselsdato, AktivitetspengerSatsGrunnlag sats, Beregningsgrunnlag beregningsgrunnlagVerdi) {
@@ -347,7 +347,7 @@ public class AktivitetspengerFørstegangsbehandlingScenarioer {
         ));
 
         var beregningsgrunnlag = new LocalDateTimeline<>(List.of(
-            new LocalDateSegment<>(fom, null, lagBeregningsgrunnlag(fom))
+            new LocalDateSegment<>(fom, null, lagBeregningsgrunnlagMedIngenPgi(fom))
         ));
 
         var avkortetTidslinje = new LocalDateTimeline<>(List.of(
