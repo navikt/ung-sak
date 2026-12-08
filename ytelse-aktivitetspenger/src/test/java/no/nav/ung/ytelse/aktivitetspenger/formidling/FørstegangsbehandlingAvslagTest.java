@@ -358,7 +358,7 @@ class FørstegangsbehandlingAvslagTest extends AbstractAktivitetspengerVedtaksbr
             );
     }
 
-    @DisplayName("Avslag på forlengelse pga annen aktivitetssårsak inkluderer fritekst")
+    @DisplayName("Avslag på forlengelse pga annen aktivitetsårsak inkluderer fritekst")
     @Test
     void avslagAktivitetVedForlengelsePgaAnnenÅrsak() {
         var fritekst = "Du har ikke gjennomført den avtalte aktiviteten.";
