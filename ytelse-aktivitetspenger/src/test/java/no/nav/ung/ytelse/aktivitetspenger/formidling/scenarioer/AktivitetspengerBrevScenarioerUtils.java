@@ -97,7 +97,7 @@ public class AktivitetspengerBrevScenarioerUtils {
 
     public static Beregningsgrunnlag lagBeregningsgrunnlagMedIngenPgi(LocalDate skjæringstidspunkt) {
         Beløp inntekt = new Beløp(0);
-        var beregningInput = new BeregningInput(inntekt, inntekt, inntekt, skjæringstidspunkt, Year.from(skjæringstidspunkt));
+        var beregningInput = new BeregningInput(inntekt, inntekt, inntekt, skjæringstidspunkt, Year.from(skjæringstidspunkt).minusYears(1));
         var besteBeregningResultat = BeregningTjeneste.avgjørBesteberegning(beregningInput);
         BigDecimal beregningsgrunnlagRedusert = besteBeregningResultat.getBeregningsgrunnlag().multiply(DEKNINGSGRAD);
         return new Beregningsgrunnlag(besteBeregningResultat.getBeregningInput(), besteBeregningResultat.getÅrsinntektSisteÅr(), besteBeregningResultat.getÅrsinntektSisteTreÅr(), besteBeregningResultat.getBeregningsgrunnlag(), beregningsgrunnlagRedusert, besteBeregningResultat.getGrunnbeløp(), besteBeregningResultat.getRegelSporing());
