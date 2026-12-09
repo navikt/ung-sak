@@ -29,7 +29,7 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
         var behandling = lagScenario(AktivitetspengerEndringInntektScenarioer.endringMedInntektPå10k(FOM));
         var forventet = VedtaksbrevVerifikasjon.medHeaderOgFooter(fnr,
             "Vi har endret aktivitetspengene dine " +
-                "Du får 9 844 kroner i aktivitetspenger for perioden fra 1. desember 2026 til 31. desember 2026 (før skatt). " +
+                "Du får 9 844 kroner i aktivitetspenger for perioden fra 1. desember 2026 til 31. desember 2026. " +
                 "Pengene får du utbetalt innen fire dager. " +
                 "Du får dette beløpet siden du hadde en inntekt på 10 000 kroner i denne perioden. " +
                 "Derfor har vi redusert aktivitetspengene dine med et beløp som tilsvarer 66 prosent av inntekten din. " +
@@ -51,10 +51,10 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
         var behandling = lagScenario(AktivitetspengerEndringInntektScenarioer.endringMedInntektPå10kFlereMnd(FOM));
         var forventet = VedtaksbrevVerifikasjon.medHeaderOgFooter(fnr,
             "Vi har endret aktivitetspengene dine " +
-                "Du får 9 844 kroner i aktivitetspenger for perioden fra 1. desember 2026 til 31. desember 2026 (før skatt). " +
+                "Du får 9 844 kroner i aktivitetspenger for perioden fra 1. desember 2026 til 31. desember 2026. " +
                 "Du får dette beløpet siden du hadde en inntekt på 10 000 kroner i denne perioden. " +
                 "Derfor har vi redusert aktivitetspengene dine med et beløp som tilsvarer 66 prosent av inntekten din. " +
-                "Du får 8 400 kroner i aktivitetspenger for perioden fra 1. januar 2027 til 31. januar 2027 (før skatt). " +
+                "Du får 8 400 kroner i aktivitetspenger for perioden fra 1. januar 2027 til 31. januar 2027. " +
                 "Du får dette beløpet siden du hadde en inntekt på 10 000 kroner i denne perioden. " +
                 "Derfor har vi redusert aktivitetspengene dine med et beløp som tilsvarer 66 prosent av inntekten din. " +
                 "Pengene får du utbetalt innen fire dager. " +
@@ -76,10 +76,10 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
         var behandling = lagScenario(AktivitetspengerEndringInntektScenarioer.endringMedInntektPå10kUtenomMnd2(FOM));
         var forventet = VedtaksbrevVerifikasjon.medHeaderOgFooter(fnr,
             "Vi har endret aktivitetspengene dine " +
-                "Du får 9 844 kroner i aktivitetspenger for perioden fra 1. desember 2026 til 31. desember 2026 (før skatt). " +
+                "Du får 9 844 kroner i aktivitetspenger for perioden fra 1. desember 2026 til 31. desember 2026. " +
                 "Du får dette beløpet siden du hadde en inntekt på 10 000 kroner i denne perioden. " +
                 "Derfor har vi redusert aktivitetspengene dine med et beløp som tilsvarer 66 prosent av inntekten din. " +
-                "Du får 7 700 kroner i aktivitetspenger for perioden fra 1. februar 2027 til 28. februar 2027 (før skatt). " +
+                "Du får 7 700 kroner i aktivitetspenger for perioden fra 1. februar 2027 til 28. februar 2027. " +
                 "Du får dette beløpet siden du hadde en inntekt på 10 000 kroner i denne perioden. " +
                 "Derfor har vi redusert aktivitetspengene dine med et beløp som tilsvarer 66 prosent av inntekten din. " +
                 "Pengene får du utbetalt innen fire dager. " +
@@ -123,7 +123,7 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
         var behandling = lagScenario(AktivitetspengerEndringInntektScenarioer.endringInntektRedusertOgIngenUtbetaling(FOM));
         var forventet = VedtaksbrevVerifikasjon.medHeaderOgFooter(fnr,
             "Vi har endret aktivitetspengene dine " +
-                "Du får 8 400 kroner i aktivitetspenger for perioden fra 1. januar 2027 til 31. januar 2027 (før skatt). " +
+                "Du får 8 400 kroner i aktivitetspenger for perioden fra 1. januar 2027 til 31. januar 2027. " +
                 "Pengene får du utbetalt innen fire dager. " +
                 "Du får dette beløpet siden du hadde en inntekt på 10 000 kroner i denne perioden. " +
                 "Du får ikke utbetalt aktivitetspenger for perioden fra 1. desember 2026 til 31. desember 2026. " +
@@ -150,11 +150,11 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
         var behandling = lagScenario(AktivitetspengerEndringInntektScenarioer.endringInntektSisteMåned_10dager(fom, inntektSisteMåned));
         var forventet = VedtaksbrevVerifikasjon.medHeaderOgFooter(fnr,
             "Vi har endret aktivitetspengene dine " +
-                "Du får 3 424 kroner i aktivitetspenger for perioden fra 1. mars 2027 til 10. mars 2027 (før skatt). " +
+                "Du får 3 424 kroner i aktivitetspenger for perioden fra 1. mars 2027 til 10. mars 2027. " +
                 "Pengene får du utbetalt innen fire dager. " +
                 "Siden du bare hadde aktivitetspenger for en del av måneden, " +
                 "brukte vi bare en del av inntekten din på 10 000 kroner i mars til å regne ut hvor mye du får for perioden fra 1. mars 2027 til 10. mars 2027. " +
-                "Se eksempel på nav.no/aktivitetspenger på hvordan vi regner ut aktivitetspengene dine for den siste måneden. " +
+                "Se eksempel på nav.no/aktivitetspenger på hvordan vi regner ut aktivitetspengene dine når du bare får aktivitetspenger for en del av måneden. " +
                 VedtaksbrevVerifikasjon.hjemmelsetningFlereParagrafer("10–14"));
 
         GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
@@ -174,14 +174,14 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
         var behandling = lagScenario(AktivitetspengerEndringInntektScenarioer.endringInntektAlleKombinasjoner(FOM));
         var forventet = VedtaksbrevVerifikasjon.medHeaderOgFooter(fnr,
             "Vi har endret aktivitetspengene dine " +
-                "Du får 8 400 kroner i aktivitetspenger for perioden fra 1. januar 2027 til 31. januar 2027 (før skatt). " +
+                "Du får 8 400 kroner i aktivitetspenger for perioden fra 1. januar 2027 til 31. januar 2027. " +
                 "Du får dette beløpet siden du hadde en inntekt på 10 000 kroner i denne perioden. " +
-                "Du får 9 130 kroner i aktivitetspenger for perioden fra 1. april 2027 til 30. april 2027 (før skatt). " +
+                "Du får 9 130 kroner i aktivitetspenger for perioden fra 1. april 2027 til 30. april 2027. " +
                 "Du får dette beløpet siden du hadde en inntekt på 10 000 kroner i denne perioden. " +
-                "Du får 2 400 kroner i aktivitetspenger for perioden fra 1. mai 2027 til 10. mai 2027 (før skatt). " +
+                "Du får 2 400 kroner i aktivitetspenger for perioden fra 1. mai 2027 til 10. mai 2027. " +
                 "Siden du bare hadde aktivitetspenger for en del av måneden, " +
                 "brukte vi bare en del av inntekten din på 10 000 kroner i mai til å regne ut hvor mye du får for perioden fra 1. mai 2027 til 10. mai 2027. " +
-                "Se eksempel på nav.no/aktivitetspenger på hvordan vi regner ut aktivitetspengene dine for den siste måneden. " +
+                "Se eksempel på nav.no/aktivitetspenger på hvordan vi regner ut aktivitetspengene dine når du bare får aktivitetspenger for en del av måneden. " +
                 "Pengene får du utbetalt innen fire dager. " +
                 "Du får ikke utbetalt aktivitetspenger for perioden fra 1. desember 2026 til 31. desember 2026. " +
                 "Det er fordi du hadde en inntekt på 25 000 kroner i denne perioden. " +
@@ -204,7 +204,7 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
     private static String standardTekstIngenUtbetalingEndringInntekt() {
         return "Hvorfor får du ingen utbetaling? " +
             "Når du har inntekt, får du mindre i aktivitetspenger. " +
-            "Vi har regnet ut hva 66 prosent av inntekten din var for denne perioden, og så trakk vi dette beløpet fra pengene du får i aktivitetspenger. " +
+            "Vi regnet ut hva 66 prosent av inntekten din var for denne perioden, og så trakk vi dette beløpet fra aktivitetspengene dine. " +
             "Siden 66 prosent av inntekten din var høyere enn det du ville fått utbetalt i aktivitetspenger for denne perioden, får du ingen utbetaling. ";
     }
 
