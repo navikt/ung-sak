@@ -36,14 +36,14 @@ class EndringInntektUtenReduksjonTest extends AbstractAktivitetspengerVedtaksbre
                 "Vi har sjekket inntekten din i A-ordningen, men arbeidsgiveren din har ikke registrert at du hadde en inntekt i perioden. " +
                 "Vi har derfor kommet frem til at du får full utbetaling av aktivitetspenger for perioden. " +
                 "Pengene får du utbetalt innen fire dager. " +
-                VedtaksbrevVerifikasjon.hjemmelsetningFlereParagrafer("10–14"));
+                VedtaksbrevVerifikasjon.hjemmelsetning("14"));
 
         assertThatHtml(generertBrev.dokument().html())
             .asPlainTextIsEqualTo(forventet)
             .containsHtmlSubSequenceOnce(
                 "<h1>Vi har ikke endret aktivitetspengene dine</h1>",
                 "folketrygdloven <span class=\"ikke-bryt\">§ 25-13</span> tredje ledd",
-                "Trøndelag <span class=\"ikke-bryt\">§§ 10–14</span>."
+                "Trøndelag <span class=\"ikke-bryt\">§ 14</span>."
             );
     }
 

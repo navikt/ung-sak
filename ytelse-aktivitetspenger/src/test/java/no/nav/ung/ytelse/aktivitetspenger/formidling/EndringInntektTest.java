@@ -33,7 +33,7 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
                 "Pengene får du utbetalt innen fire dager. " +
                 "Du får dette beløpet siden du hadde en inntekt på 10 000 kroner i denne perioden. " +
                 "Derfor har vi redusert aktivitetspengene dine med et beløp som tilsvarer 66 prosent av inntekten din. " +
-                VedtaksbrevVerifikasjon.hjemmelsetningFlereParagrafer("10–14"));
+                VedtaksbrevVerifikasjon.hjemmelsetning("14"));
 
         GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
         assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_ENDRING_INNTEKT);
@@ -58,7 +58,7 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
                 "Du får dette beløpet siden du hadde en inntekt på 10 000 kroner i denne perioden. " +
                 "Derfor har vi redusert aktivitetspengene dine med et beløp som tilsvarer 66 prosent av inntekten din. " +
                 "Pengene får du utbetalt innen fire dager. " +
-                VedtaksbrevVerifikasjon.hjemmelsetningFlereParagrafer("10–14"));
+                VedtaksbrevVerifikasjon.hjemmelsetning("14"));
 
         GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
         assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_ENDRING_INNTEKT);
@@ -83,7 +83,7 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
                 "Du får dette beløpet siden du hadde en inntekt på 10 000 kroner i denne perioden. " +
                 "Derfor har vi redusert aktivitetspengene dine med et beløp som tilsvarer 66 prosent av inntekten din. " +
                 "Pengene får du utbetalt innen fire dager. " +
-                VedtaksbrevVerifikasjon.hjemmelsetningFlereParagrafer("10–14"));
+                VedtaksbrevVerifikasjon.hjemmelsetning("14"));
 
         GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
         assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_ENDRING_INNTEKT);
@@ -104,7 +104,7 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
                 "Du får ikke utbetalt aktivitetspenger for perioden fra 1. desember 2026 til 31. desember 2026. " +
                 "Det er fordi du hadde en inntekt på 25 000 kroner i denne perioden. " +
                 standardTekstIngenUtbetalingEndringInntekt() +
-                VedtaksbrevVerifikasjon.hjemmelsetningFlereParagrafer("10–14"));
+                VedtaksbrevVerifikasjon.hjemmelsetning("14"));
 
         GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
         assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_ENDRING_INNTEKT);
@@ -129,7 +129,7 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
                 "Du får ikke utbetalt aktivitetspenger for perioden fra 1. desember 2026 til 31. desember 2026. " +
                 "Det er fordi du hadde en inntekt på 25 000 kroner i denne perioden. " +
                 standardTekstIngenUtbetalingEndringInntekt() +
-                VedtaksbrevVerifikasjon.hjemmelsetningFlereParagrafer("10–14"));
+                VedtaksbrevVerifikasjon.hjemmelsetning("14"));
 
         GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
         assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_ENDRING_INNTEKT);
@@ -154,7 +154,7 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
                 "Pengene får du utbetalt innen fire dager. " +
                 "Siden du bare hadde aktivitetspenger for en del av måneden, " +
                 "brukte vi bare en del av inntekten din på 10 000 kroner i mars til å regne ut hvor mye du får for perioden fra 1. mars 2027 til 10. mars 2027. " +
-                VedtaksbrevVerifikasjon.hjemmelsetningFlereParagrafer("10–14"));
+                VedtaksbrevVerifikasjon.hjemmelsetning("14"));
 
         GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
         assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_ENDRING_INNTEKT);
@@ -185,7 +185,7 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
                 "Du får ikke utbetalt aktivitetspenger for perioden fra 1. mars 2027 til 31. mars 2027. " +
                 "Det er fordi du hadde en inntekt på 25 000 kroner i denne perioden. " +
                 standardTekstIngenUtbetalingEndringInntekt() +
-                VedtaksbrevVerifikasjon.hjemmelsetningFlereParagrafer("10–14"));
+                VedtaksbrevVerifikasjon.hjemmelsetning("14"));
 
         GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
         assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_ENDRING_INNTEKT);
