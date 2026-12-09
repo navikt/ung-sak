@@ -31,7 +31,7 @@ public class AktivitetspengerEndringHøySatsScenarioer {
      * Bruker fyller 25 år 16 dager etter fom.
      */
     public static AktivitetspengerTestScenario lavTilHøySats(LocalDate fom) {
-        return lavTilHøySatsBuilder(fom, lagBeregningsgrunnlag(fom)).build();
+        return lavTilHøySatsBuilder(fom, lagBeregningsgrunnlagMedIngenPgi(fom)).build();
     }
 
     /**

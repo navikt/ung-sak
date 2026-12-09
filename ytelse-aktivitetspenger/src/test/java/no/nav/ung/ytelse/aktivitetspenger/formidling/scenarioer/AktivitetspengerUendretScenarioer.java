@@ -149,7 +149,7 @@ public class AktivitetspengerUendretScenarioer {
         var lavSats = lavSatsBuilder(fom).build();
         var satsperioder = new LocalDateTimeline<>(p, new AktivitetspengerSatsPeriode(p, lavSats));
         var satsGrunnlagTidslinje = new LocalDateTimeline<>(p, lavSats);
-        var beregningsgrunnlag = new LocalDateTimeline<>(fom, null, lagBeregningsgrunnlag(fom));
+        var beregningsgrunnlag = new LocalDateTimeline<>(fom, null, lagBeregningsgrunnlagMedIngenPgi(fom));
 
         return AktivitetspengerTestScenario.builder()
             .medNavn(DEFAULT_NAVN)
