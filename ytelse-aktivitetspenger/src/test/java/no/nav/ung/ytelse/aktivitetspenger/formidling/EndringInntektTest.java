@@ -154,7 +154,6 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
                 "Pengene får du utbetalt innen fire dager. " +
                 "Siden du bare hadde aktivitetspenger for en del av måneden, " +
                 "brukte vi bare en del av inntekten din på 10 000 kroner i mars til å regne ut hvor mye du får for perioden fra 1. mars 2027 til 10. mars 2027. " +
-                "Se eksempel på nav.no/aktivitetspenger på hvordan vi regner ut aktivitetspengene dine når du bare får aktivitetspenger for en del av måneden. " +
                 VedtaksbrevVerifikasjon.hjemmelsetningFlereParagrafer("10–14"));
 
         GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
@@ -163,8 +162,7 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
         assertThatHtml(generertBrev.dokument().html())
             .asPlainTextIsEqualTo(forventet)
             .containsHtmlSubSequenceOnce(
-                "<h1>Vi har endret aktivitetspengene dine</h1>",
-                "<a title=\"aktivitetspenger\" href=\"https://www.nav.no/aktivitetspenger\">nav.no/aktivitetspenger</a>"
+                "<h1>Vi har endret aktivitetspengene dine</h1>"
             );
     }
 
@@ -181,7 +179,6 @@ class EndringInntektTest extends AbstractAktivitetspengerVedtaksbrevInnholdBygge
                 "Du får 2 400 kroner i aktivitetspenger for perioden fra 1. mai 2027 til 10. mai 2027. " +
                 "Siden du bare hadde aktivitetspenger for en del av måneden, " +
                 "brukte vi bare en del av inntekten din på 10 000 kroner i mai til å regne ut hvor mye du får for perioden fra 1. mai 2027 til 10. mai 2027. " +
-                "Se eksempel på nav.no/aktivitetspenger på hvordan vi regner ut aktivitetspengene dine når du bare får aktivitetspenger for en del av måneden. " +
                 "Pengene får du utbetalt innen fire dager. " +
                 "Du får ikke utbetalt aktivitetspenger for perioden fra 1. desember 2026 til 31. desember 2026. " +
                 "Det er fordi du hadde en inntekt på 25 000 kroner i denne perioden. " +
