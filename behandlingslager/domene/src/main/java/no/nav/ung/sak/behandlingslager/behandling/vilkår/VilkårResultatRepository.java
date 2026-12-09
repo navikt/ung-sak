@@ -11,7 +11,6 @@ import no.nav.ung.kodeverk.vilkår.VilkårType;
 import no.nav.ung.sak.behandlingslager.behandling.EndringsresultatDiff;
 import no.nav.ung.sak.behandlingslager.behandling.RegisterdataDiffsjekker;
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepository;
-import no.nav.ung.sak.behandlingslager.perioder.UngdomsprogramPeriodeGrunnlag;
 import no.nav.ung.sak.diff.DiffEntity;
 import no.nav.ung.sak.diff.DiffResult;
 import no.nav.ung.sak.diff.TraverseEntityGraphFactory;
@@ -221,7 +220,6 @@ public class VilkårResultatRepository {
         settUtfallForPeriode(behandlingId, vilkårType, vilkårsperioder, utfall);
     }
 
-
     public DiffResult diffResultat(EndringsresultatDiff idEndring, boolean kunSporedeEndringer) {
         var grunnlagId1 = (Long) idEndring.getGrunnlagId1();
         var grunnlagId2 = (Long) idEndring.getGrunnlagId2();
@@ -233,6 +231,4 @@ public class VilkårResultatRepository {
     DiffResult diff(boolean kunSporedeEndringer, VilkårsResultat grunnlag1, VilkårsResultat grunnlag2) {
         return new RegisterdataDiffsjekker(kunSporedeEndringer).getDiffEntity().diff(grunnlag1, grunnlag2);
     }
-
-
 }
