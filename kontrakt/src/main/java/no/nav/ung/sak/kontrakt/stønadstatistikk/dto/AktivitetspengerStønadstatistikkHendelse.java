@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
-import no.nav.ung.sak.typer.AktørId;
+import no.nav.ung.sak.typer.PersonIdent;
 import no.nav.ung.sak.typer.Saksnummer;
 
 import java.time.LocalDateTime;
@@ -14,7 +14,7 @@ import java.util.UUID;
 
 public record AktivitetspengerStønadstatistikkHendelse(
     @NotNull @Valid FagsakYtelseType ytelseType,
-    @NotNull @Valid AktørId søkerAktørId,
+    @NotNull @Valid PersonIdent ident,
     @NotNull @Valid Saksnummer saksnummer,
     @NotNull UUID behandlingUuid,
     UUID forrigeBehandlingUuid,

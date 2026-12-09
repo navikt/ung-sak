@@ -8,12 +8,14 @@ import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.sak.behandlingskontroll.FagsakYtelseTypeRef;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepository;
+import no.nav.ung.sak.domene.person.pdl.AktørTjeneste;
 import no.nav.ung.sak.hendelse.stønadstatistikk.StønadstatistikkHendelseBygger;
 import no.nav.ung.sak.kontrakt.aktivitetspenger.beregning.AktivitetspengerSatsType;
 import no.nav.ung.sak.kontrakt.stønadstatistikk.dto.StønadsstatistikkSatsPeriode;
 import no.nav.ung.sak.kontrakt.stønadstatistikk.dto.AktivitetspengerStønadstatistikkHendelse;
 import no.nav.ung.sak.kontrakt.stønadstatistikk.dto.AktivitetspengerStønadstatistikkPeriode;
 import no.nav.ung.sak.kontrakt.stønadstatistikk.dto.StønadstatistikkSatsType;
+import no.nav.ung.sak.typer.PersonIdent;
 import no.nav.ung.ytelse.aktivitetspenger.beregning.AktivitetspengerGrunnlag;
 import no.nav.ung.ytelse.aktivitetspenger.beregning.AktivitetspengerGrunnlagRepository;
 import no.nav.ung.ytelse.aktivitetspenger.beregning.AktivitetspengerSatser;
@@ -32,6 +34,7 @@ public class AktivitetspengerStønadsstatistikkHendelseBygger implements Stønad
     private BehandlingRepository behandlingRepository;
     private StønadstatistikkFellesUtleder fellesUtleder;
     private AktivitetspengerGrunnlagRepository aktivitetspengerGrunnlagRepository;
+    private AktørTjeneste aktørTjeneste;
 
     AktivitetspengerStønadsstatistikkHendelseBygger() {
         //for CDI proxy
@@ -40,10 +43,12 @@ public class AktivitetspengerStønadsstatistikkHendelseBygger implements Stønad
     @Inject
     public AktivitetspengerStønadsstatistikkHendelseBygger(BehandlingRepository behandlingRepository,
                                                            StønadstatistikkFellesUtleder fellesUtleder,
-                                                           AktivitetspengerGrunnlagRepository aktivitetspengerGrunnlagRepository) {
+                                                           AktivitetspengerGrunnlagRepository aktivitetspengerGrunnlagRepository,
+                                                           AktørTjeneste aktørTjeneste) {
         this.behandlingRepository = behandlingRepository;
         this.fellesUtleder = fellesUtleder;
         this.aktivitetspengerGrunnlagRepository = aktivitetspengerGrunnlagRepository;
+        this.aktørTjeneste = aktørTjeneste;
     }
 
     @Override
@@ -51,7 +56,7 @@ public class AktivitetspengerStønadsstatistikkHendelseBygger implements Stønad
         Behandling behandling = behandlingRepository.hentBehandling(behandlingUuid);
         return new AktivitetspengerStønadstatistikkHendelse(
             YTELSE_TYPE,
-            behandling.getAktørId(),
+            hentIdent(behandling),
             behandling.getFagsak().getSaksnummer(),
             behandling.getUuid(),
             fellesUtleder.hentOrginalBehandlingUuidHvisEksisterer(behandling),
@@ -62,6 +67,11 @@ public class AktivitetspengerStønadsstatistikkHendelseBygger implements Stønad
             fellesUtleder.hentTilkjentYtelsePerioder(behandling, KLASSEKODE),
             fellesUtleder.hentInntektPerioder(behandling)
         );
+    }
+
+    private PersonIdent hentIdent(Behandling behandling) {
+        return aktørTjeneste.hentPersonIdentForAktørId(behandling.getAktørId())
+            .orElseThrow(() -> new IllegalStateException("Fant ikke ident for søker i sak " + behandling.getFagsak().getSaksnummer()));
     }
 
     private List<StønadsstatistikkSatsPeriode> hentSatsPerioder(Behandling behandling) {
