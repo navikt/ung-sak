@@ -83,7 +83,8 @@ public class GyldigePerioderForRevurderingForVilkårsavklaring implements Gyldig
         // Fordi opphør/avslag kan endres etter uttalelse fra bruker, gir det ikke mening å velge en avgrensende periode i behandlingsmenyen.
         // Hvis det likevel skulle bli valgt, valideres den mot vilkårsperioden.
         if (periode.isEmpty()) {
-            return true;
+            return utledPerioder(fagsakId).stream()
+                .anyMatch(dto -> dto.årsak() == årsak);
         }
         LocalDateInterval inputIntervall = periode.get().toLocalDateInterval();
         return utledPerioder(fagsakId).stream()
