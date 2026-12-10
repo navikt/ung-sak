@@ -24,14 +24,15 @@ til behandling. Andre dokumenttyper følger vanlig mottaksflyt.
 
 Når en behandling avsluttes, oppretter `UtsattDokumentbehandlingObserver` tasken
 `mottak.gjenopptaUtsatteDokumenter`. Den kontrollerer sperren på nytt under fagsakslås og
-setter dokumentet til `BEHANDLER` når ingen behandling lenger blokkerer. Statusendring og
+setter dokumentet til `MOTTATT` når ingen behandling lenger blokkerer. Statusendring og
 eventuell opprettelse av `HåndterMottattDokumentTask` skjer i samme transaksjon.
 Eksisterende aktive håndteringstasker gjenbrukes. Feilede eller suspenderte tasker må
 håndteres gjennom vanlig forvaltning, ikke erstattes automatisk.
 
 `batch.gjenopptaUtsatteDokumenter` kjører daglig klokken 06 og bruker samme gjenopptak for
-utsatte dokumenter og aktivitetspengesøknader som har `BEHANDLER` uten behandling.
-Batchen gjenoppretter dermed manglende håndteringstasker.
+utsatte dokumenter. Gjenopptaket og batchen velger bare dokumenter med `UTSATT_BEHANDLING`.
+`HåndterMottattDokumentTask` henter fortsatt bare `MOTTATT`. Dokumenter med `BEHANDLER`
+berøres ikke av gjenopptaket, siden denne statusen også brukes ved asynkron lagring i Abakus.
 
 Før statusen tas i bruk, må alle appinstanser som kan lese dokumentene støtte koden
 `UTSATT`. Ved overlapp mellom gamle og nye instanser trengs en release med lesestøtte før

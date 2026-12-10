@@ -55,7 +55,7 @@ public class UtsattDokumentbehandlingTjeneste {
     public List<MottattDokument> utsettSøknaderVedÅpenOpphørsbehandling(Fagsak fagsak, List<MottattDokument> dokumenter) {
         var søknader = dokumenter.stream()
             .filter(d -> erAktivitetspengesøknadUtenBehandling(fagsak, d))
-            .filter(d -> d.getStatus() == DokumentStatus.MOTTATT || d.getStatus() == DokumentStatus.BEHANDLER)
+            .filter(d -> d.getStatus() == DokumentStatus.MOTTATT)
             .toList();
         if (søknader.isEmpty() || !harBlokkerendeBehandling(fagsak.getId())) {
             return dokumenter;
@@ -82,7 +82,6 @@ public class UtsattDokumentbehandlingTjeneste {
             return;
         }
         if (harBlokkerendeBehandling(fagsak.getId())) {
-            dokumentRepository.oppdaterStatus(dokumenter, DokumentStatus.UTSATT_BEHANDLING);
             return;
         }
 
@@ -93,7 +92,7 @@ public class UtsattDokumentbehandlingTjeneste {
             return;
         }
 
-        dokumentRepository.oppdaterStatus(dokumenter, DokumentStatus.BEHANDLER);
+        dokumentRepository.oppdaterStatus(dokumenter, DokumentStatus.MOTTATT);
         if (taskstatuser.stream().allMatch(FERDIGE_TASKSTATUSER::contains)) {
             var task = ProsessTaskData.forProsessTask(HåndterMottattDokumentTask.class);
             task.setFagsakId(fagsak.getId());
@@ -105,9 +104,9 @@ public class UtsattDokumentbehandlingTjeneste {
 
     private List<MottattDokument> hentDokumenterTilGjenopptak(Fagsak fagsak, boolean taSkriveLås) {
         return dokumentRepository.hentMottatteDokumentMedFagsakId(fagsak.getId(), taSkriveLås,
-                DokumentStatus.UTSATT_BEHANDLING, DokumentStatus.BEHANDLER).stream()
+                DokumentStatus.UTSATT_BEHANDLING).stream()
             .filter(d -> erAktivitetspengesøknadUtenBehandling(fagsak, d))
-            .filter(d -> d.getStatus() == DokumentStatus.UTSATT_BEHANDLING || d.getStatus() == DokumentStatus.BEHANDLER)
+            .filter(d -> d.getStatus() == DokumentStatus.UTSATT_BEHANDLING)
             .toList();
     }
 
