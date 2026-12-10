@@ -26,6 +26,7 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.Set;
 
+import static no.nav.ung.sak.domene.typer.tid.AbstractLocalDateInterval.TIDENES_ENDE;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -232,27 +233,47 @@ class UngdomsytelseRelevanteKontrollperioderUtlederTest {
         assertTrue(resultat.isEmpty());
     }
 
+    @Test
+    void skal_ikke_kontrollere_måned_etter_maksdato_når_fagsakperioden_går_forbi_maksdato() {
+        // Maksdato er fredag 30.10, og fagsakperioden går over helgen og inn i november
+        var fom = LocalDate.of(2025, 11, 3);
+        var maksdato = LocalDate.of(2026, 10, 30);
+        lagBehandling(List.of(new UngdomsprogramPeriode(fom, TIDENES_ENDE)), fom, maksdato, Set.of());
+
+        var ytelsesperioder = månedsvisTidslinjeUtleder.finnMånedsvisPeriodisertePerioder(behandlingId);
+        var initielleYtelsesperioder = månedsvisTidslinjeUtleder.finnInitielleMånedsvisPeriodisertePerioder(behandlingId);
+        var relevantForKontroll = relevanteKontrollperioderUtleder.utledPerioderRelevantForKontrollAvInntekt(behandlingId);
+
+        assertThat(ytelsesperioder.getMaxLocalDate()).isEqualTo(maksdato);
+        assertThat(initielleYtelsesperioder.getMaxLocalDate()).isEqualTo(maksdato);
+        assertThat(relevantForKontroll.getMaxLocalDate()).isEqualTo(LocalDate.of(2026, 10, 31));
+    }
+
     private void lagBehandling(Set<Trigger> triggere) {
+        lagBehandling(List.of(new UngdomsprogramPeriode(PROGRAMPERIODE_FOM, PROGRAMPERIODE_TOM)), PROGRAMPERIODE_FOM, null, triggere);
+    }
+
+    private void lagBehandling(List<UngdomsprogramPeriode> programperioder, LocalDate startdato, LocalDate periodeMaksDato, Set<Trigger> triggere) {
         var scenario = new UngTestScenario(
             "Kontrollperiode",
-            List.of(new UngdomsprogramPeriode(PROGRAMPERIODE_FOM, PROGRAMPERIODE_TOM)),
+            programperioder,
             null,
             null,
             null,
             null,
             null,
             LocalDate.of(2000, 1, 1),
-            List.of(PROGRAMPERIODE_FOM),
+            List.of(startdato),
             triggere,
             List.of(),
             null,
             null,
-            null,
+            periodeMaksDato,
             false
         );
         var repositories = UngTestRepositories.lagAlleUngTestRepositoriesOgAbakusTjeneste(entityManager, null);
         behandlingId = TestScenarioBuilder.builderMedSøknad()
-            .medSøknadDato(PROGRAMPERIODE_FOM)
+            .medSøknadDato(startdato)
             .medUngTestGrunnlag(scenario)
             .buildOgLagreMedUng(repositories)
             .getId();

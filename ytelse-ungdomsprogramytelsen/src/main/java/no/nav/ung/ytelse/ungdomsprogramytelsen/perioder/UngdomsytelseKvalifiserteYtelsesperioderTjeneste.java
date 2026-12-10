@@ -26,14 +26,18 @@ public class UngdomsytelseKvalifiserteYtelsesperioderTjeneste implements Kvalifi
         // CDI
     }
 
+    /**
+     * Programperioden kappes mot periodeMaksDato. Uttaket avslår ikke helgen rett etter maksdato,
+     * så uten kapping kan ytelsesperioden gå inn i en ny måned og gi inntektskontroll for en måned uten ytelse.
+     */
     @Override
     public LocalDateTimeline<Boolean> finnPeriodeTidslinje(Long behandlingId) {
-        return ungdomsprogramPeriodeTjeneste.finnPeriodeTidslinje(behandlingId).disjoint(finnAvslåttUttakTidslinje(behandlingId));
+        return ungdomsprogramPeriodeTjeneste.finnPeriodeTidslinjeKappetMotMaksdato(behandlingId).disjoint(finnAvslåttUttakTidslinje(behandlingId));
     }
 
     @Override
     public LocalDateTimeline<Boolean> finnInitiellPeriodeTidslinje(Long behandlingId) {
-        return ungdomsprogramPeriodeTjeneste.finnInitiellPeriodeTidslinje(behandlingId).disjoint(finnAvslåttUttakTidslinje(behandlingId));
+        return ungdomsprogramPeriodeTjeneste.finnInitiellPeriodeTidslinjeKappetMotMaksdato(behandlingId).disjoint(finnAvslåttUttakTidslinje(behandlingId));
     }
 
     private LocalDateTimeline<Boolean> finnAvslåttUttakTidslinje(Long behandlingId) {
