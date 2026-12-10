@@ -17,14 +17,14 @@ class DokumentStatusTest {
     @Test
     void søknader_skal_kunne_utsettes_frigis_og_utsettes_på_nytt() {
         assertThat(DokumentStatus.MOTTATT.erGyldigTransisjon(DokumentStatus.UTSATT_BEHANDLING)).isTrue();
+        assertThat(DokumentStatus.UTSATT_BEHANDLING.erGyldigTransisjon(DokumentStatus.MOTTATT)).isTrue();
         assertThat(DokumentStatus.UTSATT_BEHANDLING.erGyldigTransisjon(DokumentStatus.BEHANDLER)).isTrue();
-        assertThat(DokumentStatus.BEHANDLER.erGyldigTransisjon(DokumentStatus.UTSATT_BEHANDLING)).isTrue();
         assertThat(DokumentStatus.UTSATT_BEHANDLING.erGyldigTransisjon(DokumentStatus.GYLDIG)).isTrue();
     }
 
     @ParameterizedTest
-    @EnumSource(value = DokumentStatus.class, names = {"GYLDIG", "HENLAGT", "UGYLDIG"})
-    void ferdige_dokumenter_skal_ikke_kunne_utsettes(DokumentStatus status) {
+    @EnumSource(value = DokumentStatus.class, names = {"BEHANDLER", "GYLDIG", "HENLAGT", "UGYLDIG"})
+    void påbegynte_og_ferdige_dokumenter_skal_ikke_kunne_utsettes(DokumentStatus status) {
         assertThat(status.erGyldigTransisjon(DokumentStatus.UTSATT_BEHANDLING)).isFalse();
     }
 }

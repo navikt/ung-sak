@@ -97,8 +97,10 @@ class UtsattDokumentbehandlingTjenesteTest {
     void skal_ikke_utsette_dokumenter_som_allerede_har_behandling_eller_er_ferdige() {
         var koblet = dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.MOTTATT, 2L);
         var gyldig = dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.GYLDIG, null);
+        var behandler = dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.BEHANDLER, null);
 
-        assertThat(tjeneste.utsettSøknaderVedÅpenOpphørsbehandling(fagsak, List.of(koblet, gyldig))).containsExactly(koblet, gyldig);
+        assertThat(tjeneste.utsettSøknaderVedÅpenOpphørsbehandling(fagsak, List.of(koblet, gyldig, behandler)))
+            .containsExactly(koblet, gyldig, behandler);
 
         verifyNoInteractions(behandlingRepository, dokumentRepository, taskRepository, taskTjeneste);
     }
@@ -115,15 +117,14 @@ class UtsattDokumentbehandlingTjenesteTest {
         verifyNoInteractions(behandlingRepository, dokumentRepository, taskRepository, taskTjeneste);
     }
 
-    @ParameterizedTest
-    @EnumSource(value = DokumentStatus.class, names = {"UTSATT_BEHANDLING", "BEHANDLER"})
-    void skal_frigi_dokument_og_opprette_håndteringstask_når_sperren_er_borte(DokumentStatus status) {
-        var søknad = gjenopptakskandidat(status);
+    @Test
+    void skal_frigi_dokument_og_opprette_håndteringstask_når_sperren_er_borte() {
+        var søknad = gjenopptakskandidat(DokumentStatus.UTSATT_BEHANDLING);
         when(taskRepository.finnStatuserForTaskPåFagsak(1L, HåndterMottattDokumentTask.TASKTYPE)).thenReturn(Set.of());
 
         tjeneste.gjenoppta(fagsak);
 
-        verify(dokumentRepository).oppdaterStatus(List.of(søknad), DokumentStatus.BEHANDLER);
+        verify(dokumentRepository).oppdaterStatus(List.of(søknad), DokumentStatus.MOTTATT);
         var task = ArgumentCaptor.forClass(ProsessTaskData.class);
         verify(taskTjeneste).lagre(task.capture());
         assertThat(task.getValue().getTaskType()).isEqualTo(HåndterMottattDokumentTask.TASKTYPE);
@@ -139,7 +140,7 @@ class UtsattDokumentbehandlingTjenesteTest {
 
         tjeneste.gjenoppta(fagsak);
 
-        verify(dokumentRepository).oppdaterStatus(List.of(søknad), DokumentStatus.BEHANDLER);
+        verify(dokumentRepository).oppdaterStatus(List.of(søknad), DokumentStatus.MOTTATT);
         verifyNoInteractions(taskTjeneste);
     }
 
@@ -167,15 +168,15 @@ class UtsattDokumentbehandlingTjenesteTest {
     }
 
     @Test
-    void skal_utsette_allerede_frigitt_søknad_på_nytt_når_en_annen_behandling_blokkerer() {
-        var søknad = gjenopptakskandidat(DokumentStatus.BEHANDLER);
+    void skal_beholde_utsatt_status_når_en_annen_behandling_blokkerer() {
+        gjenopptakskandidat(DokumentStatus.UTSATT_BEHANDLING);
         var behandling = mock(Behandling.class);
         when(behandling.getBehandlingÅrsakerTyper()).thenReturn(List.of(BehandlingÅrsakType.ENDRET_AKTIVITET));
         when(behandlingRepository.hentBehandlingerSomIkkeErAvsluttetForFagsakId(1L)).thenReturn(List.of(mock(Behandling.class), behandling));
 
         tjeneste.gjenoppta(fagsak);
 
-        verify(dokumentRepository).oppdaterStatus(List.of(søknad), DokumentStatus.UTSATT_BEHANDLING);
+        verify(dokumentRepository, never()).oppdaterStatus(anyList(), any());
         verifyNoInteractions(taskRepository, taskTjeneste);
     }
 
@@ -183,9 +184,11 @@ class UtsattDokumentbehandlingTjenesteTest {
     void skal_ikke_gjenoppta_ferdige_eller_koblede_dokumenter_fra_repositoryet() {
         when(fagsak.getId()).thenReturn(1L);
         when(dokumentRepository.hentMottatteDokumentMedFagsakId(eq(1L), anyBoolean(),
-            eq(DokumentStatus.UTSATT_BEHANDLING), eq(DokumentStatus.BEHANDLER))).thenReturn(List.of(
+            eq(DokumentStatus.UTSATT_BEHANDLING))).thenReturn(List.of(
                 dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.UTSATT_BEHANDLING, 2L),
                 dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.GYLDIG, null),
+                dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.MOTTATT, null),
+                dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.BEHANDLER, null),
                 dokument(Brevkode.UNGDOMSYTELSE_INNTEKTRAPPORTERING, DokumentStatus.BEHANDLER, null)));
 
         tjeneste.gjenoppta(fagsak);
@@ -199,7 +202,7 @@ class UtsattDokumentbehandlingTjenesteTest {
         org.mockito.Mockito.lenient().when(fagsak.getSaksnummer()).thenReturn(new Saksnummer("10001"));
         var søknad = dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, status, null);
         when(dokumentRepository.hentMottatteDokumentMedFagsakId(1L, true,
-            DokumentStatus.UTSATT_BEHANDLING, DokumentStatus.BEHANDLER)).thenReturn(List.of(søknad));
+            DokumentStatus.UTSATT_BEHANDLING)).thenReturn(List.of(søknad));
         return søknad;
     }
 

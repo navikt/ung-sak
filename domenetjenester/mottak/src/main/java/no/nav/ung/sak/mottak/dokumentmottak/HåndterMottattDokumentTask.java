@@ -67,17 +67,14 @@ public class HåndterMottattDokumentTask extends FagsakProsessTask {
 
         FagsakProsessTask.logContext(fagsak);
 
-        List<MottattDokument> mottatteDokumenter = mottatteDokumentTjeneste.hentMottatteDokumentPåFagsak(fagsakId, true,
-                DokumentStatus.MOTTATT, DokumentStatus.BEHANDLER)
+        List<MottattDokument> mottatteDokumenter = mottatteDokumentTjeneste.hentMottatteDokumentPåFagsak(fagsakId, true, DokumentStatus.MOTTATT)
             .stream()
             // gamle inntektsmeldinger kan ha status null, men vil være koblet til behandlingId (skal ikke ta på nytt her)
             .filter(m -> m.getBehandlingId() == null)
-            .filter(m -> m.getStatus() != DokumentStatus.BEHANDLER
-                || UtsattDokumentbehandlingTjeneste.erAktivitetspengesøknadUtenBehandling(fagsak, m))
             .collect(Collectors.toList());
 
         if (mottatteDokumenter.isEmpty()) {
-            log.info("Ingen mottatte eller frigitte dokumenter å behandle, avbryter denne tasken");
+            log.info("Ingen mottatte dokumenter å behandle, avbryter denne tasken");
             return;
         }
         LOG_CONTEXT.add("journalpostId", String.join(",", mottatteDokumenter.stream().map(d -> d.getJournalpostId().getVerdi()).toList()));

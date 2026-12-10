@@ -19,7 +19,7 @@ public enum DokumentStatus implements Kodeverdi {
     BEHANDLER("BEHANDLER", "Behandler/vurderer dokument", 2),
 
     /** Behandling av dokumentet er utsatt. */
-    UTSATT_BEHANDLING("UTSATT", "Utsatt behandling", 2),
+    UTSATT_BEHANDLING("UTSATT", "Utsatt behandling", 1),
 
     /** Dokument mottatt og validert gyldig. */
     GYLDIG("GYLDIG", "Gyldig", 3),

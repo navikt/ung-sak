@@ -41,7 +41,7 @@ public class GjenopptaUtsatteDokumenterBatchTask implements BatchProsessTaskHand
     @Override
     public void doTask(ProsessTaskData prosessTaskData) {
         var fagsakIder = dokumentRepository.hentFagsakIderMedDokumenterUtenBehandling(FagsakYtelseType.AKTIVITETSPENGER,
-            Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.UTSATT_BEHANDLING, DokumentStatus.BEHANDLER);
+            Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.UTSATT_BEHANDLING);
         for (var fagsakId : fagsakIder) {
             var task = ProsessTaskData.forProsessTask(GjenopptaUtsatteDokumenterTask.class);
             task.setFagsakId(fagsakId);

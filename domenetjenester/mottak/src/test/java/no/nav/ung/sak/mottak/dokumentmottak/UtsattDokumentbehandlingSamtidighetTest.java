@@ -65,7 +65,7 @@ class UtsattDokumentbehandlingSamtidighetTest {
             entityManager.getTransaction().begin();
             assertThat(prosessTaskTjeneste.finnAlle(HåndterMottattDokumentTask.TASKTYPE, ProsessTaskStatus.KLAR).stream()
                 .filter(t -> fagsak.getId().equals(t.getFagsakId()))).hasSize(1);
-            assertThat(dokumentRepository.hentMottattDokument(dokument.getId()).orElseThrow().getStatus()).isEqualTo(DokumentStatus.BEHANDLER);
+            assertThat(dokumentRepository.hentMottattDokument(dokument.getId()).orElseThrow().getStatus()).isEqualTo(DokumentStatus.MOTTATT);
             entityManager.getTransaction().rollback();
         } finally {
             ryddTestdata(fagsak.getId(), dokument.getId());

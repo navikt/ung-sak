@@ -116,7 +116,7 @@ class UtsattDokumentbehandlingTest {
 
         gjenoppta();
         gjenoppta();
-        assertThat(hentDokument(dokument).getStatus()).isEqualTo(DokumentStatus.BEHANDLER);
+        assertThat(hentDokument(dokument).getStatus()).isEqualTo(DokumentStatus.MOTTATT);
         assertThat(tasker(HåndterMottattDokumentTask.TASKTYPE)).hasSize(1);
 
         doAnswer(invocation -> {
@@ -171,21 +171,20 @@ class UtsattDokumentbehandlingTest {
         verify(mottak, never()).mottaDokument(any(), anyCollection());
     }
 
-    @ParameterizedTest
-    @EnumSource(value = DokumentStatus.class, names = {"UTSATT_BEHANDLING", "BEHANDLER"})
-    void skal_reparere_glemte_dokumenter_via_døgnsjekken(DokumentStatus status) {
-        var dokument = lagreDokument(status, Brevkode.AKTIVITETSPENGER_SOKNAD);
+    @Test
+    void skal_reparere_glemte_utsatte_dokumenter_via_døgnsjekken() {
+        var dokument = lagreDokument(DokumentStatus.UTSATT_BEHANDLING, Brevkode.AKTIVITETSPENGER_SOKNAD);
 
         batchTask.doTask(ProsessTaskData.forProsessTask(GjenopptaUtsatteDokumenterBatchTask.class));
 
         assertThat(tasker(GjenopptaUtsatteDokumenterTask.TASKTYPE)).hasSize(1);
         gjenoppta();
-        assertThat(hentDokument(dokument).getStatus()).isEqualTo(DokumentStatus.BEHANDLER);
+        assertThat(hentDokument(dokument).getStatus()).isEqualTo(DokumentStatus.MOTTATT);
         assertThat(tasker(HåndterMottattDokumentTask.TASKTYPE)).hasSize(1);
     }
 
     @ParameterizedTest
-    @EnumSource(value = DokumentStatus.class, names = {"UTSATT_BEHANDLING", "BEHANDLER"})
+    @EnumSource(value = DokumentStatus.class, names = {"UTSATT_BEHANDLING", "MOTTATT"})
     void skal_bevare_utsatt_dokument_ved_duplikatmottak(DokumentStatus status) {
         var dokument = lagreDokument(status, Brevkode.AKTIVITETSPENGER_SOKNAD);
         var duplikat = new MottattDokument.Builder()
@@ -202,11 +201,29 @@ class UtsattDokumentbehandlingTest {
 
     @Test
     void skal_ikke_gjenbehandle_asynkrone_dokumenter_med_status_behandler() {
-        lagreDokument(DokumentStatus.BEHANDLER, Brevkode.UNGDOMSYTELSE_INNTEKTRAPPORTERING);
+        var søknad = lagreDokument(DokumentStatus.BEHANDLER, Brevkode.AKTIVITETSPENGER_SOKNAD);
+        var inntekt = lagreDokument(DokumentStatus.BEHANDLER, Brevkode.UNGDOMSYTELSE_INNTEKTRAPPORTERING);
 
         håndterDokumenter();
 
+        assertThat(hentDokument(søknad).getStatus()).isEqualTo(DokumentStatus.BEHANDLER);
+        assertThat(hentDokument(inntekt).getStatus()).isEqualTo(DokumentStatus.BEHANDLER);
         verify(mottak, never()).mottaDokument(any(), anyCollection());
+        verify(validator, never()).validerDokumenter(any(), anyCollection());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DokumentStatus.class, names = {"MOTTATT", "BEHANDLER", "GYLDIG", "HENLAGT", "UGYLDIG"})
+    void skal_ikke_gjenoppta_eller_velge_ut_dokumenter_med_annen_status(DokumentStatus status) {
+        var dokument = lagreDokument(status, Brevkode.AKTIVITETSPENGER_SOKNAD);
+
+        assertThat(tjeneste.harDokumenterTilGjenopptak(fagsak)).isFalse();
+        batchTask.doTask(ProsessTaskData.forProsessTask(GjenopptaUtsatteDokumenterBatchTask.class));
+        gjenoppta();
+
+        assertThat(hentDokument(dokument).getStatus()).isEqualTo(status);
+        assertThat(tasker(GjenopptaUtsatteDokumenterTask.TASKTYPE)).isEmpty();
+        assertThat(tasker(HåndterMottattDokumentTask.TASKTYPE)).isEmpty();
     }
 
     @Test
@@ -226,7 +243,7 @@ class UtsattDokumentbehandlingTest {
 
         assertThatThrownBy(() -> taskMedFeil.doTask(taskData)).isInstanceOf(IllegalStateException.class).hasMessage("Feil etter tasklagring");
         assertThat(tasker(HåndterMottattDokumentTask.TASKTYPE)).hasSize(1);
-        assertThat(hentDokument(dokument).getStatus()).isEqualTo(DokumentStatus.BEHANDLER);
+        assertThat(hentDokument(dokument).getStatus()).isEqualTo(DokumentStatus.MOTTATT);
         entityManager.createNativeQuery("rollback to savepoint foer_gjenopptak").executeUpdate();
         entityManager.clear();
 
