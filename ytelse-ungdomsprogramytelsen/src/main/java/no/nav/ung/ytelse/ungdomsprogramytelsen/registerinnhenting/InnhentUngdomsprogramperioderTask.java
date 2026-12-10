@@ -51,7 +51,7 @@ public class InnhentUngdomsprogramperioderTask extends UnderBehandlingProsessTas
 
         // Perioder fra register lagres uendret (kan ha tom=TIDENES_ENDE for åpne perioder).
         // Konsumenter som trenger perioder begrenset til periodeMaksDato bruker
-        // UngdomsprogramPeriodeTjeneste#finnPerioderKappetMotMaksdato eller #finnPeriodeTidslinjeKappetMotMaksdato.
+        // UngdomsprogramPeriodeTjeneste#finnPerioderKappetMotMaksdato.
         // Fagsakperioden beregnes korrekt via FagsakperiodeUtleder som bruker periodeMaksDato.
 
         final var periodeTidslinje = ungdomsprogramPeriodeTjeneste.finnPeriodeTidslinje(behandling.getId());

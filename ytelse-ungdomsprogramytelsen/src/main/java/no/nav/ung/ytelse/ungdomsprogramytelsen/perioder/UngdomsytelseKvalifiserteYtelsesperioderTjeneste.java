@@ -2,6 +2,7 @@ package no.nav.ung.ytelse.ungdomsprogramytelsen.perioder;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import no.nav.fpsak.tidsserie.LocalDateInterval;
 import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.sak.behandlingskontroll.FagsakYtelseTypeRef;
@@ -32,12 +33,24 @@ public class UngdomsytelseKvalifiserteYtelsesperioderTjeneste implements Kvalifi
      */
     @Override
     public LocalDateTimeline<Boolean> finnPeriodeTidslinje(Long behandlingId) {
-        return ungdomsprogramPeriodeTjeneste.finnPeriodeTidslinjeKappetMotMaksdato(behandlingId).disjoint(finnAvslåttUttakTidslinje(behandlingId));
+        return kappMotGjeldendeMaksdato(ungdomsprogramPeriodeTjeneste.finnPeriodeTidslinje(behandlingId), behandlingId)
+            .disjoint(finnAvslåttUttakTidslinje(behandlingId));
     }
 
+    /**
+     * Kappes mot samme maksdato som gjeldende tidslinje. Ellers gir en flyttet maksdato (f.eks. forlenget periode)
+     * en falsk endring i perioder som skal kontrolleres.
+     */
     @Override
     public LocalDateTimeline<Boolean> finnInitiellPeriodeTidslinje(Long behandlingId) {
-        return ungdomsprogramPeriodeTjeneste.finnInitiellPeriodeTidslinjeKappetMotMaksdato(behandlingId).disjoint(finnAvslåttUttakTidslinje(behandlingId));
+        return kappMotGjeldendeMaksdato(ungdomsprogramPeriodeTjeneste.finnInitiellPeriodeTidslinje(behandlingId), behandlingId)
+            .disjoint(finnAvslåttUttakTidslinje(behandlingId));
+    }
+
+    private LocalDateTimeline<Boolean> kappMotGjeldendeMaksdato(LocalDateTimeline<Boolean> tidslinje, Long behandlingId) {
+        return ungdomsprogramPeriodeTjeneste.finnPeriodeMaksDato(behandlingId)
+            .map(maksdato -> tidslinje.intersection(new LocalDateInterval(LocalDateInterval.TIDENES_BEGYNNELSE, maksdato)))
+            .orElse(tidslinje);
     }
 
     private LocalDateTimeline<Boolean> finnAvslåttUttakTidslinje(Long behandlingId) {

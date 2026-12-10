@@ -9,6 +9,7 @@ import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.sak.behandlingskontroll.FagsakYtelseTypeRef;
 import no.nav.ung.sak.behandlingslager.perioder.UngdomsprogramPeriode;
+import no.nav.ung.sak.behandlingslager.perioder.UngdomsprogramPeriodeRepository;
 import no.nav.ung.sak.db.util.JpaExtension;
 import no.nav.ung.sak.kontroll.InntektskontrollFritakUtleder;
 import no.nav.ung.sak.kontroll.RelevanteKontrollperioderUtleder;
@@ -247,6 +248,22 @@ class UngdomsytelseRelevanteKontrollperioderUtlederTest {
         assertThat(ytelsesperioder.getMaxLocalDate()).isEqualTo(maksdato);
         assertThat(initielleYtelsesperioder.getMaxLocalDate()).isEqualTo(maksdato);
         assertThat(relevantForKontroll.getMaxLocalDate()).isEqualTo(LocalDate.of(2026, 10, 31));
+    }
+
+    @Test
+    void skal_kappe_initiell_tidslinje_mot_gjeldende_maksdato_ved_forlenget_periode() {
+        // Forlengelse flytter maksdato. Avvik mellom initiell og gjeldende tidslinje ville sett ut som nye måneder uten kontroll.
+        var fom = LocalDate.of(2025, 1, 6);
+        var opprinneligMaksdato = LocalDate.of(2025, 10, 31);
+        var forlengetMaksdato = LocalDate.of(2025, 12, 26);
+        lagBehandling(List.of(new UngdomsprogramPeriode(fom, TIDENES_ENDE)), fom, opprinneligMaksdato, Set.of());
+        new UngdomsprogramPeriodeRepository(entityManager).lagre(behandlingId, List.of(new UngdomsprogramPeriode(fom, TIDENES_ENDE)), true, forlengetMaksdato);
+
+        var ytelsesperioder = månedsvisTidslinjeUtleder.finnMånedsvisPeriodisertePerioder(behandlingId);
+        var initielleYtelsesperioder = månedsvisTidslinjeUtleder.finnInitielleMånedsvisPeriodisertePerioder(behandlingId);
+
+        assertThat(ytelsesperioder.getMaxLocalDate()).isEqualTo(forlengetMaksdato);
+        assertThat(initielleYtelsesperioder).isEqualTo(ytelsesperioder);
     }
 
     private void lagBehandling(Set<Trigger> triggere) {
