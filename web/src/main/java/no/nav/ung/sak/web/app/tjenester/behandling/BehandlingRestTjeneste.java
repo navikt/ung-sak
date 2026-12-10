@@ -320,7 +320,10 @@ public class BehandlingRestTjeneste {
         // gjenoppta behandling ( sparkes i gang asynkront, derav redirect til status url under )
         var behandling = behandlingsprosessTjeneste.hentBehandling(behandlingId);
         if (vilkårsavklaringPåVentTjeneste.kanÅpnes(behandling)) {
+            // Ikke gjenopptaBehandling: åpne() tar behandlingen av vent, og da er «Behandlingen er gjenopptatt» allerede skrevet
             vilkårsavklaringPåVentTjeneste.åpne(behandling);
+            var gruppe = behandlingsprosessTjeneste.asynkInnhentingAvRegisteropplysningerOgKjørProsess(behandling, false);
+            return Redirect.tilBehandlingPollStatus(request, behandling.getUuid(), Optional.of(gruppe));
         }
 
         Optional<String> gruppeOpt = behandlingsprosessTjeneste.gjenopptaBehandling(behandling);

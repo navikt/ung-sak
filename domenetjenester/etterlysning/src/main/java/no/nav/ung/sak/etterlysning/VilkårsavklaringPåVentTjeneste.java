@@ -93,7 +93,7 @@ public class VilkårsavklaringPåVentTjeneste {
             .medAktør(HistorikkAktør.SAKSBEHANDLER)
             .medTittel(faktaaksjonspunkt.getAksjonspunktDefinisjon().getSkjermlenkeType())
             .medLinjer(List.of(HistorikkinnslagLinjeBuilder.plainTekstLinje(
-                "Behandlingen er tatt av vent, og vilkårsavklaring og varsel er åpnet for endring.")))
+                "Vilkårsavklaring og varsel er åpnet for endring.")))
             .build());
     }
 }
