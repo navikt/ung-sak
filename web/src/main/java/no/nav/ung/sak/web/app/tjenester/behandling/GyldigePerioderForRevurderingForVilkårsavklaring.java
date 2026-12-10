@@ -3,6 +3,8 @@ package no.nav.ung.sak.web.app.tjenester.behandling;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import no.nav.fpsak.tidsserie.LocalDateInterval;
+import no.nav.ung.kodeverk.behandling.BehandlingResultatType;
+import no.nav.ung.kodeverk.behandling.BehandlingType;
 import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.kodeverk.vilkår.VilkårType;
@@ -19,6 +21,7 @@ import no.nav.ung.sak.typer.Periode;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -45,15 +48,23 @@ public class GyldigePerioderForRevurderingForVilkårsavklaring implements Gyldig
     public List<ÅrsakOgPerioderDto> utledPerioder(long fagsakId) {
         return VilkårsavklaringÅrsaker.alle().entrySet().stream()
             .map(e -> utledPerioderForVilkår(fagsakId, e.getKey(), e.getValue()))
+            .filter(Objects::nonNull)
             .toList();
     }
 
     private ÅrsakOgPerioderDto utledPerioderForVilkår(long fagsakId, VilkårType vilkårType, BehandlingÅrsakType årsak) {
-        Optional<Behandling> sisteBehandling = behandlingRepository.hentSisteYtelsesBehandlingForFagsakId(fagsakId);
-        List<Periode> perioder = sisteBehandling.map(b -> vilkårResultatRepository.hent(b.getId()))
-            .stream()
-            .map(v -> v.getVilkår(vilkårType))
-            .flatMap(Optional::stream)
+        Optional<Behandling> sisteBehandlingOpt = behandlingRepository.hentSisteYtelsesBehandlingForFagsakId(fagsakId);
+        if (sisteBehandlingOpt.isEmpty()) {
+            return null;
+        }
+
+        Behandling sisteBehandling = sisteBehandlingOpt.get();
+        if (BehandlingType.FØRSTEGANGSSØKNAD.equals(sisteBehandling.getType())
+            && BehandlingResultatType.AVSLÅTT.equals(sisteBehandling.getBehandlingResultatType())) {
+            return null;
+        }
+
+        List<Periode> perioder = vilkårResultatRepository.hent(sisteBehandling.getId()).getVilkår(vilkårType).stream()
             .map(Vilkår::getPerioder)
             .flatMap(Collection::stream)
             .map(VilkårPeriode::getPeriode)
