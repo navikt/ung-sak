@@ -70,7 +70,7 @@ class UngBeregnYtelseStegTest {
         behandlingRepository = ungTestRepositories.repositoryProvider().getBehandlingRepository();
         final var månedsvisTidslinjeUtleder = new MånedsvisTidslinjeUtleder(
             new UnitTestLookupInstanceImpl<>(
-                new UngdomsytelseKvalifiserteYtelsesperioderTjeneste(new UngdomsprogramPeriodeTjeneste(ungdomsprogramPeriodeRepository), ungdomsytelseGrunnlagRepository, behandlingRepository)),
+                new UngdomsytelseKvalifiserteYtelsesperioderTjeneste(new UngdomsprogramPeriodeTjeneste(ungdomsprogramPeriodeRepository), ungdomsytelseGrunnlagRepository)),
             behandlingRepository);
         beregnYtelseSteg = new UngBeregnYtelseSteg(ungdomsytelseGrunnlagRepository,
             tilkjentYtelseRepository,

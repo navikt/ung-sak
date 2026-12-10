@@ -5,15 +5,11 @@ import jakarta.persistence.EntityManager;
 import no.nav.fpsak.tidsserie.LocalDateSegment;
 import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.k9.felles.testutilities.cdi.CdiAwareExtension;
-import no.nav.ung.kodeverk.behandling.BehandlingType;
 import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
-import no.nav.ung.kodeverk.ungdomsytelse.uttak.UngdomsytelseUttakAvslagsårsak;
 import no.nav.ung.sak.behandlingskontroll.FagsakYtelseTypeRef;
 import no.nav.ung.sak.behandlingslager.perioder.UngdomsprogramPeriode;
-import no.nav.ung.sak.behandlingslager.ytelse.sats.UngdomsytelseSatser;
-import no.nav.ung.sak.behandlingslager.ytelse.uttak.UngdomsytelseUttakPeriode;
-import no.nav.ung.sak.behandlingslager.ytelse.uttak.UngdomsytelseUttakPerioder;
+import no.nav.ung.sak.behandlingslager.perioder.UngdomsprogramPeriodeRepository;
 import no.nav.ung.sak.db.util.JpaExtension;
 import no.nav.ung.sak.kontroll.InntektskontrollFritakUtleder;
 import no.nav.ung.sak.kontroll.RelevanteKontrollperioderUtleder;
@@ -23,7 +19,6 @@ import no.nav.ung.sak.test.util.behandling.ungdomsprogramytelse.UngTestRepositor
 import no.nav.ung.sak.test.util.behandling.ungdomsprogramytelse.UngTestScenario;
 import no.nav.ung.sak.trigger.Trigger;
 import no.nav.ung.sak.ytelseperioder.MånedsvisTidslinjeUtleder;
-import no.nav.ung.ytelse.ungdomsprogramytelsen.formidling.scenarioer.BrevScenarioerUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -256,33 +251,18 @@ class UngdomsytelseRelevanteKontrollperioderUtlederTest {
     }
 
     @Test
-    void skal_bruke_forrige_vedtak_som_initiell_tidslinje_ved_forlenget_periode() {
+    void skal_kappe_initiell_tidslinje_mot_initiell_maksdato_ved_forlenget_periode() {
         var fom = LocalDate.of(2025, 1, 6);
-        var forrigeMaksdato = LocalDate.of(2025, 10, 31);
+        var opprinneligMaksdato = LocalDate.of(2025, 10, 31);
         var forlengetMaksdato = LocalDate.of(2025, 12, 26);
-        lagRevurdering(fom, forrigeMaksdato, forlengetMaksdato, List.of(new UngdomsytelseUttakPeriode(fom, forlengetMaksdato, null)));
+        lagBehandling(List.of(new UngdomsprogramPeriode(fom, TIDENES_ENDE)), fom, opprinneligMaksdato, Set.of());
+        new UngdomsprogramPeriodeRepository(entityManager).lagre(behandlingId, List.of(new UngdomsprogramPeriode(fom, TIDENES_ENDE)), true, forlengetMaksdato);
 
         var ytelsesperioder = månedsvisTidslinjeUtleder.finnMånedsvisPeriodisertePerioder(behandlingId);
         var initielleYtelsesperioder = månedsvisTidslinjeUtleder.finnInitielleMånedsvisPeriodisertePerioder(behandlingId);
 
         assertThat(ytelsesperioder.getMaxLocalDate()).isEqualTo(forlengetMaksdato);
-        assertThat(initielleYtelsesperioder.getMaxLocalDate()).isEqualTo(forrigeMaksdato);
-    }
-
-    @Test
-    void skal_ikke_trekke_nytt_avslag_i_uttaket_fra_initiell_tidslinje() {
-        var fom = LocalDate.of(2025, 1, 6);
-        var maksdato = LocalDate.of(2025, 12, 26);
-        var dødsdato = LocalDate.of(2025, 6, 30);
-        lagRevurdering(fom, maksdato, maksdato, List.of(
-            new UngdomsytelseUttakPeriode(fom, dødsdato, null),
-            new UngdomsytelseUttakPeriode(dødsdato.plusDays(1), maksdato, UngdomsytelseUttakAvslagsårsak.SØKERS_DØDSFALL)));
-
-        var ytelsesperioder = månedsvisTidslinjeUtleder.finnMånedsvisPeriodisertePerioder(behandlingId);
-        var initielleYtelsesperioder = månedsvisTidslinjeUtleder.finnInitielleMånedsvisPeriodisertePerioder(behandlingId);
-
-        assertThat(ytelsesperioder.getMaxLocalDate()).isEqualTo(dødsdato);
-        assertThat(initielleYtelsesperioder.getMaxLocalDate()).isEqualTo(maksdato);
+        assertThat(initielleYtelsesperioder.getMaxLocalDate()).isEqualTo(opprinneligMaksdato);
     }
 
     private void lagBehandling(Set<Trigger> triggere) {
@@ -290,42 +270,11 @@ class UngdomsytelseRelevanteKontrollperioderUtlederTest {
     }
 
     private void lagBehandling(List<UngdomsprogramPeriode> programperioder, LocalDate startdato, LocalDate periodeMaksDato, Set<Trigger> triggere) {
-        var repositories = UngTestRepositories.lagAlleUngTestRepositoriesOgAbakusTjeneste(entityManager, null);
-        behandlingId = TestScenarioBuilder.builderMedSøknad()
-            .medSøknadDato(startdato)
-            .medUngTestGrunnlag(lagScenario(programperioder, startdato, periodeMaksDato, null, null, triggere))
-            .buildOgLagreMedUng(repositories)
-            .getId();
-    }
-
-    private void lagRevurdering(LocalDate fom, LocalDate forrigeMaksdato, LocalDate maksdato, List<UngdomsytelseUttakPeriode> uttaksperioder) {
-        var programperioder = List.of(new UngdomsprogramPeriode(fom, TIDENES_ENDE));
-        var repositories = UngTestRepositories.lagAlleUngTestRepositoriesOgAbakusTjeneste(entityManager, null);
-        var builder = TestScenarioBuilder.builderMedSøknad()
-            .medSøknadDato(fom)
-            .medUngTestGrunnlag(lagScenario(programperioder, fom, forrigeMaksdato, null, null, Set.of()));
-        var forrigeBehandling = builder.buildOgLagreMedUng(repositories);
-        forrigeBehandling.avsluttBehandling();
-
-        var satser = new LocalDateTimeline<>(fom, maksdato, BrevScenarioerUtils.lavSatsBuilder(fom).build());
-        var uttak = new UngdomsytelseUttakPerioder(uttaksperioder);
-        uttak.setRegelInput("regelInput");
-        uttak.setRegelSporing("regelSporing");
-        behandlingId = builder
-            .medBehandlingType(BehandlingType.REVURDERING)
-            .medUngTestGrunnlag(lagScenario(programperioder, fom, maksdato, satser, uttak, Set.of()))
-            .medOriginalBehandling(forrigeBehandling, null)
-            .buildOgLagreNyUngBehandlingPåEksisterendeSak(repositories)
-            .getId();
-    }
-
-    private static UngTestScenario lagScenario(List<UngdomsprogramPeriode> programperioder, LocalDate startdato, LocalDate periodeMaksDato,
-                                               LocalDateTimeline<UngdomsytelseSatser> satser, UngdomsytelseUttakPerioder uttak, Set<Trigger> triggere) {
-        return new UngTestScenario(
+        var scenario = new UngTestScenario(
             "Kontrollperiode",
             programperioder,
-            satser,
-            uttak,
+            null,
+            null,
             null,
             null,
             null,
@@ -338,5 +287,11 @@ class UngdomsytelseRelevanteKontrollperioderUtlederTest {
             periodeMaksDato,
             false
         );
+        var repositories = UngTestRepositories.lagAlleUngTestRepositoriesOgAbakusTjeneste(entityManager, null);
+        behandlingId = TestScenarioBuilder.builderMedSøknad()
+            .medSøknadDato(startdato)
+            .medUngTestGrunnlag(scenario)
+            .buildOgLagreMedUng(repositories)
+            .getId();
     }
 }
