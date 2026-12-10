@@ -42,7 +42,7 @@
         <felles.version>13.0.2</felles.version>
         <swagger.version>2.2.56</swagger.version>
         <junit.version>6.1.3</junit.version>
-        <k9format.version>14.1.2</k9format.version>
+        <k9format.version>14.1.3</k9format.version>
         <jackson.version>2.23.0</jackson.version>
         <asm.version>9.11.1</asm.version>
         <kotlin-stdlib.version>2.5.0</kotlin-stdlib.version>
