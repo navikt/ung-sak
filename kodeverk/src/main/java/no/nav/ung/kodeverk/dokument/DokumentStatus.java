@@ -18,6 +18,9 @@ public enum DokumentStatus implements Kodeverdi {
     /** Dokumentet er {@link #MOTTATT}, vurderer om {@link #GYLDIG}/komplett. */
     BEHANDLER("BEHANDLER", "Behandler/vurderer dokument", 2),
 
+    /** Behandling av dokumentet er utsatt. */
+    UTSATT_BEHANDLING("UTSATT", "Utsatt behandling", 2),
+
     /** Dokument mottatt og validert gyldig. */
     GYLDIG("GYLDIG", "Gyldig", 3),
 

@@ -17,6 +17,7 @@ import no.nav.ung.sak.mottak.dokumentmottak.Dokumentmottaker;
 import no.nav.ung.sak.mottak.dokumentmottak.HåndterMottattDokumentTask;
 import no.nav.ung.sak.mottak.dokumentmottak.MottatteDokumentTjeneste;
 import no.nav.ung.sak.mottak.dokumentmottak.Trigger;
+import no.nav.ung.sak.mottak.dokumentmottak.UtsattDokumentbehandlingTjeneste;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -60,6 +61,8 @@ class HåndterMottattDokumentTaskTest {
     private Behandlingsoppretter behandlingsoppretter;
     @Inject
     private MottatteDokumentTjeneste mottatteDokumentTjeneste;
+    @Inject
+    private UtsattDokumentbehandlingTjeneste utsattDokumentbehandlingTjeneste;
     @Inject
     private FagsakRepository fagsakRepository;
     @Inject
@@ -132,7 +135,7 @@ class HåndterMottattDokumentTaskTest {
 
         var prosessTaskData = ProsessTaskData.forProsessTask(HåndterMottattDokumentTask.class);
         prosessTaskData.setFagsakId(fagsak.getId());
-        var håndterMottattDokumentTask = new HåndterMottattDokumentTask(behandlingRepositoryProvider, new UnitTestLookupInstanceImpl<>(innhentDokumentTjeneste), mottatteDokumentTjeneste, dokumentValidatorProvider);
+        var håndterMottattDokumentTask = new HåndterMottattDokumentTask(behandlingRepositoryProvider, new UnitTestLookupInstanceImpl<>(innhentDokumentTjeneste), mottatteDokumentTjeneste, dokumentValidatorProvider, utsattDokumentbehandlingTjeneste);
 
         var e = assertThrows(TekniskException.class, () -> håndterMottattDokumentTask.prosesser(prosessTaskData));
         assertThat(e.getMessage()).isEqualTo("K9-653311:Behandling [" + behandling.getId() + "] pågår, avventer å håndtere mottatt dokument til det er prosessert");
