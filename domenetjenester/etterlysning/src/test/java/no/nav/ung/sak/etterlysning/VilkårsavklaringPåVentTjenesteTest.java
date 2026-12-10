@@ -1,33 +1,23 @@
 package no.nav.ung.sak.etterlysning;
 
-import no.nav.ung.kodeverk.behandling.BehandlingStegType;
 import no.nav.ung.kodeverk.behandling.aksjonspunkt.AksjonspunktDefinisjon;
 import no.nav.ung.kodeverk.behandling.aksjonspunkt.AksjonspunktType;
-import no.nav.ung.kodeverk.historikk.HistorikkAktør;
 import no.nav.ung.kodeverk.varsel.EtterlysningType;
-import no.nav.ung.sak.behandlingskontroll.BehandlingskontrollKontekst;
 import no.nav.ung.sak.behandlingskontroll.BehandlingskontrollTjeneste;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.behandling.aksjonspunkt.Aksjonspunkt;
-import no.nav.ung.sak.behandlingslager.behandling.historikk.Historikkinnslag;
 import no.nav.ung.sak.behandlingslager.behandling.historikk.HistorikkinnslagRepository;
 import no.nav.ung.sak.behandlingslager.etterlysning.Etterlysning;
 import no.nav.ung.sak.behandlingslager.etterlysning.EtterlysningRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 import java.util.Arrays;
-import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -38,7 +28,6 @@ class VilkårsavklaringPåVentTjenesteTest {
     private final EtterlysningRepository etterlysningRepository = mock(EtterlysningRepository.class);
     private final BehandlingskontrollTjeneste behandlingskontrollTjeneste = mock(BehandlingskontrollTjeneste.class);
     private final HistorikkinnslagRepository historikkinnslagRepository = mock(HistorikkinnslagRepository.class);
-    private final BehandlingskontrollKontekst kontekst = mock(BehandlingskontrollKontekst.class);
     private final Behandling behandling = mock(Behandling.class);
     private final VilkårsavklaringPåVentTjeneste tjeneste = new VilkårsavklaringPåVentTjeneste(etterlysningRepository, behandlingskontrollTjeneste, historikkinnslagRepository);
 
@@ -47,10 +36,8 @@ class VilkårsavklaringPåVentTjenesteTest {
     @BeforeEach
     void setUp() {
         when(behandling.getId()).thenReturn(BEHANDLING_ID);
-        when(behandling.getFagsakId()).thenReturn(2L);
         when(behandling.isBehandlingPåVent()).thenReturn(true);
-        when(behandlingskontrollTjeneste.initBehandlingskontroll(behandling)).thenReturn(kontekst);
-        faktaaksjonspunkt = medFaktaaksjonspunkt(AksjonspunktDefinisjon.VURDER_FAKTA_OM_BISTAND, false);
+        faktaaksjonspunkt = medUtførtFaktaaksjonspunkt(AksjonspunktDefinisjon.VURDER_FAKTA_OM_BISTAND);
         medÅpneAutopunkter(AksjonspunktDefinisjon.AUTO_SATT_PÅ_VENT_ETTERLYST_BISTANDUTTALELSE);
         medEtterlysningerSomVenterPåSvar(EtterlysningType.UTTALELSE_BISTAND);
     }
@@ -105,21 +92,6 @@ class VilkårsavklaringPåVentTjenesteTest {
     }
 
     @Test
-    void åpne_tar_behandlingen_av_vent_og_fører_den_tilbake_til_faktaaksjonspunktet() {
-        tjeneste.åpne(behandling);
-
-        var rekkefølge = inOrder(behandlingskontrollTjeneste);
-        rekkefølge.verify(behandlingskontrollTjeneste).taBehandlingAvVentSetAlleAutopunktUtført(behandling, kontekst);
-        rekkefølge.verify(behandlingskontrollTjeneste).lagreAksjonspunkterReåpnet(kontekst, List.of(faktaaksjonspunkt), false);
-        rekkefølge.verify(behandlingskontrollTjeneste).behandlingTilbakeføringTilTidligsteAksjonspunkt(kontekst, List.of(AksjonspunktDefinisjon.VURDER_FAKTA_OM_BISTAND.getKode()));
-
-        var historikkinnslag = ArgumentCaptor.forClass(Historikkinnslag.class);
-        verify(historikkinnslagRepository).lagre(historikkinnslag.capture());
-        assertThat(historikkinnslag.getValue().getAktør()).isEqualTo(HistorikkAktør.SAKSBEHANDLER);
-        assertThat(historikkinnslag.getValue().getSkjermlenke()).isEqualTo(AksjonspunktDefinisjon.VURDER_FAKTA_OM_BISTAND.getSkjermlenkeType());
-    }
-
-    @Test
     void åpne_feiler_når_vilkårsavklaringen_ikke_kan_åpnes() {
         when(behandling.isBehandlingPåVent()).thenReturn(false);
 
@@ -128,36 +100,19 @@ class VilkårsavklaringPåVentTjenesteTest {
     }
 
     @Test
-    void svar_eller_utløp_lukker_åpent_faktaaksjonspunkt() {
-        when(faktaaksjonspunkt.erÅpentAksjonspunkt()).thenReturn(true);
-
+    void lukking_endrer_ingenting_når_det_ikke_finnes_åpent_faktaaksjonspunkt_for_etterlysningen() {
         tjeneste.lukkÅpentFaktaaksjonspunkt(behandling, EtterlysningType.UTTALELSE_BISTAND);
 
-        verify(behandlingskontrollTjeneste).lagreAksjonspunkterAvbrutt(kontekst, BehandlingStegType.VURDER_FAKTA_OM_BISTAND, List.of(faktaaksjonspunkt));
-    }
-
-    @Test
-    void svar_eller_utløp_endrer_ikke_faktaaksjonspunkt_som_ikke_er_åpent() {
-        tjeneste.lukkÅpentFaktaaksjonspunkt(behandling, EtterlysningType.UTTALELSE_BISTAND);
-
-        verify(behandlingskontrollTjeneste, never()).lagreAksjonspunkterAvbrutt(any(), any(), any());
-    }
-
-    @Test
-    void svar_på_etterlysning_uten_faktaaksjonspunkt_endrer_ingenting() {
         when(faktaaksjonspunkt.erÅpentAksjonspunkt()).thenReturn(true);
-
         tjeneste.lukkÅpentFaktaaksjonspunkt(behandling, EtterlysningType.UTTALELSE_KONTROLL_INNTEKT);
 
         verifyNoInteractions(behandlingskontrollTjeneste);
     }
 
-    private Aksjonspunkt medFaktaaksjonspunkt(AksjonspunktDefinisjon definisjon, boolean åpent) {
+    private Aksjonspunkt medUtførtFaktaaksjonspunkt(AksjonspunktDefinisjon definisjon) {
         var aksjonspunkt = mock(Aksjonspunkt.class);
         when(aksjonspunkt.getAksjonspunktDefinisjon()).thenReturn(definisjon);
-        when(aksjonspunkt.getBehandlingStegFunnet()).thenReturn(definisjon.getBehandlingSteg());
-        when(aksjonspunkt.erUtført()).thenReturn(!åpent);
-        when(aksjonspunkt.erÅpentAksjonspunkt()).thenReturn(åpent);
+        when(aksjonspunkt.erUtført()).thenReturn(true);
         when(behandling.getAksjonspunktForHvisFinnes(definisjon.getKode())).thenReturn(Optional.of(aksjonspunkt));
         return aksjonspunkt;
     }

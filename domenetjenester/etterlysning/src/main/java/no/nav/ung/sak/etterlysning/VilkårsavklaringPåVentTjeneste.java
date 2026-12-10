@@ -58,7 +58,13 @@ public class VilkårsavklaringPåVentTjeneste {
             .filter(Aksjonspunkt::erÅpentAksjonspunkt)
             .ifPresent(faktaaksjonspunkt -> {
                 var kontekst = behandlingskontrollTjeneste.initBehandlingskontroll(behandling);
-                behandlingskontrollTjeneste.lagreAksjonspunkterAvbrutt(kontekst, faktaaksjonspunkt.getBehandlingStegFunnet(), List.of(faktaaksjonspunkt));
+                // Brukeren har svart på etterlysningen tilhørende den opprinnelige faktaavklaringen gjort med aksjonspunktet.
+                // Det midlertidige opprettede aksjonspunktet lukkes dermed med status FERDIG istedenfor AVBRUTT for å bevare historikken.
+                behandlingskontrollTjeneste.lagreAksjonspunkterUtført(
+                    kontekst,
+                    faktaaksjonspunkt.getBehandlingStegFunnet(),
+                    faktaaksjonspunkt,
+                    faktaaksjonspunkt.getBegrunnelse());
             });
     }
 
