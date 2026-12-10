@@ -25,6 +25,7 @@ import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårResultatReposit
 import no.nav.ung.sak.behandlingslager.perioder.UngdomsprogramPeriodeRepository;
 import no.nav.ung.sak.db.util.JpaExtension;
 import no.nav.ung.sak.domene.registerinnhenting.InformasjonselementerUtleder;
+import no.nav.ung.sak.etterlysning.VilkårsavklaringPåVentTjeneste;
 import no.nav.ung.sak.kontrakt.ResourceLink;
 import no.nav.ung.sak.produksjonsstyring.totrinn.TotrinnTjeneste;
 import no.nav.ung.sak.test.util.behandling.ungdomsprogramytelse.TestScenarioBuilder;
@@ -61,6 +62,9 @@ public class BehandlingDtoTjenesteImplTest {
     private UngdomsprogramPeriodeRepository ungdomsprogramPeriodeRepository;
 
     @Inject
+    private VilkårsavklaringPåVentTjeneste vilkårsavklaringPåVentTjeneste;
+
+    @Inject
     @Any
     private Instance<InformasjonselementerUtleder> informasjonselementer;
 
@@ -72,7 +76,7 @@ public class BehandlingDtoTjenesteImplTest {
     public void setUp() {
         existingRoutes = RestUtils.getRoutes();
         tjeneste = new BehandlingDtoTjeneste(behandlingRepository, behandlingAnsvarligRepository, behandlingVedtakRepository, søknadRepository, tilbakekrevingRepository, vilkårResultatRepository,
-            totrinnTjeneste, ungdomsprogramPeriodeRepository, informasjonselementer);
+            totrinnTjeneste, ungdomsprogramPeriodeRepository, vilkårsavklaringPåVentTjeneste, informasjonselementer);
     }
 
     @Test

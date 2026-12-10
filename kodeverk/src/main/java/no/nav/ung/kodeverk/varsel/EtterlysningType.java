@@ -8,6 +8,7 @@ import no.nav.ung.kodeverk.behandling.aksjonspunkt.Venteårsak;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 
 import static no.nav.ung.kodeverk.behandling.aksjonspunkt.AksjonspunktDefinisjon.AUTO_SATT_PÅ_VENT_ETTERLYST_AKTIVITETUTTALELSE;
 import static no.nav.ung.kodeverk.behandling.aksjonspunkt.AksjonspunktDefinisjon.AUTO_SATT_PÅ_VENT_ETTERLYST_BISTANDUTTALELSE;
@@ -15,6 +16,10 @@ import static no.nav.ung.kodeverk.behandling.aksjonspunkt.AksjonspunktDefinisjon
 import static no.nav.ung.kodeverk.behandling.aksjonspunkt.AksjonspunktDefinisjon.AUTO_SATT_PÅ_VENT_ETTERLYST_BOSTEDUTTALELSE;
 import static no.nav.ung.kodeverk.behandling.aksjonspunkt.AksjonspunktDefinisjon.AUTO_SATT_PÅ_VENT_ETTERLYST_INNTEKTUTTALELSE;
 import static no.nav.ung.kodeverk.behandling.aksjonspunkt.AksjonspunktDefinisjon.AUTO_SATT_PÅ_VENT_REVURDERING;
+import static no.nav.ung.kodeverk.behandling.aksjonspunkt.AksjonspunktDefinisjon.VURDER_FAKTA_OM_AKTIVITET;
+import static no.nav.ung.kodeverk.behandling.aksjonspunkt.AksjonspunktDefinisjon.VURDER_FAKTA_OM_ANDRE_LIVSOPPHOLDSYTELSER;
+import static no.nav.ung.kodeverk.behandling.aksjonspunkt.AksjonspunktDefinisjon.VURDER_FAKTA_OM_BISTAND;
+import static no.nav.ung.kodeverk.behandling.aksjonspunkt.AksjonspunktDefinisjon.VURDER_FAKTA_OM_BOSTED;
 
 @LegacyKodeverdiJsonValue // Serialiserast som kode string i default object mapper
 public enum EtterlysningType implements Kodeverdi {
@@ -102,6 +107,16 @@ public enum EtterlysningType implements Kodeverdi {
             }
             default -> throw new IllegalArgumentException("Ukjent etterlysningstype: " + this);
         }
+    }
+
+    public Optional<AksjonspunktDefinisjon> tilFaktaaksjonspunkt() {
+        return switch (this) {
+            case UTTALELSE_BOSTED -> Optional.of(VURDER_FAKTA_OM_BOSTED);
+            case UTTALELSE_BISTAND -> Optional.of(VURDER_FAKTA_OM_BISTAND);
+            case UTTALELSE_AKTIVITET -> Optional.of(VURDER_FAKTA_OM_AKTIVITET);
+            case UTTALELSE_ANDRE_LIVSOPPHOLDSYTELSER -> Optional.of(VURDER_FAKTA_OM_ANDRE_LIVSOPPHOLDSYTELSER);
+            default -> Optional.empty();
+        };
     }
 
     public Venteårsak mapTilVenteårsak() {

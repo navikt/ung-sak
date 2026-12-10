@@ -11,6 +11,14 @@
 - `migreringer`: Flyway-migreringer og databaseskjema-initialisering.
 - `formidling` og `formidling-pdfgen-templates`: dokumentgenerering.
 
+## Domain Notes: Vilkårsavklaring på vent
+- Å åpne en vilkårsavklaring som står på vent er en vanlig gjenopptakelse (`POST /behandlinger/gjenoppta`). Backend oppdager selv at behandlingen venter på en vilkårsavklaring og gjenåpner faktaaksjonspunktet før behandlingen gjenopptas, uten å endre etterlysningen, oppgaven eller fristen.
+- Logikken ligger i `VilkårsavklaringPåVentTjeneste` (`domenetjenester/etterlysning`). Frontend styres av `BehandlingOperasjonerDto.behandlingKanApneVilkarsavklaring`.
+- Koblingen mellom etterlysning og faktaaksjonspunkt ligger i `EtterlysningType.tilFaktaaksjonspunkt()`.
+- Når saksbehandler løser faktaaksjonspunktet på nytt, avgjør oppdatereren om etterlysningen og oppgaven beholdes, erstattes eller avbrytes. Oppgaver settes aldri til `LØST`.
+- Svar (`GenerellOppgaveBekreftelseHåndterer`) eller utløp (`EtterlysningProssesseringTjeneste.settTilUtløpt`) avbryter et åpent faktaaksjonspunkt, slik at behandlingen går videre til vilkårssteget.
+- Ikke gjeninnfør den gamle løsningen med unntak i `AksjonspunktRestTjeneste`.
+
 ## Domain Notes: Forlenget periode
 - `UngdomsprogramMaksPeriode` er sentral modell for maks varighet og inneholder `harForlengetPeriode`, `periodeMaksDato` og hjemmel.
 - `periodeMaksDato` fra register er kilde til sannhet for maksdato. Unngaa lokal materialisering av sluttdato for aapne perioder.
