@@ -15,8 +15,10 @@ import jakarta.persistence.LockModeType;
 import jakarta.persistence.TypedQuery;
 
 import no.nav.k9.felles.jpa.HibernateVerktøy;
+import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.kodeverk.dokument.Brevkode;
 import no.nav.ung.kodeverk.dokument.DokumentStatus;
+import no.nav.ung.sak.behandlingslager.fagsak.Fagsak;
 import no.nav.ung.sak.typer.JournalpostId;
 
 @Dependent
@@ -129,6 +131,26 @@ public class MottatteDokumentRepository {
             .setParameter("param", fagsakId)
             .setParameter("journalpostIder", journalpostIder)
             .setParameter("status", statusParam)
+            .getResultList();
+    }
+
+    public List<Long> hentFagsakIderMedDokumenterUtenBehandling(FagsakYtelseType ytelseType, Brevkode brevkode, DokumentStatus... statuser) {
+        if (statuser == null || statuser.length == 0) {
+            return List.of();
+        }
+        return entityManager.createQuery("""
+                select distinct m.fagsakId
+                from MottattDokument m, Fagsak f
+                where m.fagsakId = f.id
+                  and f.ytelseType = :ytelseType
+                  and m.type = :brevkode
+                  and m.status in (:statuser)
+                  and m.behandlingId is null
+                order by m.fagsakId
+                """, Long.class)
+            .setParameter("ytelseType", ytelseType)
+            .setParameter("brevkode", brevkode)
+            .setParameter("statuser", List.of(statuser))
             .getResultList();
     }
 

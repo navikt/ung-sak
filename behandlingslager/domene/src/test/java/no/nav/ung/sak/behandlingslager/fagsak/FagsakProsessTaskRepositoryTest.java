@@ -521,6 +521,32 @@ class FagsakProsessTaskRepositoryTest {
         assertThat(fagsakIder).containsOnlyOnce(fagsakId).doesNotContain(annenFagsakId);
     }
 
+    @Test
+    void finnStatuserForTaskPåFagsak_skal_filtrere_på_fagsak_og_tasktype_og_ta_med_nullable_koblingsfelter() {
+        lagreKobletTask(fagsakId, "A", ProsessTaskStatus.KLAR);
+        lagreKobletTask(fagsakId, "A", ProsessTaskStatus.FERDIG);
+        lagreKobletTask(fagsakId, "A", ProsessTaskStatus.FEILET);
+        lagreKobletTask(fagsakId, "A", ProsessTaskStatus.FEILET);
+        lagreKobletTask(fagsakId, "B", ProsessTaskStatus.SUSPENDERT);
+
+        Fagsak annenFagsak = Fagsak.opprettNy(FagsakYtelseType.PLEIEPENGER_SYKT_BARN, AktørId.dummy(), mock(Saksnummer.class), LocalDate.now(), null);
+        Long annenFagsakId = fagsakRepository.opprettNy(annenFagsak);
+        lagreKobletTask(annenFagsakId, "A", ProsessTaskStatus.KJOERT);
+        entityManager.flush();
+        entityManager.clear();
+
+        Set<ProsessTaskStatus> statuser = fagsakProsessTaskRepository.finnStatuserForTaskPåFagsak(fagsakId, "A");
+
+        assertThat(statuser).containsExactlyInAnyOrder(ProsessTaskStatus.KLAR, ProsessTaskStatus.FERDIG, ProsessTaskStatus.FEILET);
+    }
+
+    private void lagreKobletTask(Long kobletFagsakId, String taskType, ProsessTaskStatus status) {
+        ProsessTaskData task = ProsessTaskData.forTaskType(new TaskType(taskType));
+        task.setStatus(status);
+        fagsakProsessTaskRepository.lagreNyGruppe(task);
+        fagsakProsessTaskRepository.lagre(new FagsakProsessTask(kobletFagsakId, null, task.getId(), null, task.getTaskType()));
+    }
+
     /** Kobling til en prosesstask som ikke lenger finnes, slik ryddProsessTasks har etterlatt i prod. */
     private Long lagKoblingUtenProsessTask(Long gruppeSekvensNr) {
         ProsessTaskData task = lagTask(taskTypeC, ProsessTaskStatus.KLAR);

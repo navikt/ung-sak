@@ -14,3 +14,26 @@ Modulen brukes av Vedtaksløsningen (saksbehandlers arbeidsflate)
 ## Integrasjoner
 
 * Vedtaksløsningen (applikasjonstjenester og behandlingslager)
+
+## Utsatte aktivitetspengesøknader
+
+Nye aktivitetspengesøknader venter dersom en behandling på samme fagsak har en årsak fra
+`VilkårsavklaringÅrsaker.alleÅrsaker()` og ikke er `AVSLUTTET`. Ventingen gjelder også under
+iverksetting. Dokumentet får status `UTSATT_BEHANDLING` (lagret som `UTSATT`) uten å knyttes
+til behandling. Andre dokumenttyper følger vanlig mottaksflyt.
+
+Når en behandling avsluttes, oppretter `UtsattDokumentbehandlingObserver` tasken
+`mottak.gjenopptaUtsatteDokumenter`. Den kontrollerer sperren på nytt under fagsakslås og
+setter dokumentet til `BEHANDLER` når ingen behandling lenger blokkerer. Statusendring og
+eventuell opprettelse av `HåndterMottattDokumentTask` skjer i samme transaksjon.
+Eksisterende aktive håndteringstasker gjenbrukes. Feilede eller suspenderte tasker må
+håndteres gjennom vanlig forvaltning, ikke erstattes automatisk.
+
+`batch.gjenopptaUtsatteDokumenter` kjører daglig klokken 06 og bruker samme gjenopptak for
+utsatte dokumenter og aktivitetspengesøknader som har `BEHANDLER` uten behandling.
+Batchen gjenoppretter dermed manglende håndteringstasker.
+
+Før statusen tas i bruk, må alle appinstanser som kan lese dokumentene støtte koden
+`UTSATT`. Ved overlapp mellom gamle og nye instanser trengs en release med lesestøtte før
+en release som skriver statusen. Rollback til en versjon uten lesestøtte er ikke trygg
+så lenge databasen inneholder denne koden.
