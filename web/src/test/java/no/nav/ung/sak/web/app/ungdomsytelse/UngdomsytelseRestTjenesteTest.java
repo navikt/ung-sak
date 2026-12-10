@@ -57,7 +57,7 @@ class UngdomsytelseRestTjenesteTest {
             ungdomsytelseGrunnlagRepository,
             new UngdomsprogramPeriodeTjeneste(ungdomsprogramPeriodeRepository),
             tilkjentYtelseRepository,
-            new MånedsvisTidslinjeUtleder(new UnitTestLookupInstanceImpl<KvalifiserteYtelsesperioderTjeneste>(new UngdomsytelseKvalifiserteYtelsesperioderTjeneste(new UngdomsprogramPeriodeTjeneste(ungdomsprogramPeriodeRepository), ungdomsytelseGrunnlagRepository)), behandlingRepository)
+            new MånedsvisTidslinjeUtleder(new UnitTestLookupInstanceImpl<KvalifiserteYtelsesperioderTjeneste>(new UngdomsytelseKvalifiserteYtelsesperioderTjeneste(new UngdomsprogramPeriodeTjeneste(ungdomsprogramPeriodeRepository), ungdomsytelseGrunnlagRepository, behandlingRepository)), behandlingRepository)
         );
 
 

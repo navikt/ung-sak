@@ -6,6 +6,7 @@ import no.nav.fpsak.tidsserie.LocalDateInterval;
 import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.sak.behandlingskontroll.FagsakYtelseTypeRef;
+import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepository;
 import no.nav.ung.sak.behandlingslager.ytelse.UngdomsytelseGrunnlagRepository;
 import no.nav.ung.sak.ytelseperioder.KvalifiserteYtelsesperioderTjeneste;
 import no.nav.ung.ytelse.ungdomsprogramytelsen.ungdomsprogrammet.UngdomsprogramPeriodeTjeneste;
@@ -16,11 +17,15 @@ public class UngdomsytelseKvalifiserteYtelsesperioderTjeneste implements Kvalifi
 
     private UngdomsprogramPeriodeTjeneste ungdomsprogramPeriodeTjeneste;
     private UngdomsytelseGrunnlagRepository ungdomsytelseGrunnlagRepository;
+    private BehandlingRepository behandlingRepository;
 
     @Inject
-    public UngdomsytelseKvalifiserteYtelsesperioderTjeneste(UngdomsprogramPeriodeTjeneste ungdomsprogramPeriodeTjeneste, UngdomsytelseGrunnlagRepository ungdomsytelseGrunnlagRepository) {
+    public UngdomsytelseKvalifiserteYtelsesperioderTjeneste(UngdomsprogramPeriodeTjeneste ungdomsprogramPeriodeTjeneste,
+                                                            UngdomsytelseGrunnlagRepository ungdomsytelseGrunnlagRepository,
+                                                            BehandlingRepository behandlingRepository) {
         this.ungdomsprogramPeriodeTjeneste = ungdomsprogramPeriodeTjeneste;
         this.ungdomsytelseGrunnlagRepository = ungdomsytelseGrunnlagRepository;
+        this.behandlingRepository = behandlingRepository;
     }
 
     public UngdomsytelseKvalifiserteYtelsesperioderTjeneste() {
@@ -38,13 +43,15 @@ public class UngdomsytelseKvalifiserteYtelsesperioderTjeneste implements Kvalifi
     }
 
     /**
-     * Kappes mot samme maksdato som gjeldende tidslinje. Ellers gir en flyttet maksdato (f.eks. forlenget periode)
-     * en falsk endring i perioder som skal kontrolleres.
+     * Ytelsesperiodene i forrige vedtak, slik at endringer i denne behandlingen (forlenget periode, avslag i uttaket) blir synlige.
+     * Uten forrige vedtak brukes første periodegrunnlag i behandlingen, slik at rapporteringsoppgaver kan ryddes
+     * også mens førstegangsbehandlingen er åpen.
      */
     @Override
     public LocalDateTimeline<Boolean> finnInitiellPeriodeTidslinje(Long behandlingId) {
-        return kappMotGjeldendeMaksdato(ungdomsprogramPeriodeTjeneste.finnInitiellPeriodeTidslinje(behandlingId), behandlingId)
-            .disjoint(finnAvslåttUttakTidslinje(behandlingId));
+        return behandlingRepository.hentBehandling(behandlingId).getOriginalBehandlingId()
+            .map(this::finnPeriodeTidslinje)
+            .orElseGet(() -> kappMotGjeldendeMaksdato(ungdomsprogramPeriodeTjeneste.finnInitiellPeriodeTidslinje(behandlingId), behandlingId));
     }
 
     private LocalDateTimeline<Boolean> kappMotGjeldendeMaksdato(LocalDateTimeline<Boolean> tidslinje, Long behandlingId) {
