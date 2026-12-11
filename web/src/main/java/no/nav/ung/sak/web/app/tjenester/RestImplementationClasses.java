@@ -102,7 +102,8 @@ public class RestImplementationClasses {
         classes.add(TilleggsstonaderRestTjeneste.class);
         classes.add(EksternYtelseRestTjeneste.class);
 
-        // Forvaltningstjenester - fjernes løpende
+        // Forvaltningstjenester
+        classes.add(ForvaltningInntektskontrollRestTjeneste.class);
         classes.add(ProsessTaskRestTjeneste.class);
         classes.add(ForvaltningAksjonspunktSammendragRestTjeneste.class);
         classes.add(ForvaltningTestRestTjeneste.class);
