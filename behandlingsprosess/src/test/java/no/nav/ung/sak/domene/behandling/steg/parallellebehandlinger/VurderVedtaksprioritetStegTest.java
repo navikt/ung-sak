@@ -113,6 +113,7 @@ class VurderVedtaksprioritetStegTest {
         steg = new VurderVedtaksprioritetSteg(behandlingRepository, new FagsakLåsRepository(entityManager), tjeneste, synkroniseringTaskOppretter);
 
         førstegangsbehandling = TestScenarioBuilder.builderMedSøknad().lagre(repositoryProvider);
+        when(relevanteKontrollperioderUtleder.utledPerioderForKontrollAvInntekt(any())).thenReturn(LocalDateTimeline.empty());
     }
 
     @Test
