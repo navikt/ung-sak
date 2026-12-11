@@ -243,7 +243,7 @@ public class BehandlingProsesseringTjenesteImpl implements BehandlingProsesserin
                 log.info("Innhenter registerdata på nytt for å sjekke endringer for behandling: {}", behandlingId);
                 leggTilTasksForInnhentRegisterdataPåNytt(behandling, gruppe, skalUtledeÅrsaker);
             } else {
-                log.info("Sjekker om det har tilkommet nye inntektsmeldinger for behandling: {}", behandlingId);
+                log.info("Legger til tasker for diff for behandling: {}", behandlingId);
                 leggTilTaskForDiffOgReposisjoner(behandling, gruppe, skalUtledeÅrsaker);
             }
         }
@@ -356,14 +356,7 @@ public class BehandlingProsesseringTjenesteImpl implements BehandlingProsesserin
     }
 
     private boolean skalInnhentePersonopplysningerPåNytt(Behandling behandling) {
-        return !behandling.erRevurdering() || BehandlingÅrsakType.årsakerForInnhentingAvPersonopplysninger().stream().anyMatch(behandling.getBehandlingÅrsakerTyper()::contains);
-    }
-
-    private boolean skalInnhenteProgramperioder(Behandling behandling) {
-        if (behandling.getFagsakYtelseType() != FagsakYtelseType.UNGDOMSYTELSE) {
-            return false;
-        }
-        return !behandling.erRevurdering() || BehandlingÅrsakType.årsakerForInnhentingAvProgramperiode().stream().anyMatch(behandling.getBehandlingÅrsakerTyper()::contains);
+        return behandling.erFørstegangsbehandling() || BehandlingÅrsakType.årsakerForInnhentingAvPersonopplysninger().stream().anyMatch(behandling.getBehandlingÅrsakerTyper()::contains);
     }
 
     private boolean skalInnhenteInntektOgYtelser(Behandling behandling) {

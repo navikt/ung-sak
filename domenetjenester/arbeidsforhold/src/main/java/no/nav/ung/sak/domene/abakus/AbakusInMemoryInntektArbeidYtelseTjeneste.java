@@ -65,6 +65,11 @@ public class AbakusInMemoryInntektArbeidYtelseTjeneste implements InntektArbeidY
     }
 
     @Override
+    public void synkroniserGrunnlagFraKilde(Long kildeBehandlingId, Long målBehandlingId, Set<Dataset> dataset) {
+        kopierGrunnlagFraEksisterendeBehandling(kildeBehandlingId, målBehandlingId, dataset);
+    }
+
+    @Override
     public void kopierGrunnlagFraEksisterendeBehandling(Long fraBehandlingId, Long tilBehandlingId, Set<Dataset> dataset) {
         Optional<InntektArbeidYtelseGrunnlag> origAggregat = hentInntektArbeidYtelseGrunnlagForBehandling(fraBehandlingId);
         origAggregat.ifPresent(orig -> {

@@ -63,6 +63,7 @@ public class AbakusTjeneste {
     private URI endpointMottaOppgittOpptjeningV2;
     private URI endpointOverstyrtOppgittOpptjening;
     private URI endpointKopierGrunnlag;
+    private URI endpointSynkroniserGrunnlag;
     private URI endpointOppdaterAktørId;
 
 
@@ -96,6 +97,7 @@ public class AbakusTjeneste {
         this.endpointMottaOppgittOpptjeningV2 = toUri("/api/iay/oppgitt/v2/motta");
         this.endpointOverstyrtOppgittOpptjening = toUri("/api/iay/oppgitt/v1/overstyr");
         this.endpointKopierGrunnlag = toUri("/api/iay/grunnlag/v1/kopier");
+        this.endpointSynkroniserGrunnlag = toUri("/api/iay/grunnlag/v1/synkroniser");
         this.innhentRegisterdata = toUri("/api/registerdata/v1/innhent/async");
         this.endpointOppdaterAktørId = toUri("/api/forvaltning/oppdaterAktoerId");
     }
@@ -203,6 +205,30 @@ public class AbakusTjeneste {
             if (responseCode != HttpStatus.SC_OK) {
                 String responseBody = EntityUtils.toString(httpResponse.getEntity());
                 String feilmelding = "Kunne ikke lagre oppgitt opptjening for behandling: " + behandlingRef + " til abakus: " + httpPost.getURI()
+                    + ", HTTP status=" + httpResponse.getStatusLine() + ". HTTP Errormessage=" + responseBody;
+
+                if (responseCode == HttpStatus.SC_BAD_REQUEST) {
+                    throw AbakusTjenesteFeil.FEIL.feilKallTilAbakus(feilmelding).toException();
+                } else {
+                    throw AbakusTjenesteFeil.FEIL.feilVedKallTilAbakus(feilmelding).toException();
+                }
+            }
+        }
+    }
+
+    public void synkroniserGrunnlag(KopierGrunnlagRequest request) throws IOException {
+        var json = iayJsonWriter.writeValueAsString(request);
+
+        HttpPost httpPost = new HttpPost(endpointSynkroniserGrunnlag);
+        httpPost.setEntity(new StringEntity(json, ContentType.APPLICATION_JSON));
+
+        log.info("Synkroniserer grunnlag fra (behandlingUUID={}) til (behandlingUUID={}) i Abakus", request.getGammelReferanse(), request.getNyReferanse());
+        try (var httpResponse = restClient.execute(httpPost)) {
+            int responseCode = httpResponse.getStatusLine().getStatusCode();
+            if (responseCode != HttpStatus.SC_OK) {
+                String responseBody = EntityUtils.toString(httpResponse.getEntity());
+                String feilmelding = "Feilet med å synkronisere grunnlag fra (behandlingUUID=" + request.getGammelReferanse() + ") til (behandlingUUID=" + request.getNyReferanse() + ") i Abakus: "
+                    + httpPost.getURI()
                     + ", HTTP status=" + httpResponse.getStatusLine() + ". HTTP Errormessage=" + responseBody;
 
                 if (responseCode == HttpStatus.SC_BAD_REQUEST) {
