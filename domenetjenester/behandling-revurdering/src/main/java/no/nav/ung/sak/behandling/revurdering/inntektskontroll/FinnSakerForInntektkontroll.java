@@ -53,7 +53,16 @@ public class FinnSakerForInntektkontroll {
 
     List<Fagsak> finnFagsaker(LocalDate fom, LocalDate tom) {
         var fagsaker = fagsakRepository.hentAlleFagsakerSomOverlapper(fom, tom, STØTTEDE_YTELSE_TYPER);
-        return fagsaker.stream().filter(f -> finnÅrsakerTilIngenKontroll(fom, tom, f.getId()).isEmpty()).toList();
+        return fagsaker.stream()
+            .map(Fagsak::getId)
+            .map(this::hentRelevantBehandling)
+            .flatMap(Optional::stream)
+            .filter(behandling -> !erAlleredeMarkertForKontroll(behandling, fom, tom))
+            .filter(behandling -> !harIkkePeriodeSomGirInntektskontroll(behandling, fom, tom))
+            .filter(behandling -> !harIngenInnvilgetEllerIkkeVurderteVilkår(behandling, fom, tom))
+            .filter(behandling -> !harUtførtKontroll(behandling, fom, tom))
+            .map(Behandling::getFagsak)
+            .toList();
     }
 
     public List<IngenKontrollÅrsak> finnÅrsakerTilIngenKontroll(LocalDate fom, LocalDate tom, long fagsakId) {
