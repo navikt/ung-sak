@@ -9,6 +9,7 @@ import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.sak.behandlingskontroll.FagsakYtelseTypeRef;
 import no.nav.ung.sak.behandlingslager.perioder.UngdomsprogramPeriode;
+import no.nav.ung.sak.behandlingslager.perioder.UngdomsprogramPeriodeRepository;
 import no.nav.ung.sak.db.util.JpaExtension;
 import no.nav.ung.sak.kontroll.InntektskontrollFritakUtleder;
 import no.nav.ung.sak.kontroll.RelevanteKontrollperioderUtleder;
@@ -26,6 +27,7 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.Set;
 
+import static no.nav.ung.sak.domene.typer.tid.AbstractLocalDateInterval.TIDENES_ENDE;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -232,27 +234,62 @@ class UngdomsytelseRelevanteKontrollperioderUtlederTest {
         assertTrue(resultat.isEmpty());
     }
 
+    @Test
+    void skal_ikke_kontrollere_måned_etter_maksdato_når_fagsakperioden_går_forbi_maksdato() {
+        // Maksdato er fredag 30.10, og fagsakperioden går over helgen og inn i november
+        var fom = LocalDate.of(2025, 11, 3);
+        var maksdato = LocalDate.of(2026, 10, 30);
+        lagBehandling(List.of(new UngdomsprogramPeriode(fom, TIDENES_ENDE)), fom, maksdato, Set.of());
+
+        var ytelsesperioder = månedsvisTidslinjeUtleder.finnMånedsvisPeriodisertePerioder(behandlingId);
+        var initielleYtelsesperioder = månedsvisTidslinjeUtleder.finnInitielleMånedsvisPeriodisertePerioder(behandlingId);
+        var relevantForKontroll = relevanteKontrollperioderUtleder.utledPerioderRelevantForKontrollAvInntekt(behandlingId);
+
+        assertThat(ytelsesperioder.getMaxLocalDate()).isEqualTo(maksdato);
+        assertThat(initielleYtelsesperioder.getMaxLocalDate()).isEqualTo(maksdato);
+        assertThat(relevantForKontroll.getMaxLocalDate()).isEqualTo(LocalDate.of(2026, 10, 31));
+    }
+
+    @Test
+    void skal_kappe_initiell_tidslinje_mot_initiell_maksdato_ved_forlenget_periode() {
+        var fom = LocalDate.of(2025, 1, 6);
+        var opprinneligMaksdato = LocalDate.of(2025, 10, 31);
+        var forlengetMaksdato = LocalDate.of(2025, 12, 26);
+        lagBehandling(List.of(new UngdomsprogramPeriode(fom, TIDENES_ENDE)), fom, opprinneligMaksdato, Set.of());
+        new UngdomsprogramPeriodeRepository(entityManager).lagre(behandlingId, List.of(new UngdomsprogramPeriode(fom, TIDENES_ENDE)), true, forlengetMaksdato);
+
+        var ytelsesperioder = månedsvisTidslinjeUtleder.finnMånedsvisPeriodisertePerioder(behandlingId);
+        var initielleYtelsesperioder = månedsvisTidslinjeUtleder.finnInitielleMånedsvisPeriodisertePerioder(behandlingId);
+
+        assertThat(ytelsesperioder.getMaxLocalDate()).isEqualTo(forlengetMaksdato);
+        assertThat(initielleYtelsesperioder.getMaxLocalDate()).isEqualTo(opprinneligMaksdato);
+    }
+
     private void lagBehandling(Set<Trigger> triggere) {
+        lagBehandling(List.of(new UngdomsprogramPeriode(PROGRAMPERIODE_FOM, PROGRAMPERIODE_TOM)), PROGRAMPERIODE_FOM, null, triggere);
+    }
+
+    private void lagBehandling(List<UngdomsprogramPeriode> programperioder, LocalDate startdato, LocalDate periodeMaksDato, Set<Trigger> triggere) {
         var scenario = new UngTestScenario(
             "Kontrollperiode",
-            List.of(new UngdomsprogramPeriode(PROGRAMPERIODE_FOM, PROGRAMPERIODE_TOM)),
+            programperioder,
             null,
             null,
             null,
             null,
             null,
             LocalDate.of(2000, 1, 1),
-            List.of(PROGRAMPERIODE_FOM),
+            List.of(startdato),
             triggere,
             List.of(),
             null,
             null,
-            null,
+            periodeMaksDato,
             false
         );
         var repositories = UngTestRepositories.lagAlleUngTestRepositoriesOgAbakusTjeneste(entityManager, null);
         behandlingId = TestScenarioBuilder.builderMedSøknad()
-            .medSøknadDato(PROGRAMPERIODE_FOM)
+            .medSøknadDato(startdato)
             .medUngTestGrunnlag(scenario)
             .buildOgLagreMedUng(repositories)
             .getId();
