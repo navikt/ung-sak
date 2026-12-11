@@ -89,6 +89,11 @@ public class VurderVedtaksprioritetSteg implements BehandlingSteg {
             return settPåVent();
         }
 
+        if (vedtaksprioritetTjeneste.erKontrollbehandlingMedAvhengighetTilAnnenBehandling(behandling.getFagsakYtelseType(), fagsakId, behandlingId)) {
+            log.info("Behandling {} i sak {} venter på annen behandling som vurderer samme periode", behandlingId, behandling.getFagsak().getSaksnummer());
+            return settPåVent();
+        }
+
         return BehandleStegResultat.utførtUtenAksjonspunkter();
     }
 

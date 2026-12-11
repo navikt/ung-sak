@@ -12,16 +12,31 @@ import static no.nav.ung.kodeverk.behandling.BehandlingStegType.START_STEG;
 import static no.nav.ung.kodeverk.behandling.BehandlingStegType.VURDER_KOMPLETTHET;
 import static no.nav.ung.kodeverk.behandling.BehandlingStegType.VURDER_VEDTAKSPRIORITET;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.TemporalAdjusters;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
+import no.nav.fpsak.tidsserie.LocalDateTimeline;
+import no.nav.ung.kodeverk.vilkår.Utfall;
+import no.nav.ung.kodeverk.vilkår.VilkårType;
+import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårBuilder;
+import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårResultatBuilder;
+import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårResultatRepository;
+import no.nav.ung.sak.behandlingslager.behandling.vilkår.Vilkårene;
+import no.nav.ung.sak.behandlingslager.behandling.vilkår.periode.VilkårPeriodeBuilder;
+import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
+import no.nav.ung.sak.kontroll.RelevanteKontrollperioderUtleder;
+import no.nav.ung.sak.perioder.VilkårsPerioderTilVurderingTjeneste;
+import no.nav.ung.sak.test.util.UnitTestLookupInstanceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -68,6 +83,9 @@ class VurderVedtaksprioritetStegTest {
 
     private BehandlingRepositoryProvider repositoryProvider;
     private BehandlingRepository behandlingRepository;
+    private VilkårResultatRepository vilkårResultatRepository;
+    private VilkårsPerioderTilVurderingTjeneste vilkårsPerioderTilVurderingTjeneste;
+    private RelevanteKontrollperioderUtleder relevanteKontrollperioderUtleder;
     private BehandlingVedtakRepository behandlingVedtakRepository;
     private SynkroniseringtaskOppretter synkroniseringTaskOppretter;
     private VurderVedtaksprioritetSteg steg;
@@ -79,10 +97,19 @@ class VurderVedtaksprioritetStegTest {
     void setUp() {
         repositoryProvider = new BehandlingRepositoryProvider(entityManager);
         behandlingRepository = repositoryProvider.getBehandlingRepository();
+        vilkårResultatRepository = repositoryProvider.getVilkårResultatRepository();
+        vilkårsPerioderTilVurderingTjeneste = mock(VilkårsPerioderTilVurderingTjeneste.class);
+        relevanteKontrollperioderUtleder = mock(RelevanteKontrollperioderUtleder.class);
         behandlingVedtakRepository = new BehandlingVedtakRepository(entityManager, behandlingRepository);
         synkroniseringTaskOppretter = mock(SynkroniseringtaskOppretter.class);
 
-        var tjeneste = new VedtaksprioritetTjeneste(new ParallelleBehandlingerRepository(entityManager), behandlingskontrollMedModell(MODELL_MED_VENTEPUNKT_FOR_VEDTAKSPRIORITET));
+        var tjeneste = new VedtaksprioritetTjeneste(
+            new ParallelleBehandlingerRepository(entityManager),
+            behandlingskontrollMedModell(MODELL_MED_VENTEPUNKT_FOR_VEDTAKSPRIORITET),
+            new UnitTestLookupInstanceImpl<>(vilkårsPerioderTilVurderingTjeneste),
+            vilkårResultatRepository,
+            relevanteKontrollperioderUtleder
+            );
         steg = new VurderVedtaksprioritetSteg(behandlingRepository, new FagsakLåsRepository(entityManager), tjeneste, synkroniseringTaskOppretter);
 
         førstegangsbehandling = TestScenarioBuilder.builderMedSøknad().lagre(repositoryProvider);
@@ -234,6 +261,52 @@ class VurderVedtaksprioritetStegTest {
         oppdaterOriginalBehandling(kontroll, revurdering);
 
         assertThat(steg.utførSteg(kontekst(kontroll)).getAksjonspunktResultater()).isEmpty();
+    }
+
+
+    @Test
+    void venter_på_annen_behandling_som_behandler_samme_periode() {
+        avslutt(førstegangsbehandling);
+        Behandling annenBehandling = nyBehandling(førstegangsbehandling, BehandlingType.REVURDERING, BehandlingStegType.INNHENT_REGISTEROPP);
+
+        VilkårResultatBuilder vilkårResultatBuilder = Vilkårene.builder();
+        final var vilkårBuilder = vilkårResultatBuilder
+            .hentBuilderFor(VilkårType.BOSTEDSVILKÅR)
+            .leggTil(new VilkårPeriodeBuilder().medPeriode(LocalDate.now(), LocalDate.now().plusDays(30)).medUtfall(Utfall.IKKE_VURDERT));
+        vilkårResultatBuilder.leggTil(vilkårBuilder);
+        vilkårResultatRepository.lagre(annenBehandling.getId(), vilkårResultatBuilder.build());
+
+        var kontroll = nyBehandling(førstegangsbehandling, BehandlingType.KONTROLL, VURDER_VEDTAKSPRIORITET);
+        LocalDate fom = LocalDate.now();
+        when(vilkårsPerioderTilVurderingTjeneste.utled(eq(annenBehandling.getId()), any())).thenReturn(new TreeSet<>(Set.of(DatoIntervallEntitet.fraOgMedTilOgMed(fom,fom.plusWeeks(52)))));
+        when(relevanteKontrollperioderUtleder.utledPerioderForKontrollAvInntekt(eq(kontroll.getId()))).thenReturn(new LocalDateTimeline<>(fom.withDayOfMonth(1), fom.with(TemporalAdjusters.lastDayOfMonth()), true));
+
+        var resultat = steg.utførSteg(kontekst(kontroll));
+
+        assertVenter(resultat);
+        verify(synkroniseringTaskOppretter, never()).opprettHvisIkkeFinnes(any());
+    }
+
+    @Test
+    void venter_ikke_på_annen_behandling_som_behandler_en_annen_periode() {
+        avslutt(førstegangsbehandling);
+        Behandling annenBehandling = nyBehandling(førstegangsbehandling, BehandlingType.REVURDERING, BehandlingStegType.INNHENT_REGISTEROPP);
+
+        VilkårResultatBuilder vilkårResultatBuilder = Vilkårene.builder();
+        final var vilkårBuilder = vilkårResultatBuilder
+            .hentBuilderFor(VilkårType.BOSTEDSVILKÅR)
+            .leggTil(new VilkårPeriodeBuilder().medPeriode(LocalDate.now(), LocalDate.now().plusDays(30)).medUtfall(Utfall.IKKE_VURDERT));
+        vilkårResultatBuilder.leggTil(vilkårBuilder);
+        vilkårResultatRepository.lagre(annenBehandling.getId(), vilkårResultatBuilder.build());
+
+        var kontroll = nyBehandling(førstegangsbehandling, BehandlingType.KONTROLL, VURDER_VEDTAKSPRIORITET);
+        LocalDate fom = LocalDate.now();
+        when(vilkårsPerioderTilVurderingTjeneste.utled(eq(annenBehandling.getId()), any())).thenReturn(new TreeSet<>(Set.of(DatoIntervallEntitet.fraOgMedTilOgMed(fom,fom))));
+        when(relevanteKontrollperioderUtleder.utledPerioderForKontrollAvInntekt(eq(kontroll.getId()))).thenReturn(new LocalDateTimeline<>(fom.plusMonths(1).withDayOfMonth(1), fom.plusMonths(1).with(TemporalAdjusters.lastDayOfMonth()), true));
+
+        var resultat = steg.utførSteg(kontekst(kontroll));
+
+        assertThat(resultat.getAksjonspunktResultater()).isEmpty();
     }
 
     static BehandlingskontrollTjeneste behandlingskontrollMedModell(List<BehandlingStegType> modell) {

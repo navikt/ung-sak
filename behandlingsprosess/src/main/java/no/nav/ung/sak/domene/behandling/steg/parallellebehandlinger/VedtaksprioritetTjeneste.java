@@ -1,16 +1,28 @@
 package no.nav.ung.sak.domene.behandling.steg.parallellebehandlinger;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import jakarta.enterprise.context.Dependent;
+import jakarta.enterprise.inject.Any;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
+import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.ung.kodeverk.behandling.BehandlingStatus;
 import no.nav.ung.kodeverk.behandling.BehandlingStegType;
+import no.nav.ung.kodeverk.behandling.BehandlingType;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.sak.behandlingskontroll.BehandlingskontrollTjeneste;
 import no.nav.ung.sak.behandlingslager.behandling.kontroll.ParallellBehandling;
 import no.nav.ung.sak.behandlingslager.behandling.kontroll.ParallelleBehandlingerRepository;
+import no.nav.ung.sak.behandlingslager.behandling.vilkår.Vilkår;
+import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårResultatRepository;
+import no.nav.ung.sak.behandlingslager.behandling.vilkår.Vilkårene;
+import no.nav.ung.sak.domene.typer.tid.TidslinjeUtil;
+import no.nav.ung.sak.kontroll.RelevanteKontrollperioderUtleder;
+import no.nav.ung.sak.perioder.VilkårsPerioderTilVurderingTjeneste;
 
 /**
  * Regler for vedtaksprioritet. Bare én ytelsesbehandling per fagsak kan ha vedtaksprioritet, det vil si være forbi
@@ -31,6 +43,9 @@ public class VedtaksprioritetTjeneste {
 
     private ParallelleBehandlingerRepository parallelleBehandlingerRepository;
     private BehandlingskontrollTjeneste behandlingskontrollTjeneste;
+    private Instance<VilkårsPerioderTilVurderingTjeneste> vilkårsPerioderTilVurderingTjenester;
+    private VilkårResultatRepository vilkårResultatRepository;
+    private RelevanteKontrollperioderUtleder relevanteKontrollperioderUtleder;
 
     VedtaksprioritetTjeneste() {
         // for CDI proxy
@@ -38,9 +53,15 @@ public class VedtaksprioritetTjeneste {
 
     @Inject
     public VedtaksprioritetTjeneste(ParallelleBehandlingerRepository parallelleBehandlingerRepository,
-                                    BehandlingskontrollTjeneste behandlingskontrollTjeneste) {
+                                    BehandlingskontrollTjeneste behandlingskontrollTjeneste,
+                                    @Any Instance<VilkårsPerioderTilVurderingTjeneste> vilkårsPerioderTilVurderingTjenester,
+                                    VilkårResultatRepository vilkårResultatRepository,
+                                    RelevanteKontrollperioderUtleder relevanteKontrollperioderUtleder) {
         this.parallelleBehandlingerRepository = parallelleBehandlingerRepository;
         this.behandlingskontrollTjeneste = behandlingskontrollTjeneste;
+        this.vilkårsPerioderTilVurderingTjenester = vilkårsPerioderTilVurderingTjenester;
+        this.vilkårResultatRepository = vilkårResultatRepository;
+        this.relevanteKontrollperioderUtleder = relevanteKontrollperioderUtleder;
     }
 
     /**
@@ -94,5 +115,40 @@ public class VedtaksprioritetTjeneste {
             return true;
         }
         return parallelleBehandlingerRepository.hentStatus(originalBehandlingId.get()) == BehandlingStatus.IVERKSETTER_VEDTAK;
+    }
+
+    /**
+     * Vurderer om gjeldende behandling er en kontrollbehandling som behandler samme periode som en annen åpen ytelsesbehandling (ordinær behandling)
+     * @param ytelseType ytelsetype
+     * @param fagsakId FagsakId
+     * @param behandlingId BehandlingId
+     * @return Er behandling kontrollbehandling og avhengig av annen behandling
+     */
+    public boolean erKontrollbehandlingMedAvhengighetTilAnnenBehandling(FagsakYtelseType ytelseType, Long fagsakId, Long behandlingId) {
+
+        List<ParallellBehandling> alleÅpneBehandlinger = parallelleBehandlingerRepository.hentIkkeAvsluttedeYtelsesbehandlinger(fagsakId);
+        boolean gjelderKontrollbehandling = alleÅpneBehandlinger.stream().anyMatch(it -> it.behandlingId().equals(behandlingId) && it.erKontrollbehandling());
+
+        if (!gjelderKontrollbehandling) {
+            return false;
+        }
+
+        VilkårsPerioderTilVurderingTjeneste perioderTilVurderingTjeneste = VilkårsPerioderTilVurderingTjeneste.finnTjeneste(vilkårsPerioderTilVurderingTjenester, ytelseType, BehandlingType.KONTROLL);
+        LocalDateTimeline<Boolean> perioderTilKontroll = relevanteKontrollperioderUtleder.utledPerioderForKontrollAvInntekt(behandlingId);
+        List<ParallellBehandling> andreBehandlinger = alleÅpneBehandlinger.stream().filter(it -> !it.behandlingId().equals(behandlingId)).toList();
+
+        for (var behandling : andreBehandlinger) {
+            Optional<Vilkårene> vilkårene = vilkårResultatRepository.hentHvisEksisterer(behandling.behandlingId());
+            LocalDateTimeline<Boolean> tidslinjeTilVurdering = vilkårene.stream().flatMap(v -> v.getVilkårene().stream())
+                .map(Vilkår::getVilkårType)
+                .map(vilkårType -> perioderTilVurderingTjeneste.utled(behandling.behandlingId(), vilkårType))
+                .map(TidslinjeUtil::tilTidslinje)
+                .reduce(LocalDateTimeline::crossJoin)
+                .orElse(LocalDateTimeline.empty());
+            if (tidslinjeTilVurdering.intersects(perioderTilKontroll)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

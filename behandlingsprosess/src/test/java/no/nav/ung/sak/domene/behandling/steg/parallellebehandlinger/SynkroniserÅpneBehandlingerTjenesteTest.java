@@ -23,6 +23,8 @@ import no.nav.k9.prosesstask.impl.ProsessTaskRepositoryImpl;
 import no.nav.k9.prosesstask.impl.ProsessTaskTjenesteImpl;
 import no.nav.ung.sak.domene.abakus.AbakusInMemoryInntektArbeidYtelseTjeneste;
 import no.nav.ung.sak.domene.abakus.AbakusInntektArbeidYtelseTjeneste;
+import no.nav.ung.sak.kontroll.RelevanteKontrollperioderUtleder;
+import no.nav.ung.sak.perioder.VilkårsPerioderTilVurderingTjeneste;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -87,6 +89,9 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
 
     private YtelsesgrunnlagSynkroniserer ytelsesgrunnlagSynkroniserer;
     private KontrollerteInntektperioderTjeneste kontrollerteInntektperioderTjeneste;
+    private VilkårsPerioderTilVurderingTjeneste vilkårsPerioderTilVurderingTjeneste;
+    private RelevanteKontrollperioderUtleder relevanteKontrollperioderUtleder;
+
     private SynkroniserÅpneBehandlingerTjeneste tjeneste;
     @Inject
     private AbakusInntektArbeidYtelseTjeneste abakusInntektArbeidYtelseTjeneste;
@@ -113,8 +118,11 @@ class SynkroniserÅpneBehandlingerTjenesteTest {
             Stream.concat(Stream.of(NAV_KONTOR_BESLUTTER_VILKÅR),
                 VurderVedtaksprioritetStegTest.MODELL_MED_VENTEPUNKT_FOR_VEDTAKSPRIORITET.stream()).toList());
         kontrollerteInntektperioderTjeneste = mock(KontrollerteInntektperioderTjeneste.class);
+        vilkårsPerioderTilVurderingTjeneste = mock(VilkårsPerioderTilVurderingTjeneste.class);
+        relevanteKontrollperioderUtleder = mock(RelevanteKontrollperioderUtleder.class);
+
         tjeneste = new SynkroniserÅpneBehandlingerTjeneste(behandlingRepository, parallelleBehandlingerRepository,
-            new VedtaksprioritetTjeneste(parallelleBehandlingerRepository, behandlingskontrollTjeneste),
+            new VedtaksprioritetTjeneste(parallelleBehandlingerRepository, behandlingskontrollTjeneste, new UnitTestLookupInstanceImpl<>(vilkårsPerioderTilVurderingTjeneste), vilkårResultatRepository, relevanteKontrollperioderUtleder),
             historikkinnslagRepository, behandlingVedtakRepository, vilkårResultatRepository, uttalelseRepository, tilkjentYtelseRepository,
             new StartdatoRepository(entityManager), new PersonopplysningRepository(entityManager),
             new UnitTestLookupInstanceImpl<>(ytelsesgrunnlagSynkroniserer), behandlingskontrollTjeneste, kontrollerteInntektperioderTjeneste,
