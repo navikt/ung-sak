@@ -52,7 +52,7 @@ public class ForvaltningInntektskontrollRestTjeneste {
                                            @NotNull @QueryParam("måned") @Parameter(description = "måned", required = true) @Valid @TilpassetAbacAttributt(supplierClass = AbacAttributtEmptySupplier.class) MånedForRapportering måned) {
         Fagsak fagsak = fagsakRepository.hentSakGittSaksnummer(saksnummer.getSaksnummer()).orElseThrow(() -> new IllegalArgumentException("Fant ikke fagsak for saksnummer " + saksnummer.getVerdi()));
         LocalDate iDag = LocalDate.now();
-        int år = iDag.getMonth().getValue() > måned.tilMonth().getValue() ? iDag.getYear() : iDag.getYear() + 1;
+        int år = iDag.getMonth().getValue() > måned.tilMonth().getValue() ? iDag.getYear() : iDag.getYear() - 1;
         LocalDate fom = LocalDate.of(år, måned.tilMonth().getValue(), 1);
         LocalDate tom = fom.with(TemporalAdjusters.lastDayOfMonth());
 

@@ -79,7 +79,7 @@ public class FinnSakerForInntektkontroll {
         if (harIkkePeriodeSomGirInntektskontroll(relevantBehandling.get(), fom, tom)) {
             resultat.add(IngenKontrollÅrsak.INGEN_RELEVANT_PERIODE);
         }
-        if (harIngenInnvilgetVilkårEllerVilkårTilVurdering(relevantBehandling.get(), fom, tom)) {
+        if (harIngenInnvilgetEllerIkkeVurderteVilkår(relevantBehandling.get(), fom, tom)) {
             resultat.add(IngenKontrollÅrsak.AVSLÅTT_VILKÅR);
         }
         if (harUtførtKontroll(relevantBehandling.get(), fom, tom)) {
@@ -89,14 +89,19 @@ public class FinnSakerForInntektkontroll {
         return resultat;
     }
 
-    private boolean harIngenInnvilgetVilkårEllerVilkårTilVurdering(Behandling behandling, LocalDate fom, LocalDate tom) {
+    private boolean harIngenInnvilgetEllerIkkeVurderteVilkår(Behandling behandling, LocalDate fom, LocalDate tom) {
         var samletResultat = vilkårTjeneste.samletVilkårsresultat(behandling.getId()).intersection(new LocalDateInterval(fom, tom));
-        var harIngenVilkårSomIkkeErVurdert = samletResultat.segmenter().stream().noneMatch(segment -> segment.getValue().getSamletUtfall().equals(Utfall.IKKE_VURDERT));
-        if (!samletResultat.isEmpty() || harIngenVilkårSomIkkeErVurdert) {
+        if (samletResultat.isEmpty()) {
+            // Ingen vilkår har blitt vurdert, dette gir kontroll
+            return false;
+        }
+        var harMinstEttVilkårSomIkkeErVurdert = samletResultat.segmenter().stream().anyMatch(segment -> segment.getValue().getSamletUtfall().equals(Utfall.IKKE_VURDERT));
+        if (harMinstEttVilkårSomIkkeErVurdert) {
             //behandling som ikke har fått behandlet vilkår
             LOG.warn("Behandling {} for Fagsak {} har ikke vilkår vurdert i perioden, oppretter likevel kontroll av inntekt", behandling.getId(), behandling.getFagsak().getId());
-            return true;
+            return false;
         }
+        // Sjekker avslått eller ikke-relevant
         return !erInnvilget(samletResultat);
     }
 
