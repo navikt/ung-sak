@@ -16,11 +16,13 @@ import no.nav.ung.kodeverk.varsel.EtterlysningStatus;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.behandling.motattdokument.MottattDokument;
 import no.nav.ung.sak.behandlingslager.behandling.motattdokument.MottatteDokumentRepository;
+import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepository;
 import no.nav.ung.sak.behandlingslager.etterlysning.Etterlysning;
 import no.nav.ung.sak.behandlingslager.etterlysning.EtterlysningRepository;
 import no.nav.ung.sak.behandlingslager.uttalelse.UttalelseRepository;
 import no.nav.ung.sak.db.util.JpaExtension;
 import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
+import no.nav.ung.sak.etterlysning.VilkårsavklaringPåVentTjeneste;
 import no.nav.ung.sak.test.util.behandling.ungdomsprogramytelse.TestScenarioBuilder;
 import no.nav.ung.sak.typer.JournalpostId;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +35,7 @@ import java.time.ZonedDateTime;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 @ExtendWith(CdiAwareExtension.class)
 @ExtendWith(JpaExtension.class)
@@ -43,6 +46,8 @@ class InntektBekreftelseHåndtererTest {
     private EtterlysningRepository etterlysningRepository;
     private MottatteDokumentRepository mottatteDokumentRepository;
     private UttalelseRepository uttalelseRepository;
+    private BehandlingRepository behandlingRepository;
+    private VilkårsavklaringPåVentTjeneste vilkårsavklaringPåVentTjeneste;
 
 
     @BeforeEach
@@ -50,6 +55,8 @@ class InntektBekreftelseHåndtererTest {
         etterlysningRepository = new EtterlysningRepository(em);
         mottatteDokumentRepository = new MottatteDokumentRepository(em);
         uttalelseRepository = new UttalelseRepository(em);
+        behandlingRepository = new BehandlingRepository(em);
+        vilkårsavklaringPåVentTjeneste = mock(VilkårsavklaringPåVentTjeneste.class);
     }
 
     @Test
@@ -81,7 +88,7 @@ class InntektBekreftelseHåndtererTest {
             null));
 
         // Act
-        var inntektBekreftelseHåndterer = new GenerellOppgaveBekreftelseHåndterer(mottatteDokumentRepository, etterlysningRepository, uttalelseRepository);
+        var inntektBekreftelseHåndterer = new GenerellOppgaveBekreftelseHåndterer(mottatteDokumentRepository, etterlysningRepository, uttalelseRepository, behandlingRepository, vilkårsavklaringPåVentTjeneste);
         inntektBekreftelseHåndterer.håndter(bekreftelse);
         em.flush();
 
@@ -129,7 +136,7 @@ class InntektBekreftelseHåndtererTest {
             "en uttalelse"));
 
         // Act
-        var inntektBekreftelseHåndterer = new GenerellOppgaveBekreftelseHåndterer(mottatteDokumentRepository, etterlysningRepository, uttalelseRepository);
+        var inntektBekreftelseHåndterer = new GenerellOppgaveBekreftelseHåndterer(mottatteDokumentRepository, etterlysningRepository, uttalelseRepository, behandlingRepository, vilkårsavklaringPåVentTjeneste);
         inntektBekreftelseHåndterer.håndter(bekreftelse);
         em.flush();
 

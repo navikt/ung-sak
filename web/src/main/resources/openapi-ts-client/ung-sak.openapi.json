@@ -3557,6 +3557,9 @@
           "behandlingFraBeslutter" : {
             "type" : "boolean"
           },
+          "behandlingKanApneVilkarsavklaring" : {
+            "type" : "boolean"
+          },
           "behandlingKanBytteEnhet" : {
             "type" : "boolean"
           },

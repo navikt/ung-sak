@@ -49,6 +49,7 @@ import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingAnsvarlig
 import no.nav.ung.sak.behandlingslager.fagsak.Fagsak;
 import no.nav.ung.sak.domene.behandling.steg.iverksettevedtak.HenleggBehandlingTjeneste;
 import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
+import no.nav.ung.sak.etterlysning.VilkårsavklaringPåVentTjeneste;
 import no.nav.ung.sak.kontrakt.AsyncPollingStatus;
 import no.nav.ung.sak.kontrakt.ProsessTaskGruppeIdDto;
 import no.nav.ung.sak.kontrakt.behandling.BehandlingDto;
@@ -106,6 +107,7 @@ public class BehandlingRestTjeneste {
     private HenleggBehandlingTjeneste henleggBehandlingTjeneste;
     private BehandlingDtoTjeneste behandlingDtoTjeneste;
     private SjekkProsessering sjekkProsessering;
+    private VilkårsavklaringPåVentTjeneste vilkårsavklaringPåVentTjeneste;
 
 
     BehandlingRestTjeneste() {
@@ -119,7 +121,8 @@ public class BehandlingRestTjeneste {
                                   FagsakTjeneste fagsakTjeneste,
                                   HenleggBehandlingTjeneste henleggBehandlingTjeneste,
                                   BehandlingDtoTjeneste behandlingDtoTjeneste,
-                                  SjekkProsessering sjekkProsessering) {
+                                  SjekkProsessering sjekkProsessering,
+                                  VilkårsavklaringPåVentTjeneste vilkårsavklaringPåVentTjeneste) {
         this.behandlingsutredningApplikasjonTjeneste = behandlingsutredningApplikasjonTjeneste;
         this.behandlingAnsvarligRepository = behandlingAnsvarligRepository;
         this.behandlingsprosessTjeneste = behandlingsprosessTjeneste;
@@ -128,6 +131,7 @@ public class BehandlingRestTjeneste {
         this.henleggBehandlingTjeneste = henleggBehandlingTjeneste;
         this.behandlingDtoTjeneste = behandlingDtoTjeneste;
         this.sjekkProsessering = sjekkProsessering;
+        this.vilkårsavklaringPåVentTjeneste = vilkårsavklaringPåVentTjeneste;
     }
 
     @POST
@@ -315,6 +319,13 @@ public class BehandlingRestTjeneste {
 
         // gjenoppta behandling ( sparkes i gang asynkront, derav redirect til status url under )
         var behandling = behandlingsprosessTjeneste.hentBehandling(behandlingId);
+        if (vilkårsavklaringPåVentTjeneste.kanÅpnes(behandling)) {
+            // Ikke gjenopptaBehandling: åpne() tar behandlingen av vent, og da er «Behandlingen er gjenopptatt» allerede skrevet
+            vilkårsavklaringPåVentTjeneste.åpne(behandling);
+            var gruppe = behandlingsprosessTjeneste.asynkInnhentingAvRegisteropplysningerOgKjørProsess(behandling, false);
+            return Redirect.tilBehandlingPollStatus(request, behandling.getUuid(), Optional.of(gruppe));
+        }
+
         Optional<String> gruppeOpt = behandlingsprosessTjeneste.gjenopptaBehandling(behandling);
         return Redirect.tilBehandlingPollStatus(request, behandling.getUuid(), gruppeOpt);
     }
