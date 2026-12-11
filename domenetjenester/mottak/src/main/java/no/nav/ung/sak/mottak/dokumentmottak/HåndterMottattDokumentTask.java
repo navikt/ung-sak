@@ -38,6 +38,7 @@ public class HåndterMottattDokumentTask extends FagsakProsessTask {
     private FagsakRepository fagsakRepository;
     private BehandlingRepository behandlingRepository;
     private DokumentValidatorProvider dokumentValidatorProvider;
+    private UtsattDokumentbehandlingTjeneste utsattDokumentbehandlingTjeneste;
 
     HåndterMottattDokumentTask() {
         // for CDI proxy
@@ -47,13 +48,15 @@ public class HåndterMottattDokumentTask extends FagsakProsessTask {
     public HåndterMottattDokumentTask(BehandlingRepositoryProvider repositoryProvider,
                                       @Any Instance<InnhentDokumentTjeneste> innhentDokumentTjenester,
                                       MottatteDokumentTjeneste mottatteDokumentTjeneste,
-                                      DokumentValidatorProvider dokumentValidatorProvider) {
+                                      DokumentValidatorProvider dokumentValidatorProvider,
+                                      UtsattDokumentbehandlingTjeneste utsattDokumentbehandlingTjeneste) {
         super(repositoryProvider.getFagsakLåsRepository(), repositoryProvider.getBehandlingLåsRepository());
         this.innhentDokumentTjenester = innhentDokumentTjenester;
         this.behandlingRepository = repositoryProvider.getBehandlingRepository();
         this.mottatteDokumentTjeneste = mottatteDokumentTjeneste;
         this.fagsakRepository = repositoryProvider.getFagsakRepository();
         this.dokumentValidatorProvider = dokumentValidatorProvider;
+        this.utsattDokumentbehandlingTjeneste = utsattDokumentbehandlingTjeneste;
     }
 
     @Override
@@ -64,7 +67,6 @@ public class HåndterMottattDokumentTask extends FagsakProsessTask {
 
         FagsakProsessTask.logContext(fagsak);
 
-        // hent alle dokumenter markert mottatt
         List<MottattDokument> mottatteDokumenter = mottatteDokumentTjeneste.hentMottatteDokumentPåFagsak(fagsakId, true, DokumentStatus.MOTTATT)
             .stream()
             // gamle inntektsmeldinger kan ha status null, men vil være koblet til behandlingId (skal ikke ta på nytt her)
@@ -72,7 +74,7 @@ public class HåndterMottattDokumentTask extends FagsakProsessTask {
             .collect(Collectors.toList());
 
         if (mottatteDokumenter.isEmpty()) {
-            log.info("Ingen dokumenter fortsatt markert MOTTATT, avbryter denne tasken (behandlet av tidligere kjøring)");
+            log.info("Ingen mottatte dokumenter å behandle, avbryter denne tasken");
             return;
         }
         LOG_CONTEXT.add("journalpostId", String.join(",", mottatteDokumenter.stream().map(d -> d.getJournalpostId().getVerdi()).toList()));
@@ -81,6 +83,11 @@ public class HåndterMottattDokumentTask extends FagsakProsessTask {
         }
 
         validerDokumenter(behandlingId, mottatteDokumenter);
+
+        mottatteDokumenter = utsattDokumentbehandlingTjeneste.utsettSøknaderVedÅpenOpphørsbehandling(fagsak, mottatteDokumenter);
+        if (mottatteDokumenter.isEmpty()) {
+            return;
+        }
 
         mottatteDokumentTjeneste.oppdaterStatus(mottatteDokumenter, DokumentStatus.BEHANDLER);
 
