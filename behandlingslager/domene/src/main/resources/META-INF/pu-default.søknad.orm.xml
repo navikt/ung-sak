@@ -9,5 +9,6 @@
 
 	<entity class="no.nav.ung.sak.behandlingslager.behandling.søknad.SøknadGrunnlagEntitet" />
 	<entity class="no.nav.ung.sak.behandlingslager.behandling.søknad.SøknadEntitet" />
+	<entity class="no.nav.ung.sak.behandlingslager.behandling.søknad.AktivitetspengerPapirsøknad" />
 
 </entity-mappings>

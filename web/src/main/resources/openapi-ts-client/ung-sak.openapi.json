@@ -5738,6 +5738,223 @@
         "required" : [ "mottattDato", "oppgittStartdato" ],
         "type" : "object"
       },
+      "ung.sak.kontrakt.søknad.aktivitetspenger.HentPapirinnsendingRequest" : {
+        "properties" : {
+          "registreringId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "søkerIdent" : {
+            "pattern" : "\\d{11}",
+            "type" : "string"
+          }
+        },
+        "required" : [ "registreringId", "søkerIdent" ],
+        "type" : "object"
+      },
+      "ung.sak.kontrakt.søknad.aktivitetspenger.JournalførPapirsøknadRequest" : {
+        "properties" : {
+          "journalpostId" : {
+            "type" : "string"
+          },
+          "startdato" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "søkerIdent" : {
+            "pattern" : "\\d{11}",
+            "type" : "string"
+          }
+        },
+        "required" : [ "journalpostId", "startdato", "søkerIdent" ],
+        "type" : "object"
+      },
+      "ung.sak.kontrakt.søknad.aktivitetspenger.PapirinnsendingOppgavestatus" : {
+        "enum" : [ "AAPEN", "LUKKET" ],
+        "type" : "string",
+        "x-enum-varnames" : [ "AAPEN", "LUKKET" ]
+      },
+      "ung.sak.kontrakt.søknad.aktivitetspenger.PapirsøknadOpplysninger" : {
+        "properties" : {
+          "begrunnelseForInnsending" : {
+            "maxLength" : 5000,
+            "minLength" : 0,
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "type" : "string"
+          },
+          "erBosattITrondheim" : {
+            "type" : "boolean"
+          },
+          "inntekter" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ung.sak.kontrakt.søknad.aktivitetspenger.PapirsøknadOpplysninger.Inntekt"
+            },
+            "maxItems" : 1000,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "medlemskap" : {
+            "$ref" : "#/components/schemas/ung.sak.kontrakt.søknad.aktivitetspenger.PapirsøknadOpplysninger.Medlemskap"
+          },
+          "språkkode" : {
+            "type" : "string"
+          },
+          "startdato" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "inntekter", "medlemskap", "språkkode", "startdato" ],
+        "type" : "object"
+      },
+      "ung.sak.kontrakt.søknad.aktivitetspenger.PapirsøknadOpplysninger.Inntekt" : {
+        "properties" : {
+          "arbeidstakerOgFrilansInntekt" : {
+            "exclusiveMaximum" : false,
+            "exclusiveMinimum" : false,
+            "maximum" : 10000000.00,
+            "minimum" : 0.00,
+            "type" : "number"
+          },
+          "fom" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "næringsinntekt" : {
+            "exclusiveMaximum" : false,
+            "exclusiveMinimum" : false,
+            "maximum" : 10000000.00,
+            "minimum" : 0.00,
+            "type" : "number"
+          },
+          "tom" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "ytelse" : {
+            "exclusiveMaximum" : false,
+            "exclusiveMinimum" : false,
+            "maximum" : 10000000.00,
+            "minimum" : 0.00,
+            "type" : "number"
+          }
+        },
+        "required" : [ "fom", "tom" ],
+        "type" : "object"
+      },
+      "ung.sak.kontrakt.søknad.aktivitetspenger.PapirsøknadOpplysninger.Medlemskap" : {
+        "properties" : {
+          "harBoddINorge" : {
+            "type" : "boolean"
+          },
+          "harJobbetINorge" : {
+            "type" : "boolean"
+          },
+          "harJobbetUtenforNorge" : {
+            "type" : "boolean"
+          },
+          "utenlandsopphold" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ung.sak.kontrakt.søknad.aktivitetspenger.PapirsøknadOpplysninger.Utenlandsopphold"
+            },
+            "maxItems" : 1000,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "harBoddINorge", "utenlandsopphold" ],
+        "type" : "object"
+      },
+      "ung.sak.kontrakt.søknad.aktivitetspenger.PapirsøknadOpplysninger.Utenlandsopphold" : {
+        "properties" : {
+          "fom" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "jobbetIPerioden" : {
+            "type" : "boolean"
+          },
+          "land" : {
+            "pattern" : "[A-Z]{3}",
+            "type" : "string"
+          },
+          "tom" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "utenlandskNasjonalId" : {
+            "maxLength" : 50,
+            "minLength" : 0,
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "fom", "jobbetIPerioden", "land", "tom" ],
+        "type" : "object"
+      },
+      "ung.sak.kontrakt.søknad.aktivitetspenger.PapirsøknadResponse" : {
+        "properties" : {
+          "mottattDato" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "oppgavestatus" : {
+            "$ref" : "#/components/schemas/ung.sak.kontrakt.søknad.aktivitetspenger.PapirinnsendingOppgavestatus"
+          },
+          "opplysninger" : {
+            "$ref" : "#/components/schemas/ung.sak.kontrakt.søknad.aktivitetspenger.PapirsøknadOpplysninger"
+          },
+          "originalJournalpostId" : {
+            "type" : "string"
+          },
+          "registreringId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "registrertTidspunkt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "saksnummer" : {
+            "type" : "string"
+          },
+          "startdato" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/ung.sak.kontrakt.søknad.aktivitetspenger.PapirsøknadStatus"
+          },
+          "strukturertJournalpostId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ung.sak.kontrakt.søknad.aktivitetspenger.PapirsøknadStatus" : {
+        "enum" : [ "VENTER_PÅ_JOURNALFØRING", "JOURNALFØRING_PÅGÅR", "KLAR_FOR_REGISTRERING", "INNSENDING_PÅGÅR", "ARKIVERT", "MOTTATT", "FEILET" ],
+        "type" : "string",
+        "x-enum-varnames" : [ "VENTER_PÅ_JOURNALFØRING", "JOURNALFØRING_PÅGÅR", "KLAR_FOR_REGISTRERING", "INNSENDING_PÅGÅR", "ARKIVERT", "MOTTATT", "FEILET" ]
+      },
+      "ung.sak.kontrakt.søknad.aktivitetspenger.SendInnPapirsøknadRequest" : {
+        "properties" : {
+          "opplysninger" : {
+            "$ref" : "#/components/schemas/ung.sak.kontrakt.søknad.aktivitetspenger.PapirsøknadOpplysninger"
+          },
+          "registreringId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "saksnummer" : {
+            "maxLength" : 19,
+            "minLength" : 5,
+            "pattern" : "[a-zA-Z0-9]+",
+            "type" : "string"
+          }
+        },
+        "required" : [ "opplysninger", "registreringId", "saksnummer" ],
+        "type" : "object"
+      },
       "ung.sak.kontrakt.søknadsfrist.AvklarteOpplysninger" : {
         "properties" : {
           "begrunnelse" : {
@@ -7375,6 +7592,153 @@
           }
         },
         "tags" : [ "avp" ]
+      }
+    },
+    "/api/aktivitetspenger/papirsoknad/journalfor" : {
+      "post" : {
+        "operationId" : "journalfør",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ung.sak.kontrakt.søknad.aktivitetspenger.JournalførPapirsøknadRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ung.sak.kontrakt.søknad.aktivitetspenger.PapirsøknadResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Finn eller opprett aktivitetspengesak og journalfør papiroriginalen",
+        "tags" : [ "aktivitetspenger-papirsøknad" ]
+      }
+    },
+    "/api/aktivitetspenger/papirsoknad/oppgave" : {
+      "post" : {
+        "operationId" : "hentOppgave",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ung.sak.kontrakt.søknad.aktivitetspenger.HentPapirinnsendingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ung.sak.kontrakt.søknad.aktivitetspenger.PapirsøknadResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Hent papirinnsending før eller etter sakstilknytning",
+        "tags" : [ "aktivitetspenger-papirsøknad" ]
+      }
+    },
+    "/api/aktivitetspenger/papirsoknad/registrering" : {
+      "get" : {
+        "operationId" : "hent",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "saksnummer",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/ung.sak.kontrakt.behandling.SaksnummerDto"
+          }
+        }, {
+          "in" : "query",
+          "name" : "registreringId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ung.sak.kontrakt.søknad.aktivitetspenger.PapirsøknadResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Hent opprinnelige innsendte opplysninger og status for en papirsøknad",
+        "tags" : [ "aktivitetspenger-papirsøknad" ]
+      }
+    },
+    "/api/aktivitetspenger/papirsoknad/registreringer" : {
+      "get" : {
+        "operationId" : "hentForSak",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "saksnummer",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/ung.sak.kontrakt.behandling.SaksnummerDto"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ung.sak.kontrakt.søknad.aktivitetspenger.PapirsøknadResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Hent papirsøknadsregistreringer på aktivitetspengesaken",
+        "tags" : [ "aktivitetspenger-papirsøknad" ]
+      }
+    },
+    "/api/aktivitetspenger/papirsoknad/send-inn" : {
+      "post" : {
+        "operationId" : "sendInn",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ung.sak.kontrakt.søknad.aktivitetspenger.SendInnPapirsøknadRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ung.sak.kontrakt.søknad.aktivitetspenger.PapirsøknadResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Lagre papirsøknadens opplysninger og start arkivering og innsending",
+        "tags" : [ "aktivitetspenger-papirsøknad" ]
       }
     },
     "/api/aktivitetspenger/perioder-som-kan-avkortes" : {
@@ -10506,7 +10870,7 @@
     "/api/notat" : {
       "get" : {
         "description" : "Henter alle notater for fagsak",
-        "operationId" : "hent",
+        "operationId" : "hent_1",
         "parameters" : [ {
           "description" : "Saksnummer",
           "in" : "query",

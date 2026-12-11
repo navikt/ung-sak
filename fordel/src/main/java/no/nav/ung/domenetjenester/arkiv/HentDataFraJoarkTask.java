@@ -2,6 +2,7 @@ package no.nav.ung.domenetjenester.arkiv;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.enterprise.event.Event;
 import no.nav.k9.felles.exception.TekniskException;
 import no.nav.k9.felles.integrasjon.saf.Tema;
 import no.nav.k9.prosesstask.api.ProsessTask;
@@ -38,6 +39,8 @@ public class HentDataFraJoarkTask extends WrappedProsessTaskHandler {
     private ArkivTjeneste arkivTjeneste;
     private JournalpostRepository journalpostRepository;
 
+    private Event<PapirsøknadMottattEvent> papirsøknadMottatt;
+
     @Inject
     public HentDataFraJoarkTask(
         FordelProsessTaskTjeneste fordelProsessTaskTjeneste,
@@ -46,7 +49,8 @@ public class HentDataFraJoarkTask extends WrappedProsessTaskHandler {
         StrukturertJournalpost strukturertJournalpost,
         AlleredeMottattJournalpost alleredeMottattJournalpost,
         IgnorertJournalpost ignorertJournalpost,
-        UhåndtertJournalpost uhåndtertJournalpost) {
+        UhåndtertJournalpost uhåndtertJournalpost,
+        Event<PapirsøknadMottattEvent> papirsøknadMottatt) {
         super(fordelProsessTaskTjeneste);
         this.arkivTjeneste = arkivTjeneste;
         this.journalpostRepository = journalpostRepository;
@@ -54,6 +58,7 @@ public class HentDataFraJoarkTask extends WrappedProsessTaskHandler {
         this.strukturertJournalpost = strukturertJournalpost;
         this.ignorertJournalpost = ignorertJournalpost;
         this.uhåndtertJournalpost = uhåndtertJournalpost;
+        this.papirsøknadMottatt = papirsøknadMottatt;
     }
 
     @Override
@@ -70,6 +75,11 @@ public class HentDataFraJoarkTask extends WrappedProsessTaskHandler {
         var vurdertJournalpost = ignorertJournalpost.vurder(dataWrapper, journalpostInfo);
         if (vurdertJournalpost.erHåndtert())
             return registerMottattJournalpostTilBehandling(vurdertJournalpost.håndtertMelding(), journalpostInfo, "ignorerer");
+
+        if (journalpostInfo.erSkannetAktivitetspengesøknad()) {
+            papirsøknadMottatt.fire(new PapirsøknadMottattEvent(journalpostInfo));
+            return null;
+        }
 
         vurdertJournalpost = alleredeMottattJournalpost.vurder(dataWrapper, journalpostInfo);
         if (vurdertJournalpost.erHåndtert())

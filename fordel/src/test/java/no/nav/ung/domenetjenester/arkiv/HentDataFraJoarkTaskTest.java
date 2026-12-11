@@ -1,5 +1,6 @@
 package no.nav.ung.domenetjenester.arkiv;
 
+import jakarta.enterprise.event.Event;
 
 import no.nav.k9.felles.exception.TekniskException;
 import no.nav.k9.felles.integrasjon.saf.Journalstatus;
@@ -59,6 +60,9 @@ public class HentDataFraJoarkTaskTest {
 
     @Mock
     private ArkivTjeneste arkivTjeneste;
+
+    @Mock
+    private Event<PapirsøknadMottattEvent> papirsøknadMottatt;
 
     static String hent(String prefix, String navn, String suffix) {
         InputStream inputStream = HentDataFraJoarkTaskTest.class.getClassLoader().getResourceAsStream(String.format("%s/%s.%s", prefix, navn, suffix));
@@ -165,14 +169,14 @@ public class HentDataFraJoarkTaskTest {
     private HentDataFraJoarkTask initTask(JournalpostInfo journalpostInfo) {
         when(arkivTjeneste.hentJournalpostInfo(any())).thenReturn(journalpostInfo);
         var task = new HentDataFraJoarkTask(fordelProsessTaskTjeneste, arkivTjeneste, journalpostRepository,
-                strukturertJournalpost, alleredeMottattJournalpost, ignorertJournalpost, uhåndtertJournalpost);
+                strukturertJournalpost, alleredeMottattJournalpost, ignorertJournalpost, uhåndtertJournalpost, papirsøknadMottatt);
         return task;
     }
 
     private HentDataFraJoarkTask initTask(TekniskException tekniskException) {
         when(arkivTjeneste.hentJournalpostInfo(any())).thenThrow(tekniskException);
         var task = new HentDataFraJoarkTask(fordelProsessTaskTjeneste, arkivTjeneste, journalpostRepository,
-                strukturertJournalpost, alleredeMottattJournalpost, ignorertJournalpost, uhåndtertJournalpost);
+                strukturertJournalpost, alleredeMottattJournalpost, ignorertJournalpost, uhåndtertJournalpost, papirsøknadMottatt);
         return task;
     }
 

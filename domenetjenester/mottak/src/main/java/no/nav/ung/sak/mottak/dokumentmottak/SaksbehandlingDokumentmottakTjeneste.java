@@ -15,6 +15,9 @@ import org.slf4j.LoggerFactory;
 
 import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Inject;
+import jakarta.enterprise.event.Event;
+import no.nav.ung.kodeverk.dokument.Brevkode;
+import no.nav.ung.sak.behandlingslager.behandling.søknad.PapirinnsendingDokumentMottattEvent;
 import no.nav.k9.prosesstask.api.ProsessTaskData;
 import no.nav.k9.prosesstask.api.ProsessTaskTjeneste;
 import no.nav.ung.sak.behandlingslager.behandling.motattdokument.MottattDokument;
@@ -29,6 +32,8 @@ public class SaksbehandlingDokumentmottakTjeneste {
     private MottatteDokumentTjeneste mottatteDokumentTjeneste;
     private DokumentValidatorProvider dokumentValidatorProvider;
 
+    private Event<PapirinnsendingDokumentMottattEvent> papirinnsendingMottatt;
+
     SaksbehandlingDokumentmottakTjeneste() {
         // for CDI, jaja
     }
@@ -36,10 +41,12 @@ public class SaksbehandlingDokumentmottakTjeneste {
     @Inject
     public SaksbehandlingDokumentmottakTjeneste(ProsessTaskTjeneste taskTjeneste,
                                                 DokumentValidatorProvider dokumentValidatorProvider,
-                                                MottatteDokumentTjeneste mottatteDokumentTjeneste) {
+                                                MottatteDokumentTjeneste mottatteDokumentTjeneste,
+                                                Event<PapirinnsendingDokumentMottattEvent> papirinnsendingMottatt) {
         this.taskTjeneste = taskTjeneste;
         this.dokumentValidatorProvider = dokumentValidatorProvider;
         this.mottatteDokumentTjeneste = mottatteDokumentTjeneste;
+        this.papirinnsendingMottatt = papirinnsendingMottatt;
     }
 
     public void dokumenterAnkommet(Collection<InngåendeSaksdokument> saksdokumenter) {
@@ -91,6 +98,10 @@ public class SaksbehandlingDokumentmottakTjeneste {
             prosessTaskData.setProperty(HåndterMottattDokumentTask.MOTTATT_DOKUMENT_ID_KEY, String.join(",", mottattDokumentIder));
             prosessTaskData.setCallIdFraEksisterende();
             taskTjeneste.lagre(prosessTaskData);
+            saksdokumenter.stream()
+                .filter(d -> d.getType() == Brevkode.AKTIVITETSPENGER_SOKNAD)
+                .forEach(d -> papirinnsendingMottatt.fire(new PapirinnsendingDokumentMottattEvent(
+                    d.getFagsakId(), d.getJournalpostId(), d.getPayload())));
         } else {
             //Hvis noe er ugyldig skal det feile i systemet som sender inn (fordel eller punsj)
             String melding = "Fikk [" + (antall - antallOk) + "] ugyldige dokumenter, av totalt [" + antall + "]. Kan ikke behandle videre.";
