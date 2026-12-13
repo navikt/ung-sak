@@ -177,7 +177,7 @@ public class AktivitetspengerOpphørScenarioer {
         ));
 
         var beregningsgrunnlag = new LocalDateTimeline<>(List.of(
-            new LocalDateSegment<>(fom, null, lagBeregningsgrunnlag(fom))
+            new LocalDateSegment<>(fom, null, lagBeregningsgrunnlagMedIngenPgi(fom))
         ));
 
         return AktivitetspengerTestScenario.builder()

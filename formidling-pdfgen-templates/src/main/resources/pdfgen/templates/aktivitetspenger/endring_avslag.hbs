@@ -56,11 +56,25 @@
         {{/with}}
 
         {{#with aktivitet}}
-            <p>
-                Fra {{periode.fom}} til {{periode.tom}} får du ikke aktivitetspenger.
-                Det er fordi du ikke er i aktivitet i denne perioden.
-                For å ha rett til aktivitetspenger må du være i aktivitet.
-            </p>
+            {{#eq årsak "FRAVÆR_FRA_PLANLAGT_AKTIVITET"}}
+                <p>
+                    Fra {{periode.fom}} til {{periode.tom}} får du ikke aktivitetspenger.
+                    For å ha rett til aktivitetspenger må du følge aktivitetsplanen din.
+                    Fordi du ikke deltok i aktivitetene som var planlagt for deg i denne perioden, får du ikke aktivitetspenger.
+                </p>
+            {{else eq årsak "AVSTÅR_FRA_TILBUD_OM_ARBEID_UTEN_RIMELIG_GRUNN"}}
+                <p>
+                    Fra {{periode.fom}} til {{periode.tom}} får du ikke aktivitetspenger.
+                    For å ha rett til aktivitetspenger må du starte i en jobb når du har muligheten til det.
+                    Fordi du ikke startet i en jobb da du hadde mulighet til det i denne perioden, får du ikke aktivitetspenger.
+                </p>
+            {{else}}
+                <p>
+                    Fra {{periode.fom}} til {{periode.tom}} får du ikke aktivitetspenger.
+                    Det er fordi du ikke er i aktivitet i denne perioden.
+                    For å ha rett til aktivitetspenger må du være i aktivitet.
+                </p>
+            {{/eq}}
             {{#if fritekstBrev}}
                 {{safe fritekstBrev}}
             {{/if}}

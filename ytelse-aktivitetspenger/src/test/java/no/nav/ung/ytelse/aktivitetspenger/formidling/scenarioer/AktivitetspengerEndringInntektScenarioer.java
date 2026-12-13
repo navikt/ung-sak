@@ -56,7 +56,31 @@ public class AktivitetspengerEndringInntektScenarioer {
     }
 
     /**
-     * Ingen utbetaling pga for mye inntekt: 23 000 kr andre måned.
+     * Reduksjon i første og tredje måned, men ingen inntekt i måneden mellom.
+     */
+    public static AktivitetspengerTestScenario endringMedInntektPå10kUtenomMnd2(LocalDate fom) {
+        LocalDate førsteIMåneden = fom.withDayOfMonth(1);
+        var registerInntektTimeline = new LocalDateTimeline<>(
+            List.of(
+                new LocalDateSegment<>(
+                    førsteIMåneden.plusMonths(1),
+                    førsteIMåneden.plusMonths(1).with(TemporalAdjusters.lastDayOfMonth()),
+                    BigDecimal.valueOf(10000)),
+                new LocalDateSegment<>(
+                    førsteIMåneden.plusMonths(2),
+                    førsteIMåneden.plusMonths(2).with(TemporalAdjusters.lastDayOfMonth()),
+                    BigDecimal.ZERO),
+                new LocalDateSegment<>(
+                    førsteIMåneden.plusMonths(3),
+                    førsteIMåneden.plusMonths(3).with(TemporalAdjusters.lastDayOfMonth()),
+                    BigDecimal.valueOf(10000))
+            ));
+
+        return endringMedInntekt(fom, registerInntektTimeline);
+    }
+
+    /**
+     * Ingen utbetaling pga for mye inntekt: 25 000 kr andre måned.
      */
     public static AktivitetspengerTestScenario endringMedInntektIngenUtbetaling(LocalDate fom) {
         LocalDate førsteIMåneden = fom.withDayOfMonth(1);
@@ -64,7 +88,7 @@ public class AktivitetspengerEndringInntektScenarioer {
             List.of(new LocalDateSegment<>(
                 førsteIMåneden.plusMonths(1),
                 førsteIMåneden.plusMonths(1).with(TemporalAdjusters.lastDayOfMonth()),
-                BigDecimal.valueOf(23000))));
+                BigDecimal.valueOf(25000))));
 
         return endringMedInntekt(fom, registerInntektTimeline);
     }
@@ -79,7 +103,7 @@ public class AktivitetspengerEndringInntektScenarioer {
                 new LocalDateSegment<>(
                     førsteIMåneden.plusMonths(1),
                     førsteIMåneden.plusMonths(1).with(TemporalAdjusters.lastDayOfMonth()),
-                    BigDecimal.valueOf(23000)),
+                    BigDecimal.valueOf(25000)),
                 new LocalDateSegment<>(
                     førsteIMåneden.plusMonths(2),
                     førsteIMåneden.plusMonths(2).with(TemporalAdjusters.lastDayOfMonth()),
@@ -107,6 +131,46 @@ public class AktivitetspengerEndringInntektScenarioer {
             KontrollerInntektHolder::forRegisterInntekt);
 
         return endringMedKontrollertInntektBuilder(fom, tom, kontrollertInntektTidslinje).build();
+    }
+
+    /**
+     * Kombinasjon av full reduksjon, delvis reduksjon, ingen reduksjon og en ufullstendig måned.
+     */
+    public static AktivitetspengerTestScenario endringInntektAlleKombinasjoner(LocalDate fom) {
+        LocalDate førsteIMåneden = fom.withDayOfMonth(1);
+        LocalDate tom = førsteIMåneden.plusMonths(6).plusDays(9);
+        var registerInntektTimeline = new LocalDateTimeline<>(
+            List.of(
+                new LocalDateSegment<>(
+                    førsteIMåneden.plusMonths(1),
+                    førsteIMåneden.plusMonths(1).with(TemporalAdjusters.lastDayOfMonth()),
+                    BigDecimal.valueOf(25000)),
+                new LocalDateSegment<>(
+                    førsteIMåneden.plusMonths(2),
+                    førsteIMåneden.plusMonths(2).with(TemporalAdjusters.lastDayOfMonth()),
+                    BigDecimal.valueOf(10000)),
+                new LocalDateSegment<>(
+                    førsteIMåneden.plusMonths(3),
+                    førsteIMåneden.plusMonths(3).with(TemporalAdjusters.lastDayOfMonth()),
+                    BigDecimal.ZERO),
+                new LocalDateSegment<>(
+                    førsteIMåneden.plusMonths(4),
+                    førsteIMåneden.plusMonths(4).with(TemporalAdjusters.lastDayOfMonth()),
+                    BigDecimal.valueOf(25000)),
+                new LocalDateSegment<>(
+                    førsteIMåneden.plusMonths(5),
+                    førsteIMåneden.plusMonths(5).with(TemporalAdjusters.lastDayOfMonth()),
+                    BigDecimal.valueOf(10000)),
+                new LocalDateSegment<>(
+                    førsteIMåneden.plusMonths(6),
+                    tom,
+                    BigDecimal.valueOf(10000))
+            ));
+
+        var kontrollertInntektTidslinje = registerInntektTimeline.mapValue(
+            KontrollerInntektHolder::forRegisterInntekt);
+
+        return endringMedKontrollertInntektBuilder(fom, fom.plusMonths(10), kontrollertInntektTidslinje).build();
     }
 
     /**
@@ -150,7 +214,7 @@ public class AktivitetspengerEndringInntektScenarioer {
         ));
 
         var beregningsgrunnlag = new LocalDateTimeline<>(List.of(
-            new LocalDateSegment<>(fom, null, lagBeregningsgrunnlag(fom))
+            new LocalDateSegment<>(fom, null, lagBeregningsgrunnlagMedIngenPgi(fom))
         ));
 
         var tilkjentPeriode = new LocalDateInterval(kontrollertInntektTidslinje.getMinLocalDate(), kontrollertInntektTidslinje.getMaxLocalDate());

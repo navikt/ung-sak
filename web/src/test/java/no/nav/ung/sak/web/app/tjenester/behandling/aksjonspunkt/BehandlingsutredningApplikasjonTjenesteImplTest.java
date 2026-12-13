@@ -1,6 +1,7 @@
 package no.nav.ung.sak.web.app.tjenester.behandling.aksjonspunkt;
 
 import jakarta.inject.Inject;
+import no.nav.k9.felles.exception.FunksjonellException;
 import no.nav.k9.felles.testutilities.cdi.CdiAwareExtension;
 import no.nav.ung.kodeverk.behandling.BehandlingDel;
 import no.nav.ung.kodeverk.behandling.BehandlingStegType;
@@ -109,6 +110,18 @@ public class BehandlingsutredningApplikasjonTjenesteImplTest {
         assertThat(behandling.isBehandlingPåVent()).isTrue();
         assertThat(behandling.getÅpneAksjonspunkter()).hasSize(1);
         assertThat(behandling.getÅpneAksjonspunkter().get(0)).isExactlyInstanceOf(Aksjonspunkt.class);
+    }
+
+    @Test
+    public void skal_avvise_venteårsak_som_ikke_gjelder_ytelsen() {
+        // Act
+        FunksjonellException exception = Assertions.assertThrows(FunksjonellException.class, () -> behandlingsutredningApplikasjonTjeneste.settBehandlingPaVent(
+            behandlingId, LocalDate.now(), Venteårsak.VENT_OPPL_MEDLEMSKAP_UTLAND, null));
+        assertThat(exception.getFeil().getKode()).isEqualTo("K9-346900");
+
+        // Assert
+        Behandling behandling = behandlingRepository.hentBehandling(behandlingId);
+        assertThat(behandling.isBehandlingPåVent()).isFalse();
     }
 
     @Test

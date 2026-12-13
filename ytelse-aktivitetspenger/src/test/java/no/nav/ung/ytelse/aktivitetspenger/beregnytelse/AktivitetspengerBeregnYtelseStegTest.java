@@ -43,7 +43,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-import static no.nav.ung.ytelse.aktivitetspenger.formidling.scenarioer.AktivitetspengerBrevScenarioerUtils.lagBeregningsgrunnlag;
+import static no.nav.ung.ytelse.aktivitetspenger.formidling.scenarioer.AktivitetspengerBrevScenarioerUtils.lagBeregningsgrunnlagMedIngenPgi;
 import static no.nav.ung.ytelse.aktivitetspenger.formidling.scenarioer.AktivitetspengerBrevScenarioerUtils.lavSatsBuilder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -174,7 +174,7 @@ class AktivitetspengerBeregnYtelseStegTest {
         return AktivitetspengerTestScenario.builder()
             .medSøknadsperioder(List.of(new Periode(programperiode.getFomDato(), programperiode.getTomDato())))
             .medSatsperioder(new LocalDateTimeline<>(programperiode, satsperiode))
-            .medBeregningsgrunnlag(new LocalDateTimeline<>(FOM, LocalDateInterval.TIDENES_ENDE, lagBeregningsgrunnlag(FOM)))
+            .medBeregningsgrunnlag(new LocalDateTimeline<>(FOM, LocalDateInterval.TIDENES_ENDE, lagBeregningsgrunnlagMedIngenPgi(FOM)))
             .medFødselsdato(FOM.minusYears(20))
             .medTriggere(Set.of(new Trigger(BehandlingÅrsakType.RE_KONTROLL_REGISTER_INNTEKT, DatoIntervallEntitet.fra(kontrollFom, kontrollTom))))
             .build();
