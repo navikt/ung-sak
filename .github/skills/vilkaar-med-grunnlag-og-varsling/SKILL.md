@@ -1,449 +1,207 @@
 ---
 name: vilkaar-med-grunnlag-og-varsling
-description: "Komplett implementasjon av et nytt vilkår i aktivitetspenger — dekker alt fra enkelt vilkår med aksjonspunkt til fullt vilkår med faktaavklaring-grunnlag, bruker-varsling via Etterlysning, håndtering av brukerens uttalelse og automatisk/manuell vilkårsvurdering. USE FOR: alle nye vilkår i aktivitetspenger, uavhengig av kompleksitetsnivå — enkel variant (aksjonspunkt + vilkår), eller varslings-variant (grunnlag + Etterlysning + to behandlingssteg). DO NOT USE FOR: aksjonspunkt uten vilkår, inntektskontroll (bruk inntektskontroll-skillen), formidling/brev, frontend."
+description: "Nytt eller endret vilkår i aktivitetspenger, steg for steg: enkel variant (aksjonspunkt + vilkår) eller avklaringsvariant med faktaavklaring, varsel til bruker (etterlysning), uttalelse og vurdering ved ny periode eller opphør i den felles vilkårsavklaringsmodellen (VilkårsavklaringGrunnlag). USE FOR: nytt vilkår i AVP, legge varsling eller opphør til et vilkår, endre faktasteg, vurderingssteg, avklaringer, VarselInnhold, OppgaveOppretter eller oppdaterere, feilsøke hvorfor et vilkår venter, avslås automatisk eller får aksjonspunkt. DO NOT USE FOR: aksjonspunkt uten vilkår, inntektskontroll (bruk inntektskontroll), brev og formidling, frontend i k9-sak-web."
 ---
 
-# Komplett vilkår for Aktivitetspenger
+# Vilkår i aktivitetspenger
 
-Denne skillen dekker hele spekteret for å opprette et nytt vilkår i aktivitetspenger — fra enkelt aksjonspunkt-drevet vilkår til fullt vilkår med faktaavklaring, bruker-varsling og to behandlingssteg.
+Skillen dekker et nytt vilkår fra enkelt aksjonspunkt til fullt vilkår med faktaavklaring, varsel og opphør.
 
 **Referanseimplementasjoner:**
-- **Enkel variant:** `BistandsvilkårSteg`, `VurderBehovForBistandOppdaterer`
-- **Varslings-variant:** `VurderFaktaBostedSteg`, `VurderBosattVilkårSteg`, `BostedsGrunnlag*`, `VurderFaktaOmBostedOppdaterer`, `ManuellVurderingBostedsvilkårOppdaterer`, `BostedOppgaveOppretter`
+
+- **Enkel variant:** forutgående medlemskap. `ForutgåendeMedlemskapsvilkårSteg`, `BekreftErMedlemVurderingDto`, `BekreftErMedlemVurderingOppdaterer`.
+- **Avklaringsvariant:** aktivitet. Bosted, bistand og andre livsoppholdsytelser følger samme mønster, men aktivitet er nyest og bruker bare den felles modellen.
+  - Steg: `ytelse-aktivitetspenger/.../navkontor/steg/aktivitetsvilkår/` (`VurderFaktaOmAktivitetsvilkårSteg`, `VurderAktivitetsvilkårSteg`, `AktivitetAvklaring`, `AktivitetVarselInnhold`, `AktivitetAvklaringDataMapper`)
+  - Oppdaterere: `web/.../behandling/aktivitetspenger/` (`VurderFaktaOmAktivitetOppdaterer`, `VurderAktivitetOppdaterer`, `VurderingAvAktivitetsvilkårEtterAvklaringOppdaterer`)
+  - Kontrakt: `kontrakt/.../aktivitetspenger/vilkår/aktivitet/`
+  - Etterlysning: `domenetjenester/etterlysning/.../aktivitet/AktivitetOppgaveOppretter`
 
 ---
 
-## Beslutningstrekk — enkel vs. varslings-variant
+## Velg variant
 
 ```
-Trenger vilkåret faktaavklaring med grunnlag og bruker-varsling?
+Skal saksbehandler kunne registrere en avklaring, varsle bruker og opphøre vilkåret i revurdering?
 │
 ├── NEI  →  Enkel variant
 │           Aksjonspunkt + steg + DTO + oppdaterer + vilkår
-│           Relevante steg: 0, 1, 2, 6 (enkel), 7 (ett steg), 8, 9 (enkel), 12 (enkel)
+│           Steg: 0, 1, 2, 6, 7, 8, 9, 12
 │
-└── JA   →  Varslings-variant
-            Grunnlag + Etterlysning + k9-format + ung-brukerdialog-api +
-            faktasteg + vilkårssteg + oppdaterere + OppgaveOppretter + kopiering
-            Relevante steg: 0–13 (alle)
+└── JA   →  Avklaringsvariant
+            Faktasteg + vurderingssteg + avklaring + varsel + etterlysning + resultatlagring
+            Steg: 0–13
 ```
 
-Steg markert med **(alltid)** gjelder begge varianter.
-Steg markert med **(kun ved varsling)** hoppes over ved enkel variant.
-Steg markert med **(betinget)** har en eksplisitt betingelse angitt.
-
-**Sentrale prinsipper for varslings-variant:**
-- Faktagrunnlaget har én holder med `Kilde`-felt (`SØKNAD` / `SAKSBEHANDLER`)
-- Det er **ett** aksjonspunkt for faktaregistrering — ikke et separat fastsett-steg
-- Fakta fra søknad settes automatisk — de trenger aldri saksbehandlerbekreftelse
-- Vilkårsvurdering er alltid manuell dersom: kilde=SØKNAD, bruker har avgitt uttalelse, eller vilkår-spesifikk årsak krever det
-- Saksbehandler kan ved faktaregistrering velge å ikke varsle bruker hvis det foreligger åpenbar grunn
+**(alltid)** gjelder begge varianter. **(avklaring)** gjelder bare avklaringsvarianten. **(betinget)** har betingelsen skrevet ved steget.
 
 ---
 
-## Steg 0 — Samle inn detaljer (alltid)
+## Steg 0: samle inn detaljer (alltid)
 
-Bruk `ask_user` (eller `vscode_askQuestions`) for å stille spørsmålene nedenfor. Ikke anta verdier — vent på svar.
+Still spørsmålene under med `ask_user`. Ikke anta verdier. Bruk svarene som konkrete navn i resten av stegene.
 
-### Overordnet valg
+### Overordnet
 
-```
-1. header: "Variant"
-   question: "Trenger vilkåret faktaavklaring med grunnlag og bruker-varsling via Etterlysning?"
-   options: [
-     "Nei — enkel variant (aksjonspunkt + vilkår)",
-     "Ja — varslings-variant (grunnlag + Etterlysning + to behandlingssteg)"
-   ]
-```
+1. **Variant:** enkel eller avklaring?
 
 ### Aksjonspunkt og steg (alltid)
 
-```
-2. header: "Aksjonspunktnavn"
-   question: "Hva skal aksjonspunktet hete? (f.eks. 'Avklar om bruker oppfyller vilkåret')"
-
-3. header: "Aksjonspunktkode"
-   question: "Hvilken kode skal aksjonspunktet ha? (sjekk neste ledige i AksjonspunktKodeDefinisjon.java, 5xxx for manuell, 7xxx for auto)"
-
-4. header: "Aksjonspunkttype"
-   question: "Skal aksjonspunktet løses av Nav-kontor eller sentral saksbehandler?"
-   options: ["Lokal (NAV_KONTOR_MANUELL)", "Sentral (MANUELL)"]
-
-5. header: "Steg"
-   question: "Skal aksjonspunktet opprettes i et nytt steg eller legges til i et eksisterende steg?"
-   options: ["Nytt steg", "Eksisterende steg"]
-
-6. header: "Stegnavn"
-   question: "Hvis nytt steg: hva skal det hete? Hvis eksisterende: hvilket steg skal det legges i? (sjekk BehandlingStegType.java og ProsessModell.java)"
-
-7. header: "Totrinn"
-   question: "Skal aksjonspunktet kreve totrinnskontroll?"
-   options: ["Ja (TOTRINN)", "Nei (ENTRINN)"]
-
-8. header: "Skjermlenke"
-   question: "Hva skal skjermlenken hete i frontend? Svar 'ingen' hvis ikke relevant."
-
-9. header: "Automatisk vurdering"
-   question: "Kan steget løse seg automatisk i noen tilfeller, eller skal det alltid opprette aksjonspunkt?"
-   options: ["Alltid aksjonspunkt", "Automatisk med fallback til aksjonspunkt", "Alltid automatisk (ingen aksjonspunkt)"]
-
-10. header: "DTO-felter"
-    question: "Hvilke felter trenger DTO-en utover begrunnelse? (f.eks. 'erVilkarOk: Boolean, avslagsårsak: enum'). Svar 'ingen' for kun begrunnelse."
-```
+2. **Aksjonspunktnavn**, f.eks. «Avklar om bruker oppfyller vilkåret».
+3. **Aksjonspunktkode:** neste ledige i `AksjonspunktKodeDefinisjon` (5xxx manuell, 7xxx autopunkt).
+4. **Aksjonspunkttype:** Nav-kontor (`NAV_KONTOR_MANUELL`) eller sentral (`MANUELL`)? Se «Viktige mønstre».
+5. **Steg:** nytt steg eller eksisterende? Sjekk `BehandlingStegType` og `ProsessModell`.
+6. **Totrinn:** `TOTRINN` eller `ENTRINN`?
+7. **Skjermlenke**, eller `UTEN_SKJERMLENKE`.
+8. **Automatisk vurdering:** alltid aksjonspunkt, automatisk med fallback til aksjonspunkt, eller alltid automatisk?
+9. **DTO-felter** utover begrunnelse.
 
 ### Vilkår (alltid)
 
-```
-11. header: "Vilkårnavn"
-    question: "Hva skal vilkåret hete? (f.eks. 'Forutgående medlemskapsvilkåret')"
+10. **Vilkårnavn** og **vilkårkode** (`AKT_VK_N`, neste ledige i `VilkårType`).
+11. **Lovreferanse**, f.eks. `AktivitetspengerForskrift.paragraf("8")`.
+12. **Avslagsårsaker** med navn og kode.
+13. **IKKE_RELEVANT-håndtering:** skal perioder som er avslått av andre vilkår settes til `IKKE_RELEVANT`?
 
-12. header: "Vilkårkode"
-    question: "Hvilken kode skal vilkåret ha? (format AKT_VK_N, sjekk neste ledige i VilkårType.java)"
+### Avklaring og varsel (avklaring)
 
-13. header: "Lovreferanse"
-    question: "Hvilken lovreferanse gjelder for vilkåret? (f.eks. 'Forskrift om aktivitetspenger § X')"
-
-14. header: "Avslagsårsaker"
-    question: "Hvilke avslagsårsaker skal vilkåret ha? (oppgi navn og kode for hver, f.eks. 'SØKER_ER_IKKE_MEDLEM / 4001')"
-
-15. header: "IKKE_RELEVANT-håndtering"
-    question: "Skal vilkåret settes til IKKE_RELEVANT for perioder som allerede er avslått av andre vilkår?"
-    options: ["Ja — filtrer bort perioder avslått av andre vilkår", "Nei — vilkåret vurderes uavhengig"]
-```
-
-### Varsling og grunnlag (kun ved varslings-variant)
-
-```
-16. header: "Faktaspørsmål"
-    question: "Hva skal saksbehandler svare på? (eks. 'Er bruker bosatt i kommunen?')"
-
-17. header: "Felt i grunnlag"
-    question: "Hva lagres per skjæringstidspunkt? (eks. 'erBosattIKommune: Boolean')"
-
-18. header: "Auto-avslags-logikk"
-    question: "Hvilken feltverdi gir avslag, og hvilken Avslagsårsak brukes?"
-
-19. header: "Autopunkt-kode"
-    question: "Neste ledige 70xx-kode for autopunkt (vent på etterlysning). Sjekk AksjonspunktKodeDefinisjon.java."
-
-20. header: "Manuelt vilkårsvurdering-AP-kode"
-    question: "Kode for manuelt vilkårsvurdering-aksjonspunkt. Gjenbruk eksisterende eller ny 51xx-kode?"
-
-21. header: "Manuell vilkårsbetingelse"
-    question: "Finnes det vilkår-spesifikke årsaker utover kilde=SØKNAD og uttalelse som utløser manuell vurdering?"
-```
-
-Bruk svarene til å fylle inn konkrete verdier i alle steg under. Ikke bruk placeholder-navn.
+14. **Årsaker til ikke oppfylt** (`<X>IkkeOppfyltÅrsak`): hvilken avslagsårsak gir hver, og hvilke krever fritekst?
+15. **Koder** for fakta-AP, ny periode-AP, opphør-AP og autopunkt (vent på uttalelse).
+16. **Innhold i varselet** til bruker. Bare felt som skal gi nytt varsel når de endres.
 
 ---
 
-## Steg 1 — Kodeverk (alltid)
+## Steg 1: kodeverk (alltid)
 
-Alle endringer i `kodeverk/`-modulen.
+Alle endringer i `kodeverk/`.
 
-### 1a. BehandlingStegType (betinget: kun ved nytt steg)
-
-Fil: `kodeverk/src/main/java/no/nav/ung/kodeverk/behandling/BehandlingStegType.java`
+### 1a. BehandlingStegType (betinget: nytt steg)
 
 ```java
-MITT_STEG("MITT_STEG", "Beskrivelse av steget", BehandlingStatus.UTREDES),
+VURDER_MITT_VILKÅR("VURDER_MITT_VILKÅR", "Vurder <vilkår>", BehandlingStatus.UTREDES),
 ```
 
-> **Varslings-variant:** Legg til to stegtyper — ett for faktavurdering og ett for vilkårsvurdering:
-> ```java
-> VURDER_FAKTA_OM_MITT_VILKÅR("VURDER_FAKTA_OM_MITT_VILKÅR", "Vurder fakta om <vilkår>", BehandlingStatus.UTREDES),
-> VURDER_MITT_VILKÅR("VURDER_MITT_VILKÅR", "Vurder <vilkår>", BehandlingStatus.UTREDES),
-> ```
+Avklaringsvarianten trenger to: `VURDER_FAKTA_OM_<X>` og `VURDER_<X>VILKÅR`.
 
 ### 1b. AksjonspunktKodeDefinisjon
 
-Fil: `kodeverk/src/main/java/no/nav/ung/kodeverk/behandling/aksjonspunkt/AksjonspunktKodeDefinisjon.java`
-
-**Enkel variant:**
 ```java
 public static final String MITT_AKSJONSPUNKT_KODE = "5XXX";
 ```
 
-**Varslings-variant (to koder):**
-```java
-public static final String AUTO_SATT_PÅ_VENT_ETTERLYST_MITT_VILKÅR_UTTALELSE_KODE = "70XX";
-public static final String MANUELL_VURDERING_MITT_VILKÅR_KODE = "51XX";
-```
+Avklaringsvarianten trenger fire koder: fakta, ny periode, opphør og autopunkt.
 
-### 1c. SkjermlenkeType (betinget: kun hvis skjermlenke oppgitt)
-
-Fil: `kodeverk/src/main/java/no/nav/ung/kodeverk/behandling/aksjonspunkt/SkjermlenkeType.java`
+### 1c. SkjermlenkeType (betinget: skjermlenke oppgitt)
 
 ```java
-MITT_AKSJONSPUNKT("MITT_AKSJONSPUNKT", "Min skjermlenke"),
+MITT_VILKÅR("MITT_VILKÅR", "Min skjermlenke"),
 ```
-
-Bruk `UTEN_SKJERMLENKE` i `AksjonspunktDefinisjon` hvis ikke relevant.
 
 ### 1d. AksjonspunktDefinisjon
 
-Fil: `kodeverk/src/main/java/no/nav/ung/kodeverk/behandling/aksjonspunkt/AksjonspunktDefinisjon.java`
+Kopier formen fra eksisterende linjer. Manuelt aksjonspunkt (sentral):
 
-**Enkel variant — lokal (NAV_KONTOR_MANUELL):**
 ```java
-MITT_AKSJONSPUNKT(AksjonspunktKodeDefinisjon.MITT_AKSJONSPUNKT_KODE,
-    AksjonspunktType.NAV_KONTOR_MANUELL, "Beskrivelse",
-    BehandlingStatus.UTREDES, BehandlingStegType.MITT_STEG,
-    VilkårType.MITT_VILKÅR, SkjermlenkeType.MITT_AKSJONSPUNKT,
-    TOTRINN, TILBAKE, null, AVVENTER_SAKSBEHANDLER),
+AVKLAR_GYLDIG_MEDLEMSKAP(
+    AksjonspunktKodeDefinisjon.AVKLAR_GYLDIG_MEDLEMSKAP_KODE, AksjonspunktType.MANUELL, "Avklar om bruker har gyldig medlemskap.",
+    BehandlingStatus.UTREDES, BehandlingStegType.VURDER_FORUTGÅENDE_MEDLEMSKAPSVILKÅR, VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET,
+    SkjermlenkeType.FORUTGÅENDE_MEDLEMSKAP, TOTRINN, AVVENTER_SAKSBEHANDLER),
 ```
 
-**Enkel variant — sentral (MANUELL):**
+Nav-kontor: samme form med `AksjonspunktType.NAV_KONTOR_MANUELL`, f.eks. `VURDER_AKTIVITETSVILKÅR_OPPHØR`.
+
+Autopunkt (avklaring):
+
 ```java
-MITT_AKSJONSPUNKT(AksjonspunktKodeDefinisjon.MITT_AKSJONSPUNKT_KODE,
-    AksjonspunktType.MANUELL, "Beskrivelse",
-    BehandlingStatus.UTREDES, BehandlingStegType.MITT_STEG,
-    VilkårType.MITT_VILKÅR, SkjermlenkeType.MITT_AKSJONSPUNKT,
-    TOTRINN, AVVENTER_SAKSBEHANDLER),
+AUTO_SATT_PÅ_VENT_ETTERLYST_AKTIVITETUTTALELSE(AksjonspunktKodeDefinisjon.AUTO_SATT_PÅ_VENT_ETTERLYST_AKTIVITET_UTTALELSE_KODE, AksjonspunktType.AUTOPUNKT,
+    "Satt på vent i påvente av brukers svar på aktivitetsavklaring", BehandlingStatus.UTREDES, BehandlingStegType.VURDER_AKTIVITETSVILKÅR, UTEN_VILKÅR,
+    UTEN_SKJERMLENKE, ENTRINN, TILBAKE, "P2W", AVVENTER_SØKER),
 ```
 
-**Varslings-variant (to aksjonspunkter):**
-```java
-AUTO_SATT_PÅ_VENT_ETTERLYST_MITT_VILKÅR_UTTALELSE(
-    new AksjonspunktData(AUTO_SATT_PÅ_VENT_ETTERLYST_MITT_VILKÅR_UTTALELSE_KODE,
-        AksjonspunktType.AUTOPUNKT, BehandlingStegType.VURDER_FAKTA_OM_MITT_VILKÅR,
-        VurderingspunktType.UT, Venteårsak.VENTER_PÅ_ETTERLYST_MITT_VILKÅR_UTTALELSE,
-        Duration.ofWeeks(2))),
-MANUELL_VURDERING_MITT_VILKÅR(
-    new AksjonspunktData(MANUELL_VURDERING_MITT_VILKÅR_KODE,
-        AksjonspunktType.MANUELL, BehandlingStegType.VURDER_MITT_VILKÅR,
-        VurderingspunktType.UT)),
-```
+### 1e. Avklaring og etterlysning (avklaring)
 
-### 1e. EtterlysningType, EndringType, Venteårsak (kun ved varsling)
+- [ ] `<X>IkkeOppfyltÅrsak` som implementerer `IkkeOppfyltDetaljertÅrsak` (`avslagsårsak()`, `kreverFritekst()`), og en ny gren i `IkkeOppfyltDetaljertÅrsak.fraKode`
+- [ ] `BehandlingÅrsakType.ENDRET_<X>` og mapping i `VilkårsavklaringÅrsaker`
+- [ ] `Venteårsak.VENTER_PÅ_ETTERLYST_<X>UTTALELSE`
+- [ ] `EtterlysningType.UTTALELSE_<X>`, med grener i `tilAutopunktDefinisjon()` og `mapTilVenteårsak()`
+- [ ] `EndringType.AVKLAR_<X>`
 
-**`EtterlysningType.java`:**
-```java
-UTTALELSE_MITT_VILKÅR("UTTALELSE_MITT_VILKÅR"),
-```
-Oppdater **begge** switch-metoder i samme fil:
-- `tilAutopunktDefinisjon()` → `AksjonspunktDefinisjon.AUTO_SATT_PÅ_VENT_ETTERLYST_MITT_VILKÅR_UTTALELSE`
-- `mapTilVenteårsak()` → `Venteårsak.VENTER_PÅ_ETTERLYST_MITT_VILKÅR_UTTALELSE`
-
-**`EndringType.java`:**
-```java
-AVKLAR_MITT_VILKÅR,
-```
-
-**`Venteårsak.java`:**
-```java
-VENTER_PÅ_ETTERLYST_MITT_VILKÅR_UTTALELSE("MITT_VILKÅR_UTTALELSE", "Venter på uttalelse fra bruker om <vilkår>"),
-```
-
-> **Viktig:** `EtterlysningType`-switch finnes i minst 4 filer — søk etter eksisterende `UTTALELSE_*` for å finne alle steder som må oppdateres.
+`EtterlysningType` brukes i switcher i flere moduler. Søk etter `UTTALELSE_AKTIVITET` for å finne alle.
 
 ---
 
-## Steg 2 — VilkårType, Avslagsårsak og Vilkårregistrering (alltid)
+## Steg 2: VilkårType, Avslagsårsak og vilkårsregistrering (alltid)
 
 ### 2a. Avslagsårsak
 
-Fil: `kodeverk/src/main/java/no/nav/ung/kodeverk/vilkår/Avslagsårsak.java`
-
 ```java
-AVSLAGSÅRSAK_NAVN("KODE", "Beskrivelse",
-    Map.of(FagsakYtelseType.AKTIVITETSPENGER, "Lovreferanse")),
+MIN_AVSLAGSÅRSAK("KODE", "Beskrivelse",
+    Map.of(FagsakYtelseType.AKTIVITETSPENGER, AktivitetspengerForskrift.paragraf("X"))),
 ```
 
 ### 2b. VilkårType
 
-Fil: `kodeverk/src/main/java/no/nav/ung/kodeverk/vilkår/VilkårType.java`
-
 ```java
-MITT_VILKÅR("AKT_VK_N", "Vilkårnavn",
-    Map.of(FagsakYtelseType.AKTIVITETSPENGER, "Lovreferanse"),
-    Avslagsårsak.MIN_AVSLAGSÅRSAK),
+MITT_VILKÅR(
+    "AKT_VK_N",
+    "Vilkårnavn",
+    Map.of(FagsakYtelseType.AKTIVITETSPENGER, AktivitetspengerForskrift.paragraf("X")),
+    Avslagsårsak.MIN_GENERELLE_AVSLAGSÅRSAK
+),
 ```
 
-### 2c. Vilkårregistrering
+### 2c. Vilkårsregistrering
 
-Fil: `domenetjenester/perioder/src/main/java/no/nav/ung/sak/vilkår/AktivitetspengerInngangsvilkårUtleder.java`
-
-Legg til det nye `VilkårType` i `YTELSE_VILKÅR`-listen:
-```java
-private static final List<VilkårType> YTELSE_VILKÅR = asList(
-    ALDERSVILKÅR,
-    BOSTEDSVILKÅR,
-    FORUTGÅENDE_MEDLEMSKAPSVILKÅRET,
-    MITT_VILKÅR   // <-- ny
-);
-```
+Legg vilkåret til i `YTELSE_VILKÅR` i `domenetjenester/perioder/.../vilkår/AktivitetspengerInngangsvilkårUtleder.java`.
 
 ---
 
-## Steg 3 — Domeneentiteter og grunnlag (kun ved varsling)
+## Steg 3: lagring (avklaring)
 
-Pakke: `no.nav.ung.sak.behandlingslager.<vilkaar>/`
-**Viktig:** bruk `no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet`, IKKE `no.nav.ung.sak.typer`.
+To modeller, begge versjonert per behandling:
 
-### Faktagrunnlag — enkelt holder med Kilde
+- **Avklaringer** er felles for alle vilkår og nøklet på `VilkårType`: `VilkårsavklaringGrunnlag` med `VilkårPeriodeAvklaringForeslått` og `VilkårPeriodeAvklaringFerdigstilt` (`behandlingslager/.../vilkårsavklaring/`). Et nytt vilkår trenger ingen nye tabeller for avklaringer.
+- **Vurderingsresultat** er per vilkår: `<X>ResultatPeriode` og `<X>ResultatHolder` i `behandlingslager/.../inngangsvilkår/`, koblet til `AktivitetspengerInngangsvilkårResultatGrunnlag` (tabell `gr_akt_inngangsvilkaar_res`).
 
-| Klasse | Annotasjoner | Innhold |
-|--------|-------------|---------|
-| `<Vilkår>Avklaring` | `@Entity @Immutable` | `skaeringstidspunkt: LocalDate`, `<faktafelt>: Boolean`, `kilde: Kilde` — **ingen** `holderId`-felt (styres av `@JoinColumn` i holder) |
-| `<Vilkår>AvklaringHolder` | `@Entity` | `@OneToMany(cascade=ALL) @JoinColumn(name="<vilkaar>_avklaring_holder_id") Set<<Vilkår>Avklaring>` + `equals()` på settet |
-| `<Vilkår>Grunnlag` | `@Entity` | `behandlingId`, `aktiv=true`, `grunnlagsreferanse=UUID`, `@ManyToOne holder` (NOT NULL) |
+For et nytt vilkår:
 
-> - `kilde = SØKNAD` — fakta satt automatisk fra brukerens søknad; utløser alltid manuell vilkårsvurdering
-> - `kilde = SAKSBEHANDLER` — fakta registrert manuelt av saksbehandler
-> - Det er **ikke** separate foreslåttHolder/fastsattHolder. All fakta lagres i ett holder.
+- [ ] `<X>ResultatPeriode` og `<X>ResultatHolder`, og felt i `AktivitetspengerInngangsvilkårResultatGrunnlag`
+- [ ] Registrer entitetene i `META-INF/pu-default.inngangsvilkaarvurdering.orm.xml`
+- [ ] `lagre<X>Vurderinger` og `fjernPerioderFor<X>` i `InngangsvilkårVurderingRepository`
+- [ ] `InngangsvilkårVurderingTjeneste`: `sett<X>Resultat` og grenene i switchene på `VilkårType`
+- [ ] `<X>Avklaring` (record, `ForeslåttVilkårsavklaring`), `<X>VarselInnhold` (record, `VilkårsvarselInnhold`) og `<X>AvklaringDataMapper`
 
-### Separat søknadsaggregat
+Bruk tjenestene, ikke repositoryene, fra oppdatererne:
 
-Søknadsdata skal ligge i et **eget aggregat** uavhengig av vilkårsperiode/skjæringstidspunkt:
+- `VilkårsavklaringTjeneste` (`domenetjenester/inngangsvilkar/.../avklaring/`): `validerAvklartePerioderOverlapperEksisterendeVilkårsperioder`, `hentForeslåtteAvklaringerSomInnhold`, `lagreForeslåtteAvklaringer`
+- `InngangsvilkårVurderingTjeneste`: `nullstillOverlappendeVurderingOgGjenopprettTidligereVedBehov`, `sett<X>Resultat`
+- `VurderingAvVilkårEtterAvklaringTjeneste` (web): utleder vurderinger for opphør-aksjonspunktet
 
-```java
-// <Vilkår>SøknadGrunnlag
-// Inneholder List<<Vilkår>informasjonFraSøknad> med:
-//   journalpostId, fomDato, <faktafelt> (eller tilsvarende)
-```
-
-### `Kilde`-enum (kodeverk/)
-
-```java
-public enum Kilde {
-    SØKNAD,       // Fakta satt automatisk fra brukerens søknad
-    SAKSBEHANDLER // Fakta registrert manuelt av saksbehandler
-}
-```
-
-### `<Vilkår>GrunnlagRepository`
-
-- `hentGrunnlagHvisEksisterer(behandlingId)` → `Optional<<Vilkår>Grunnlag>`
-- `lagreAvklaringer(behandlingId, Map<LocalDate, AvklaringData>)` — kilde fra data; deaktiver gammelt grunnlag ved endring
-- `lagreAvklaringerFraSøknad(behandlingId, Map<LocalDate, Boolean>)` — kilde=SØKNAD automatisk
-- `kopierGrunnlagFraEksisterendeBehandling(gammel, ny)` — pek til samme holder (ingen kopi)
-
-### ORM-registrering
-
-Opprett `META-INF/pu-default.<vilkaar>.orm.xml`:
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<entity-mappings xmlns="https://jakarta.ee/xml/ns/persistence/orm"
-                 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                 xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence/orm https://jakarta.ee/xml/ns/persistence/orm/orm_3_2.xsd"
-                 version="3.2">
-    <sequence-generator name="SEQ_<VILKAAR>_AVKLARING_HOLDER" allocation-size="50" sequence-name="SEQ_<VILKAAR>_AVKLARING_HOLDER"/>
-    <sequence-generator name="SEQ_<VILKAAR>_AVKLARING" allocation-size="50" sequence-name="SEQ_<VILKAAR>_AVKLARING"/>
-    <sequence-generator name="SEQ_GR_<VILKAAR>_AVKLARING" allocation-size="50" sequence-name="SEQ_GR_<VILKAAR>_AVKLARING"/>
-    <entity class="no.nav.ung.sak.behandlingslager.<vilkaar>.<Vilkår>AvklaringHolder"/>
-    <entity class="no.nav.ung.sak.behandlingslager.<vilkaar>.<Vilkår>Avklaring"/>
-    <entity class="no.nav.ung.sak.behandlingslager.<vilkaar>.<Vilkår>Grunnlag"/>
-</entity-mappings>
-```
-
-Se `pu-default.bosatt.orm.xml` og `pu-default.etterlysning.orm.xml` som referanser.
+`GrunnlagKopiererAktivitetspenger` kopierer allerede `VilkårsavklaringGrunnlag` og `InngangsvilkårVurderingRepository` ved revurdering. Nye tabeller under `AktivitetspengerInngangsvilkårResultatGrunnlag` følger med uten ekstra kode.
 
 ---
 
-## Steg 4 — Flyway-migrering (kun ved varsling)
+## Steg 4: Flyway-migrering (avklaring)
 
-Neste versjonsnummer: sjekk siste fil i `migreringer/src/main/resources/db/postgres/defaultDS/1.0/`.
-
-```sql
-create sequence seq_<vilkaar>_avklaring_holder increment by 50 start with 1000000;
-create sequence seq_<vilkaar>_avklaring increment by 50 start with 1000000;
-create sequence seq_gr_<vilkaar>_avklaring increment by 50 start with 1000000;
-
-create table <vilkaar>_avklaring_holder (
-    id bigint primary key,
-    versjon bigint not null default 0,
-    opprettet_av varchar(20) not null default 'VL',
-    opprettet_tid timestamp(3) not null default current_timestamp,
-    endret_av varchar(20), endret_tid timestamp(3)
-);
-
-create table <vilkaar>_avklaring (
-    id bigint primary key,
-    <vilkaar>_avklaring_holder_id bigint not null references <vilkaar>_avklaring_holder(id),
-    skaeringstidspunkt date not null,
-    <faktafelt> boolean not null,
-    kilde varchar(50) not null default 'SAKSBEHANDLER',
-    opprettet_av varchar(20) not null default 'VL',
-    opprettet_tid timestamp(3) not null default current_timestamp
-);
-
-create table gr_<vilkaar>_avklaring (
-    id bigint primary key,
-    behandling_id bigint not null references behandling(id),
-    grunnlagsreferanse uuid not null,
-    avklaring_holder_id bigint not null references <vilkaar>_avklaring_holder(id),
-    aktiv boolean not null default true,
-    versjon bigint not null default 0,
-    opprettet_av varchar(20) not null default 'VL',
-    opprettet_tid timestamp(3) not null default current_timestamp,
-    endret_av varchar(20), endret_tid timestamp(3)
-);
-```
-
-> - FK-kolonnen i `<vilkaar>_avklaring` heter `<vilkaar>_avklaring_holder_id` — dette matcher `@JoinColumn`-navnet i holder. Ikke legg til et separat `holderId`-felt i entiteten — det gir `Duplicate column`-feil fra Hibernate.
-> - `kilde`-kolonnen settes til `SAKSBEHANDLER` som default; `lagreAvklaringerFraSøknad()` setter `SØKNAD` eksplisitt.
-> - `gr_<vilkaar>_avklaring` har kun én holder-kolonne.
+Tabeller for `<X>ResultatHolder` og `<X>ResultatPeriode`, og en kolonne i `gr_akt_inngangsvilkaar_res`. Kopier `V1.0_094__aktivitet_vurdering_grunnlag.sql`. Neste versjonsnummer: siste fil i `migreringer/src/main/resources/db/postgres/defaultDS/1.0/`. Se `database.instructions.md`.
 
 ---
 
-## Steg 5 — Eksterne repos (kun ved varsling)
+## Steg 5: andre repoer (avklaring)
 
-### k9-format
-
-**Fil:** `Bekreftelse.java` — legg til i `Type` enum og `@JsonSubTypes`:
-```java
-UNG_<VILKÅR>_AVKLARING("<kode>"),
-@JsonSubTypes.Type(value = <Vilkår>AvklaringBekreftelse.class, name = "<kode>")
-```
-
-**Ny fil:** `<Vilkår>AvklaringBekreftelse.java`:
-```java
-public class <Vilkår>AvklaringBekreftelse extends Bekreftelse {
-    private UUID oppgaveReferanse;
-    private boolean harUttalelse;
-    private String uttalelseFraBruker;
-    // @JsonCreator constructor + getters
-}
-```
-
-Installer og oppdater versjon:
-```bash
-cd k9-format && mvn install -DskipTests
-# Oppdater <k9format.version>X.X.X-SNAPSHOT</k9format.version> i ung-sak/pom.xml
-```
-
-### ung-brukerdialog-api
-
-**`OppgaveType.java`:** legg til `BEKREFT_<VILKÅR>`
-
-**Ny fil:** `Bekreft<Vilkår>OppgavetypeDataDto.java`:
-```java
-public record Bekreft<Vilkår>OppgavetypeDataDto(
-    LocalDate fraOgMed, LocalDate tilOgMed, Boolean <faktafelt>
-) implements OppgavetypeDataDto {}
-```
-
-Installer og oppdater versjon:
-```bash
-cd ung-brukerdialog-api && mvn install -DskipTests
-# Oppdater <ung-brukerdialog-api.version>X.X.X-SNAPSHOT</ung-brukerdialog-api.version> i ung-sak/pom.xml
-```
+- [ ] k9-format: `Bekreftelse.Type.AVP_<X>_AVKLARING`
+- [ ] ung-brukerdialog-api: oppgavetype og `Bekreft<X>OppgavetypeDataDto` (og opphørsvarianten). Oppdater `ung-brukerdialog-api.version` i `pom.xml`.
+- [ ] k9-sak-web: faktapanel, vurderingspanel og den nye behandlingsårsaken i menyen for ny revurdering
+- [ ] k9-verdikjede: systemtest som går gjennom Nav-kontor-flyten med det nye vilkåret
 
 ---
 
-## Steg 6 — Kontrakt DTO
+## Steg 6: kontrakt-DTO
 
-Plassering: `kontrakt/src/main/java/no/nav/ung/sak/kontrakt/aktivitetspenger/`
+Plassering: `kontrakt/.../aktivitetspenger/vilkår/`.
 
 ### Enkel variant (alltid)
 
-Klassen skal:
-- Utvide `BekreftetAksjonspunktDto`
-- Annoteres med `@JsonTypeName(AksjonspunktKodeDefinisjon.MITT_AKSJONSPUNKT_KODE)`
-- Inneholde felt for saksbehandlers beslutning
-- Ha valideringslogikk med `@AssertTrue` om nødvendig
+DTO-en utvider `BekreftetAksjonspunktDto`, har `@JsonTypeName(<KODE>)` og validerer med `@AssertTrue` ved behov:
 
 ```java
 @JsonTypeName(AksjonspunktKodeDefinisjon.MITT_AKSJONSPUNKT_KODE)
@@ -459,96 +217,33 @@ public class MittAksjonspunktDto extends BekreftetAksjonspunktDto {
 }
 ```
 
-**Referansefiler:**
-- Enkel (kun begrunnelse): `kontrakt/.../aktivitetspenger/VurderBehovForBistandDto.java`
-- Med validering: `kontrakt/.../aktivitetspenger/BekreftErMedlemVurderingDto.java`
+Referanse: `BekreftErMedlemVurderingDto`.
 
-### Varslings-variant (kun ved varsling)
+### Avklaringsvariant (avklaring)
 
-**Fakta-DTO (aksjonspunkt `VURDER_FAKTA_OM_<VILKÅR>`):**
-```java
-// <Vilkår>AvklaringPeriodeDto.java
-public record <Vilkår>AvklaringPeriodeDto(
-    Periode periode,
-    Boolean <faktafelt>,
-    String begrunnelse,
-    boolean ikkeVarsle   // saksbehandler velger å ikke sende etterlysning
-) {}
+I `kontrakt/.../aktivitetspenger/vilkår/<x>/`:
 
-// Vurder<Vilkår>Dto.java
-@JsonTypeName(AksjonspunktKodeDefinisjon.VURDER_FAKTA_OM_<VILKÅR>_KODE)
-public class Vurder<Vilkår>Dto extends BekreftetAksjonspunktDto {
-    @NotNull @Size(min=1)
-    private List<<Vilkår>AvklaringPeriodeDto> avklaringer;
-}
-```
+- `VurderFaktaOm<X>Dto` og `<X>FaktaavklaringPeriodeDto` (fakta-AP)
+- `<X>AvklaringIkkeOppfyltDto`
+- DTO for ny periode-AP
+- `VurderingAv<X>EtterAvklaringDto` (opphør-AP)
 
-**Manuell vilkårsvurdering-DTO (aksjonspunkt `MANUELL_VURDERING_<VILKÅR>`):**
-```java
-@JsonTypeName(AksjonspunktKodeDefinisjon.MANUELL_VURDERING_MITT_VILKÅR_KODE)
-public class Manuell<Vilkår>VilkårDto extends BekreftetAksjonspunktDto {
-    @NotNull @Size(min=1, max=100)
-    private List<@Valid VilkårPeriodeVurderingDto> vurdertePerioder;
-}
-```
-
-`VilkårPeriodeVurderingDto`-felter: `periode (fom/tom)`, `erVilkårOppfylt`, `avslagsårsak`, `begrunnelse`.
+Fritekst kreves når årsaken krever det og varsel sendes. `begrunnelseIkkeVarsel` kreves hvis, og bare hvis, varsel ikke sendes. Begge valideres med `@AssertTrue`.
 
 ---
 
-## Steg 7 — Behandlingssteg
+## Steg 7: behandlingssteg
 
-### Enkel variant — ett steg (alltid)
+### Enkel variant (alltid)
 
-Klasse i `ytelse-aktivitetspenger/src/main/java/no/nav/ung/ytelse/aktivitetspenger/`:
+Utvid `VilkårVurderingSteg`. Basisklassen finner periodene til vurdering og setter `IKKE_RELEVANT` på perioder der et vilkår i `getVilkårAvhengigheter` er avslått. Du implementerer `utførResten`:
 
 ```java
 @ApplicationScoped
-@BehandlingStegRef(value = MITT_STEG)
+@BehandlingStegRef(value = VURDER_MITT_VILKÅR)
 @BehandlingTypeRef
 @FagsakYtelseTypeRef(FagsakYtelseType.AKTIVITETSPENGER)
-public class MittSteg implements BehandlingSteg {
-
-    @Inject
-    private VilkårResultatRepository vilkårResultatRepository;
-
-    @Inject @Any
-    private Instance<VilkårsPerioderTilVurderingTjeneste> perioderTilVurderingTjeneste;
-
-    @Override
-    public BehandleStegResultat utførSteg(BehandlingskontrollKontekst kontekst) {
-        long behandlingId = kontekst.getBehandlingId();
-        var tjeneste = VilkårsPerioderTilVurderingTjeneste.finnTjeneste(
-            perioderTilVurderingTjeneste, VilkårType.MITT_VILKÅR);
-        var perioderTilVurdering = tjeneste.utled(behandlingId, VilkårType.MITT_VILKÅR);
-
-        // Valgfritt: auto-vurder perioder der data finnes
-        // Returnerer aksjonspunkt for resterende perioder
-        return BehandleStegResultat.utførtMedAksjonspunkter(
-            List.of(AksjonspunktDefinisjon.MITT_AKSJONSPUNKT));
-    }
-}
-```
-
-#### IKKE_RELEVANT-håndtering i steg (betinget: kun hvis valgt i steg 0)
-
-IKKE_RELEVANT-filtrering skal **ikke** kodes manuelt i steget. Extend `VilkårVurderingSteg`
-i stedet for å implementere `BehandlingSteg` direkte — basisklassen håndterer automatisk
-tilbakestilling/filtrering av perioder som er avslått av andre vilkår, via
-`getVilkårAvhengigheter(...)`:
-
-```java
-public class MittSteg extends VilkårVurderingSteg {
-
-    @Inject
-    public MittSteg(VilkårResultatRepository vilkårResultatRepository,
-                     VilkårTjeneste vilkårTjeneste,
-                     BehandlingRepository behandlingRepository,
-                     @Any Instance<VilkårsPerioderTilVurderingTjeneste> perioderTilVurderingTjeneste,
-                     ManuelleVilkårRekkefølgeTjeneste manuelleVilkårRekkefølgeTjeneste) {
-        super(vilkårResultatRepository, vilkårTjeneste, behandlingRepository, perioderTilVurderingTjeneste);
-        this.manuelleVilkårRekkefølgeTjeneste = manuelleVilkårRekkefølgeTjeneste;
-    }
+public class MittVilkårSteg extends VilkårVurderingSteg {
 
     @Override
     public VilkårType getAktuellVilkårType() {
@@ -558,161 +253,73 @@ public class MittSteg extends VilkårVurderingSteg {
     @Override
     public Set<VilkårType> getVilkårAvhengigheter(FagsakYtelseType ytelseType, BehandlingType behandlingType) {
         EnumSet<VilkårType> avhengigheter = EnumSet.noneOf(VilkårType.class);
-        avhengigheter.add(VilkårType.ALDERSVILKÅR); // vilkår som, hvis avslått, gjør MITT_VILKÅR ikke-relevant
         avhengigheter.addAll(manuelleVilkårRekkefølgeTjeneste.finnManuelleVilkårSomErFør(getAktuellVilkårType(), ytelseType, behandlingType));
         return avhengigheter;
     }
 
     @Override
     public BehandleStegResultat utførResten(BehandlingskontrollKontekst kontekst) {
-        var perioderTilVurdering = finnPerioderSomSkalVurderes(kontekst); // allerede filtrert for IKKE_RELEVANT
-        // Valgfritt: auto-vurder perioder der data finnes
-        return BehandleStegResultat.utførtMedAksjonspunkter(
-            List.of(AksjonspunktDefinisjon.MITT_AKSJONSPUNKT));
+        var perioderTilVurdering = finnPerioderSomSkalVurderes(kontekst);
+        // Vurder automatisk der det er mulig, ellers aksjonspunkt
+        return BehandleStegResultat.utførtMedAksjonspunkter(List.of(AksjonspunktDefinisjon.MITT_AKSJONSPUNKT));
     }
 }
 ```
 
-**Referansefiler:**
-- Uten IKKE_RELEVANT (ingen avhengigheter av andre vilkår): `ytelse-aktivitetspenger/.../aldersvilkår/VurderAldersvilkåretSteg.java` (`implements BehandlingSteg` direkte)
-- Med IKKE_RELEVANT via `VilkårVurderingSteg`: `ytelse-aktivitetspenger/.../bistandsvilkår/BistandsvilkårSteg.java`, `ytelse-aktivitetspenger/.../medlemskap/ForutgåendeMedlemskapsvilkårSteg.java`, `ytelse-aktivitetspenger/.../bosatt/VurderBostedVilkårSteg.java`
+Uten avhengigheter til andre vilkår kan steget implementere `BehandlingSteg` direkte, som `VurderAldersvilkåretSteg`.
+
+Referanse: `ForutgåendeMedlemskapsvilkårSteg` (avhengigheter, automatisk vurdering med fallback til aksjonspunkt).
+
+### Avklaringsvarianten (avklaring)
+
+To steg:
+
+- **Faktasteg** (`VURDER_FAKTA_OM_<X>`, bare i revurdering) utvider `VurderFaktaOmVilkårSteg`. Det trenger bare annotasjoner og konstruktør. Steget gir fakta-AP når prosesstriggerne inneholder `ENDRET_<X>`.
+- **Vurderingssteg** (`VURDER_<X>VILKÅR`) utvider `VilkårVurderingSteg`. Kopier `VurderAktivitetsvilkårSteg`, og fjern unntaket der aktivitet innvilges automatisk i førstegangsbehandling.
+
+#### Slik flyter det
+
+**Førstegangsbehandling:** bare vurderingssteget kjører. Uten avklaringer får alle perioder `VURDERES_MANUELT_NY_PERIODE` og ny periode-AP (f.eks. 5143).
+
+**Revurdering og opphør:** opphør er ikke egen behandlingstype. Saksbehandler oppretter en revurdering med `ENDRET_<X>`. Faktasteget gir fakta-AP, og saksbehandler registrerer en avklaring: periode, årsak, om bruker skal varsles, og fritekst. Vurderingssteget slår sammen perioder til vurdering, foreslåtte avklaringer, gjeldende etterlysninger og nye søknadsperioder. `VilkårsavklaringUtfallUtleder` gir utfall per periode:
+
+| Utfall | Når | Steget gjør |
+|---|---|---|
+| `VENTER_PÅ_UTTALELSE_FRA_BRUKER` | Varsel sendt, ikke svart, frist ikke ute | Autopunkt med frist lik seneste etterlysningsfrist, ellers 14 dager |
+| `AVSLÅS_AUTOMATISK` | Varsel sendt, fristen er ute eller bruker svarte uten uttalelse, årsaken har avslagsårsak og krever ikke fritekst | Lagrer avslag i `InngangsvilkårVurderingRepository` |
+| `VURDERES_MANUELT_ETTER_AVKLARING` | Avklaring som verken venter eller kan avslås automatisk, f.eks. uten varsel eller med uttalelse | Opphør-AP (f.eks. 5150) |
+| `VURDERES_MANUELT_NY_PERIODE` | Ny søknadsperiode. Kan komme i tillegg til et av utfallene over. | Ny periode-AP (f.eks. 5143) |
+
+Steget kaster `UnsupportedOperationException` hvis både etter avklaring og ny periode gjelder i samme behandling. Uten aksjonspunkt setter det vilkårsresultatet fra lagrede vurderinger og skriver historikk. Sporing lagres med `Vilkårsutfallsporing`.
+
+#### Kode og nummer per vilkår
+
+| Vilkår | Årsak | Fakta-AP | Ny periode | Opphør | Vent | EtterlysningType |
+|---|---|---|---|---|---|---|
+| Bosted | `ENDRET_BOSTED` | 5130 | 5140 | 5145 | 7041 | `UTTALELSE_BOSTED` |
+| Bistand | `ENDRET_BISTANDSBEHOV` | 5144 | 5141 | 5146 | 7042 | `UTTALELSE_BISTAND` |
+| Andre livsoppholdsytelser | `ENDRET_LIVSOPPHOLDSYTELSE` | 5148 | 5142 | 5147 | 7043 | `UTTALELSE_ANDRE_LIVSOPPHOLDSYTELSER` |
+| Aktivitet | `ENDRET_AKTIVITET` | 5149 | 5143 | 5150 | 7044 | `UTTALELSE_AKTIVITET` |
+
+Fakta-AP har entrinn. Vurderings-AP har totrinn. Alle er `NAV_KONTOR_MANUELL`.
 
 ---
 
-### Varslings-variant — to steg (kun ved varsling)
+## Steg 8: prosessmodell (betinget: nytt steg)
 
-**Referanse:** `VurderFaktaBostedSteg.java` og `VurderBosattVilkårSteg.java`.
+Fil: `ytelse-aktivitetspenger/.../prosess/ProsessModell.java`. Den har én modell for førstegangsbehandling og én for revurdering.
 
-#### Steg 7a — Faktasteg (`VURDER_FAKTA_OM_<VILKÅR>`)
-
-Klasse: `VurderFakta<Vilkår>Steg implements BehandlingSteg` (ikke `VilkårVurderingSteg`).
-
-```java
-@Override
-public BehandleStegResultat utførSteg(BehandlingskontrollKontekst kontekst) {
-    long behandlingId = kontekst.getBehandlingId();
-    var perioderTilVurdering = VilkårsPerioderTilVurderingTjeneste
-        .finnTjeneste(...).utled(behandlingId, VilkårType.MITT_VILKÅR);
-
-    // Auto-sett fakta fra søknad for perioder til vurdering
-    initierFaktaFraSøknadsdata(behandlingId, perioderTilVurdering);
-
-    // Sjekk om manuell faktavurdering er nødvendig (prosess-trigger)
-    var tidslinjeForManuellFaktavurdering =
-        finnTidslinjeForManuellFaktavurdering(behandling, behandlingId);
-    if (!tidslinjeForManuellFaktavurdering.isEmpty()) {
-        return BehandleStegResultat.utførtMedAksjonspunkter(
-            List.of(AksjonspunktDefinisjon.VURDER_FAKTA_OM_MITT_VILKÅR));
-    }
-    return BehandleStegResultat.utførtUtenAksjonspunkter();
-}
-
-private LocalDateTimeline<Boolean> finnTidslinjeForManuellFaktavurdering(...) {
-    return ProsessTriggerPeriodeUtleder.finnTjeneste(...)
-        .utledTidslinje(behandlingId)
-        .filterValue(it -> it.contains(BehandlingÅrsakType.ENDRET_MITT_VILKÅR))
-        .mapValue(_ -> true);
-}
-```
-
-#### Steg 7b — Vilkårsvurderingssteg (`VURDER_<VILKÅR>VILKÅR`)
-
-Klasse: `Vurder<Vilkår>VilkårSteg extends VilkårVurderingSteg`.
-
-**Klassifisering med `StegUtfall`-enum:**
-```java
-private enum StegUtfall {
-    VILKÅR_VURDERES_AUTOMATISK,
-    VILKÅR_VURDERES_MANUELT,
-    VENTER_PÅ_UTTALELSE_FRA_BRUKER
-}
-```
-
-Etterlysninger matches mot perioder på `fom`-dato. Per periode:
-
-| Tilstand | `StegUtfall` |
-|----------|-------------|
-| Aktiv etterlysning (`OPPRETTET`/`VENTER`) | `VENTER_PÅ_UTTALELSE_FRA_BRUKER` |
-| `MOTTATT_SVAR` med `harUttalelse=true` | `VILKÅR_VURDERES_MANUELT` |
-| `kilde=SØKNAD` | `VILKÅR_VURDERES_MANUELT` |
-| Vilkår-spesifikk årsak (f.eks. `årsak=ANNET`) | `VILKÅR_VURDERES_MANUELT` |
-| Alle andre (utløpt, svar uten uttalelse) | `VILKÅR_VURDERES_AUTOMATISK` |
-
-**Tilstandsmaskin i `utførResten()`:**
-```java
-// 1. Sett på vent dersom noen perioder venter på svar
-if (!stegutfallTidslinje.filterValue(VENTER_PÅ_UTTALELSE_FRA_BRUKER::equals).isEmpty()) {
-    return settPåVent(stegutfallTidslinje, etterlysningPerFom);
-}
-// 2. Auto-vurder alle VILKÅR_VURDERES_AUTOMATISK-perioder
-autoVurder(behandlingId, stegutfallTidslinje, holder);
-// 3. Manuell vurdering for VILKÅR_VURDERES_MANUELT-perioder
-if (!stegutfallTidslinje.filterValue(VILKÅR_VURDERES_MANUELT::equals).isEmpty()) {
-    return BehandleStegResultat.utførtMedAksjonspunkter(
-        List.of(AksjonspunktDefinisjon.MANUELL_VURDERING_MITT_VILKÅR));
-}
-return BehandleStegResultat.utførtUtenAksjonspunkter();
-```
-
-**`autoVurder()` — itererer tidslinje, ikke råperioder:**
-```java
-private void autoVurder(long behandlingId,
-                        LocalDateTimeline<StegUtfall> stegutfallTidslinje,
-                        <Vilkår>AvklaringHolder holder) {
-    stegutfallTidslinje.filterValue(VILKÅR_VURDERES_AUTOMATISK::equals)
-        .segmenter()
-        .forEach(s -> {
-            var avklaring = holder.getPeriodeAvklaring(s.getFom()).orElseThrow(...);
-            var utfall = avklaring.get<Faktafelt>() ? Utfall.OPPFYLT : Utfall.IKKE_OPPFYLT;
-            var avslagsårsak = utfall == Utfall.IKKE_OPPFYLT ? Avslagsårsak.MIN_ÅRSAK : null;
-            vilkårBuilder.hentBuilderFor(s.getFom(), s.getTom())
-                .medUtfall(utfall)
-                .medAvslagsårsak(avslagsårsak)
-                .medRegelInput(lagRegelInput(avklaring));
-        });
-}
-
-private static String lagRegelInput(<Vilkår>Avklaring avklaring) {
-    return VILKAR_JSON_OBJECT_MAPPER.writeValueAsString(
-        new RegelInput(avklaring.getReferanse(), avklaring.getSkaeringstidspunkt(),
-                       avklaring.get<Faktafelt>(), avklaring.getKilde()));
-}
-private record RegelInput(UUID referanse, LocalDate skjaeringstidspunkt,
-                          boolean <faktafelt>, Kilde kilde) {}
-```
+- **Nav-kontor-steg** står før `NAV_KONTOR_FORESLÅ_VILKÅR`.
+- **Sentrale steg** står etter `NAV_KONTOR_BESLUTTER_VILKÅR`.
+- **Avklaringsvarianten:** vurderingssteget i begge modellene. Faktasteget bare i revurdering, rett før vurderingssteget.
 
 ---
 
-## Steg 8 — Prosessmodell (betinget: kun ved nytt steg)
+## Steg 9: oppdaterere
 
-Fil: `ytelse-aktivitetspenger/src/main/java/no/nav/ung/ytelse/aktivitetspenger/prosess/ProsessModell.java`
+Plassering: `web/.../behandling/aktivitetspenger/`. Alle oppdaterere returnerer `OppdateringResultat.nyttResultat()`. Behandlingskontroll kjører stegene etter aksjonspunktet på nytt.
 
-Legg til steget i riktig posisjon. Eksisterende stegkjede (forkortet):
-
-```java
-modellBuilder
-    .medSteg(BehandlingStegType.ALDERSVILKÅRET)
-    .medSteg(BehandlingStegType.VURDER_BOSTED)       // <-- fakta-steg for BOSTEDSVILKÅR
-    .medSteg(BehandlingStegType.VURDER_BISTANDSVILKÅR)
-    .medSteg(BehandlingStegType.NAV_KONTOR_FORESLÅ_VILKÅR)
-    .medSteg(BehandlingStegType.NAV_KONTOR_BESLUTTER_VILKÅR)
-    .medSteg(BehandlingStegType.VURDER_FORUTGÅENDE_MEDLEMSKAPSVILKÅR)
-    .medSteg(BehandlingStegType.FORESLÅ_BEHANDLINGSRESULTAT)
-    // ...
-```
-
-**Plasseringsregler:**
-- **Lokal** (NAV_KONTOR_MANUELL): steget plasseres **før** `NAV_KONTOR_FORESLÅ_VILKÅR`
-- **Sentral** (MANUELL): steget plasseres **etter** `NAV_KONTOR_BESLUTTER_VILKÅR`
-- **Varslings-variant:** legg til begge steg i rekkefølge — faktasteg **før** vilkårssteg
-
----
-
-## Steg 9 — Oppdaterer(e)
-
-Plassering: `web/src/main/java/no/nav/ung/sak/web/app/tjenester/behandling/aktivitetspenger/`
-
-### Enkel variant — én oppdaterer (alltid)
+### Enkel variant (alltid)
 
 ```java
 @ApplicationScoped
@@ -720,273 +327,172 @@ Plassering: `web/src/main/java/no/nav/ung/sak/web/app/tjenester/behandling/aktiv
 public class MittAksjonspunktOppdaterer implements AksjonspunktOppdaterer<MittAksjonspunktDto> {
 
     @Override
-    public OppdateringResultat oppdater(MittAksjonspunktDto dto, AksjonspunktOppdatererParameter param) {
+    public OppdateringResultat oppdater(MittAksjonspunktDto dto, AksjonspunktOppdaterParameter param) {
         var resultatBuilder = param.getVilkårResultatBuilder();
         var vilkårBuilder = resultatBuilder.hentBuilderFor(VilkårType.MITT_VILKÅR);
-
-        var tjeneste = VilkårsPerioderTilVurderingTjeneste.finnTjeneste(
-            perioderTilVurderingTjeneste, VilkårType.MITT_VILKÅR);
-        var perioderTilVurdering = tjeneste.utled(param.getBehandlingId(), VilkårType.MITT_VILKÅR);
-
-        var utfall = dto.getErVilkarOk() ? Utfall.OPPFYLT : Utfall.IKKE_OPPFYLT;
-        var avslagsårsak = dto.getErVilkarOk() ? null : dto.getAvslagsårsak();
-
-        perioderTilVurdering.stream()
-            .map(periode -> vilkårBuilder.hentBuilderFor(periode)
-                .medUtfall(utfall)
-                .medAvslagsårsak(avslagsårsak)
-                .medRegelInput("..."))
-            .forEach(vilkårBuilder::leggTil);
-
+        // Sett utfall, avslagsårsak og begrunnelse per periode
         resultatBuilder.leggTil(vilkårBuilder);
         return OppdateringResultat.nyttResultat();
     }
 }
 ```
 
-#### IKKE_RELEVANT-filtrering i oppdaterer (betinget: kun hvis IKKE_RELEVANT-håndtering valgt)
+**IKKE_RELEVANT (betinget):** filtrer bort perioder med `Utfall.IKKE_RELEVANT` før du setter utfall, og valider at DTO-en dekker nøyaktig de relevante periodene. Se `finnOgValiderPeriodeVurdert` i `BekreftErMedlemVurderingOppdaterer`.
 
-Filtrer bort IKKE_RELEVANT-perioder før vilkårsoppdatering:
+### Avklaringsvarianten (avklaring)
 
-```java
-var perioderTilVurdering = tjeneste.utled(param.getBehandlingId(), VilkårType.MITT_VILKÅR);
-var relevantePerioder = filtrerBortIkkeRelevantePerioder(param.getBehandlingId(), perioderTilVurdering);
-// Bruk relevantePerioder videre i stedet for perioderTilVurdering
-```
+Tre oppdaterere:
 
-**Referansefiler:**
-- Enkel: `web/.../aktivitetspenger/VurderBehovForBistandOppdaterer.java`
-- Med IKKE_RELEVANT: `web/.../aktivitetspenger/BekreftErMedlemVurderingOppdaterer.java`
+- **Fakta** (`VurderFaktaOm<X>Oppdaterer`): validerer og lagrer avklaringen med `VilkårsavklaringTjeneste`, og nullstiller overlappende vurderinger med `nullstillOverlappendeVurderingOgGjenopprettTidligereVedBehov`.
+- **Ny periode** (`Vurder<X>Oppdaterer`): lagrer vurderingen og kaller `sett<X>Resultat`.
+- **Etter avklaring** (`VurderingAv<X>EtterAvklaringOppdaterer`): bruker `VurderingAvVilkårEtterAvklaringTjeneste`, lagrer og kaller `sett<X>Resultat`.
 
----
+Legg også til:
 
-### Varslings-variant — to oppdaterere (kun ved varsling)
-
-#### Oppdaterer 1 — Faktaregistrering (`Vurder<Vilkår>Oppdaterer`)
-
-Håndterer aksjonspunkt `VURDER_FAKTA_OM_<VILKÅR>`:
-1. Lagre fakta via `lagreAvklaringer()` med `kilde=SAKSBEHANDLER`
-2. For perioder der `ikkeVarsle=false` **og** ingen aktiv/besvart etterlysning finnes: opprett `Etterlysning(UTTALELSE_MITT_VILKÅR)` + planlegg `OpprettEtterlysningTask`
-3. For perioder der `ikkeVarsle=true`: hopp over etterlysning
-4. Sjekk `hentBesvartEtterlysninger()` — ikke send ny etterlysning for perioder som allerede har `MOTTATT_SVAR`
-5. **Returner `rekjørSteg()`** — IKKE `nyttResultat()` — steg re-kjøres og setter autopunkt ved ny etterlysning
-
-```java
-return OppdateringResultat.rekjørSteg();
-```
-
-#### Oppdaterer 2 — Manuell vilkårsvurdering (`Manuell<Vilkår>VilkårOppdaterer`)
-
-Håndterer aksjonspunkt `MANUELL_VURDERING_<VILKÅR>`. Følg `VurderAndreLivsoppholdsytelserOppdaterer`-mønsteret:
-
-```java
-for (VilkårPeriodeVurderingDto vurdertPeriode : dto.getVurdertePerioder()) {
-    Utfall utfall = vurdertPeriode.erVilkårOppfylt() ? Utfall.OPPFYLT : Utfall.IKKE_OPPFYLT;
-    vilkårBuilder.leggTil(vilkårBuilder.hentBuilderFor(vurdertPeriode.fom(), vurdertPeriode.tom())
-        .medUtfallManuell(utfall)
-        .medAvslagsårsak(vurdertPeriode.avslagsårsak())
-        .medBegrunnelse(vurdertPeriode.begrunnelse())); // begrunnelse inkluderes i brevet
-}
-return OppdateringResultat.nyttResultat(); // IKKE rekjørSteg()
-```
+- [ ] `EndringType.AVKLAR_<X>` i `VilkårsavklaringRestTjeneste`
+- [ ] Endepunkt i `InngangsvilkårVurderingRestTjeneste`
+- [ ] Regenerer `openapi-ts-client/ung-sak.openapi.json`
+- [ ] Brev: `AvslåttVilkårBrevinnholdHjelper`, `FørstegangsAvslagInnholdBygger` og `EndringAvslagInnholdBygger`
 
 ---
 
-## Steg 10 — OppgaveOppretter og tjenesteoppdateringer (kun ved varsling)
+## Steg 10: etterlysning og mottak (avklaring)
 
-### Ny klasse `<Vilkår>OppgaveOppretter`
+`VilkårsavklaringEtterlysningTjeneste.oppdaterEtterlysninger` sammenligner tidligere og nye avklaringer. For nye varsler kjører `OpprettEtterlysningTask`, deretter `OpprettOppgaveTjeneste` og `<X>OppgaveOppretter`, som sender oppgaven til ung-brukerdialog-api. Svaret kommer inn gjennom `GenerellOppgaveBekreftelseHåndterer` og gir triggeren `UTTALELSE_FRA_BRUKER`. `SettEtterlysningTilUtløptDersomVenterTask` setter etterlysningen til utløpt når fristen går ut. Ved vedtak flytter `VilkårsavklaringFerdigstillerTask` foreslåtte avklaringer til ferdigstilte.
 
-```java
-@ApplicationScoped
-@OppgaveTypeRef(UNG_MITT_VILKÅR_AVKLARING)
-public class <Vilkår>OppgaveOppretter implements OppgaveOppretter {
-
-    @Override
-    public OppgavetypeDataDto lagOppgaveData(Etterlysning e) {
-        var avklaring = repo.hentGrunnlagHvisEksisterer(e.getBehandlingId())
-            .orElseThrow().getHolder().finnAvklaring(e.getPeriode().getFomDato());
-        return new Bekreft<Vilkår>OppgavetypeDataDto(
-            e.getPeriode().getFomDato(),
-            e.getPeriode().getTomDato(),
-            avklaring.get<Faktafelt>());
-    }
-}
-```
-
-### Filer som alltid må oppdateres ved ny `EtterlysningType`/`EndringType`
-
-| Fil | Hva legges til |
-|-----|---------------|
-| `OpprettOppgaveTjeneste` | `case UTTALELSE_MITT_VILKÅR` |
-| `EtterlysningOgUttalelseTjeneste` | `case UTTALELSE_MITT_VILKÅR` |
-| `GenerellOppgaveBekreftelseHåndterer` | `@OppgaveTypeRef` + `case UNG_MITT_VILKÅR_AVKLARING` i `mapTilEndringsType()` |
-| `HistorikkinnslagTjeneste` | `case AVKLAR_MITT_VILKÅR` |
+- [ ] `<X>OppgaveOppretter` i `domenetjenester/etterlysning/`, og gren i `OpprettOppgaveTjeneste`
+- [ ] `EtterlysningOgUttalelseTjeneste`: `EtterlysningType` til `EndringType`
+- [ ] `GenerellOppgaveBekreftelseHåndterer`: `@OppgaveTypeRef(Bekreftelse.Type.AVP_<X>_AVKLARING)` og mapping til `EndringType`
+- [ ] `HistorikkinnslagTjeneste`: tekst for `AVKLAR_<X>`
 
 ---
 
-## Steg 11 — Kopiering ved revurdering (kun ved varsling)
+## Steg 11: finn resten (avklaring)
 
-Fil: `GrunnlagKopiererAktivitetspenger.java`
-
-```java
-@Inject <Vilkår>GrunnlagRepository <vilkaar>GrunnlagRepository;
-@Inject <Vilkår>SøknadGrunnlagRepository <vilkaar>SøknadGrunnlagRepository;
-
-// Legg til i begge kopier()-metoder:
-<vilkaar>GrunnlagRepository.kopierGrunnlagFraEksisterendeBehandling(gammel, ny);
-<vilkaar>SøknadGrunnlagRepository.kopierGrunnlagFraEksisterendeBehandling(gammel, ny);
-```
+Søk etter `AKTIVITETSVILKÅR`, `UTTALELSE_AKTIVITET`, `AVKLAR_AKTIVITET` og `ENDRET_AKTIVITET`. Hvert treff utenfor `aktivitetsvilkår/`-pakken er et sted du må legge til det nye vilkåret.
 
 ---
 
-## Steg 12 — Test (alltid)
+## Steg 12: tester (alltid)
 
-Plassering: `ytelse-aktivitetspenger/src/test/java/` i samme pakkestruktur som steget.
+Plassering: samme pakke som klassen under test.
 
 ### Oppsett
 
 ```java
 @ExtendWith(JpaExtension.class)
 @ExtendWith(CdiAwareExtension.class)
-class MittStegTest {
+class MittVilkårStegTest {
 
     @Inject
     private EntityManager entityManager;
 
-    private BehandlingRepositoryProvider repositoryProvider;
-    private MittSteg steg;
+    @Inject
+    private @Any Instance<VilkårsPerioderTilVurderingTjeneste> perioderTilVurderingTjenester;
 
     @BeforeEach
     void setUp() {
-        repositoryProvider = new BehandlingRepositoryProvider(entityManager);
-        steg = new MittSteg(/* injiser avhengigheter fra repositoryProvider */);
+        var repoProvider = new BehandlingRepositoryProvider(entityManager);
+        // Lag repositoryene og steget med new
     }
 }
 ```
 
-### Bruk AktivitetspengerTestScenarioBuilder
+### AktivitetspengerTestScenarioBuilder
 
-Bruk **alltid** `AktivitetspengerTestScenarioBuilder` for å bygge testscenarioer.
+Bygg testscenarioer med `ytelse-aktivitetspenger/src/test/.../testdata/AktivitetspengerTestScenarioBuilder.java`:
 
 ```java
 var behandling = AktivitetspengerTestScenarioBuilder.builderMedSøknad()
-    .leggTilVilkår(VilkårType.MITT_VILKÅR, Utfall.IKKE_VURDERT, vilkårPeriode)
+    .leggTilVilkår(VilkårType.MITT_VILKÅR, Utfall.IKKE_VURDERT, VILKÅR_PERIODE)
+    .medVirkningstidspunkt(FOM)
     .lagre(entityManager);
-
-var kontekst = new BehandlingskontrollKontekst(
-    behandling.getFagsakId(), behandling.getAktørId(),
-    behandlingRepository.taSkriveLås(behandling.getId()));
-
-var resultat = steg.utførSteg(kontekst);
-assertThat(resultat.getAksjonspunktListe())
-    .containsExactly(AksjonspunktDefinisjon.MITT_AKSJONSPUNKT);
 ```
 
-**Viktig:** Hvis det nye aksjonspunktet krever data som builderen ikke støtter, **utvid builderen** med nye metoder i stedet for å bygge testdata manuelt.
+Mangler builderen noe du trenger, utvid den i stedet for å bygge testdata for hånd.
 
-Fil: `ytelse-aktivitetspenger/src/test/java/no/nav/ung/ytelse/aktivitetspenger/testdata/AktivitetspengerTestScenarioBuilder.java`
+### Testcaser (alltid)
 
-### Testcaser å dekke (alltid)
+- Steget gir riktig aksjonspunkt
+- Steget løser seg selv når det kan
+- Riktig avslagsårsak ved avslag
+- IKKE_RELEVANT (betinget): perioder avslått av andre vilkår blir `IKKE_RELEVANT`, delvis avslåtte perioder vurderes fortsatt
 
-- Aksjonspunkt-produksjon: steget returnerer riktig aksjonspunkt
-- Automatisk løsning: steget løser seg selv når mulig (hvis relevant)
-- Vilkåret som allerede er vurdert hoppes over
-- Riktig avslagsårsak settes ved avslag
-- IKKE_RELEVANT-håndtering (betinget):
-  - Perioder avslått av andre vilkår settes til IKKE_RELEVANT
-  - Delvis avslåtte perioder skal fortsatt vurderes
+Referanse: `ForutgåendeMedlemskapsvilkårStegTest`.
 
-**Referansetest:** `ytelse-aktivitetspenger/src/test/java/no/nav/ung/ytelse/aktivitetspenger/medlemskap/ForutgåendeMedlemskapsvilkårStegTest.java`
+### Avklaringsvarianten (avklaring)
 
-### Varslings-variant — ekstra testcaser (kun ved varsling)
+Kopier testene for aktivitet:
 
-- Faktasteg oppretter AP for manuell faktavurdering ved ENDRET_MITT_VILKÅR prosess-trigger
-- Faktasteg initierer fakta automatisk fra søknad
-- Vilkårssteg setter på vent når etterlysning er aktiv
-- Vilkårssteg auto-vurderer ved utløpt etterlysning
-- Vilkårssteg oppretter manuelt AP ved mottatt uttalelse eller kilde=SØKNAD
-- Oppdaterer oppretter etterlysning (ikke ved `ikkeVarsle=true`)
-- Oppdaterer oppretter ikke ny etterlysning ved eksisterende `MOTTATT_SVAR`
+- `ytelse-aktivitetspenger/src/test/.../steg/aktivitetsvilkår/VurderAktivitetsvilkårStegTest`
+- `web/src/test/.../aktivitetspenger/VurderFaktaOmAktivitetOppdatererTest` og `VurderingAvAktivitetsvilkårEtterAvklaringOppdatererTest`
+- `domenetjenester/etterlysning/src/test/.../aktivitet/AktivitetOppgaveOppretterTest`
+
+Kjør med `mvn test -pl <modul> -am`.
 
 ---
 
-## Steg 13 — Integrasjonstester k9-verdikjede (kun ved varsling)
+## Steg 13: systemtest (avklaring)
 
-**`NavKontorSteg.java`:**
-- Oppdater `saksbehandlerVurdererOgForeslårVilkår` med nye params
-- Legg til `sendInn<Vilkår>Bekreftelse(steg, deltaker, søkerIdent)` som poster `Vurder<Vilkår>Dto`
-- Fjern `VURDER_FAKTA_OM_MITT_VILKÅR` fra `NavKontorBeslutterVilkårAksjonspunktDto` i beslutter-steget (vilkåret er nå auto-vurdert)
-
-**`AktivitetspengerTest.java`:**
-- Legg til `UngdomsprogramDeltaker deltaker`-felt
-- Pass `søkerIdent + deltaker + fordelingSteg` til `saksbehandlerVurdererOgForeslårVilkår`
+Utvid systemtestene i k9-verdikjede slik at de går gjennom fakta-AP, varsel, uttalelse og opphør for det nye vilkåret. Se steg 5.
 
 ---
 
 ## Viktige mønstre
 
-### Nav-kontor vs. sentral aksjonspunkttype
+### Nav-kontor eller sentral aksjonspunkttype
 
-| Type | AksjonspunktType | Prosessmodell-plassering |
-|------|-----------------|--------------------------|
-| **Nav-kontor** | `NAV_KONTOR_MANUELL` | **Før** `NAV_KONTOR_FORESLÅ_VILKÅR` |
-| **Sentral** | `MANUELL` | **Etter** `NAV_KONTOR_BESLUTTER_VILKÅR` |
+| Type | AksjonspunktType | Plassering i prosessmodellen |
+|---|---|---|
+| Nav-kontor | `NAV_KONTOR_MANUELL` | Før `NAV_KONTOR_FORESLÅ_VILKÅR` |
+| Sentral (Nay) | `MANUELL` | Etter `NAV_KONTOR_BESLUTTER_VILKÅR` |
 
 ### VilkårResultatBuilder
-
-Bruk alltid builder-mønsteret for å oppdatere vilkår:
 
 ```java
 var resultatBuilder = Vilkårene.builderFraEksisterende(vilkårene);
 var vilkårBuilder = resultatBuilder.hentBuilderFor(VilkårType.MITT_VILKÅR);
-var periodeBuilder = vilkårBuilder.hentBuilderFor(periode)
+vilkårBuilder.leggTil(vilkårBuilder.hentBuilderFor(periode)
     .medUtfall(Utfall.OPPFYLT)
-    .medAvslagsårsak(null)
-    .medRegelInput("...");
-vilkårBuilder.leggTil(periodeBuilder);
+    .medRegelInput("..."));
 resultatBuilder.leggTil(vilkårBuilder);
 vilkårResultatRepository.lagre(behandlingId, resultatBuilder.build());
 ```
 
-### CDI-oppdagelse
+I oppdaterere henter du builderen med `param.getVilkårResultatBuilder()` og lagrer ikke selv.
 
-Alle steg og oppdaterere oppdages automatisk via CDI-annotasjoner. Ingen manuell registrering utover prosessmodellen er nødvendig.
+### CDI
 
-### `rekjørSteg()` vs. `nyttResultat()` i oppdaterer
+Steg og oppdaterere oppdages med CDI-annotasjonene. Prosessmodellen er det eneste stedet du registrerer et steg.
 
-| Oppdaterer | Retur | Årsak |
-|-----------|-------|-------|
-| Fakta-oppdaterer (varsling) | `rekjørSteg()` | Steg re-kjøres og finner ny etterlysning → setter autopunkt |
-| Manuell vilkårsvurdering (varsling) | `nyttResultat()` | Vilkåret er allerede satt via `param.getVilkårResultatBuilder()` |
-| Enkel oppdaterer | `nyttResultat()` | Vilkårsresultat er lagret |
+### Regler for avklaringsvarianten
+
+- **`<X>VarselInnhold` styrer om bruker varsles på nytt.** `oppdaterEtterlysninger` sammenligner innhold med `equals`. Ta bare med felt som endrer varselet. Felt som begrunnelse eller vurdertAv gir nytt varsel hver gang saksbehandler lagrer.
+- **Åpen tom betyr opphør.** `<X>AvklaringDataMapper` gir `Avklaringtype.OPPHØR` og setter tom til siste dato i vilkårsperiodene. Lukket tom gir `AVSLAG`. `<X>OppgaveOppretter` velger oppgavetype ut fra dette.
+- **Én avklaring om gangen.** Fakta-oppdatereren kaster hvis DTO-en har mer enn én avklaring.
+- **Fakta-oppdatereren må nullstille vurderinger.** `nullstillOverlappendeVurderingOgGjenopprettTidligereVedBehov` fjerner vurderinger som overlapper ny avklaring, og gjenoppretter vurderinger fra forrige behandling når en avklaring fjernes.
+- **Automatisk avslag krever at årsaken har en avslagsårsak og ikke krever fritekst.** Ellers går perioden til manuell vurdering.
+- **Grunnlagsreferansen kobler avklaring og etterlysning.** Vurderingssteget kaster hvis de har ulik referanse.
 
 ---
 
-## Viktige gotchas
+## Gotchas
 
 | Problem | Løsning |
-|---------|---------|
-| `DatoIntervallEntitet` ikke funnet | Bruk `no.nav.ung.sak.domene.typer.tid`, IKKE `no.nav.ung.sak.typer` |
-| Switch-exhaustiveness-feil | `EtterlysningType`-switch finnes i minst 4 filer — søk etter eksisterende `UTTALELSE_*` |
-| k9-format/brukerdialog-api ikke oppdatert | Sjekk `<k9format.version>` og `<ung-brukerdialog-api.version>` i root `pom.xml` |
-| `UnknownEntityException: Could not resolve root entity` i tester | Mangler `pu-default.<vilkaar>.orm.xml` — se Steg 3 |
-| `Duplicate column '<vilkaar>_avklaring_holder_id'` fra Hibernate | `<Vilkår>Avklaring` har overflødig `holderId`-felt — fjern det |
-| `method does not override` i tester | Kjør med `-am`: `mvn test -pl <modul> -am -Dsurefire.failIfNoSpecifiedTests=false` |
-| `getAksjonspunktDefinisjon()` finnes ikke | `getAksjonspunktListe()` returnerer `List<AksjonspunktDefinisjon>` direkte — sammenlign element |
-| Lambda-kompileringsfeil: "must be final or effectively final" | Bruk `final`-kopi før lambda: `final Map<...> avklaringLookup = periodeAvklaringPerFom;` |
-| Duplikat etterlysning sendt for `MOTTATT_SVAR` | Sjekk `hentBesvartEtterlysninger()` i tillegg til `hentEtterlysningerSomVenterPåSvar()` |
-| Beslutte AP for manuell vurdering feil | Bruk `VilkårPeriodeVurderingDto` med `erVilkårOppfylt=false` og `avslagsårsak` for avslag |
-| Beslutter godkjenner auto-vurderte vilkår | Fjern AP fra `NavKontorBeslutterVilkårAksjonspunktDto` i beslutter-steget |
-| Søknadsdata trenger uavhengig persistering | Bruk eget søknadsaggregat — ikke koble søknadsdata direkte til holder |
+|---|---|
+| `DatoIntervallEntitet` ikke funnet | Bruk `no.nav.ung.sak.domene.typer.tid` |
+| Switch dekker ikke alle verdier | Søk etter en eksisterende verdi (f.eks. `UTTALELSE_AKTIVITET`) og legg til grenen overalt |
+| `UnknownEntityException: Could not resolve root entity` i tester | Entiteten mangler i `pu-default.inngangsvilkaarvurdering.orm.xml` |
+| `method does not override` i tester | Kjør med `-am`: `mvn test -pl <modul> -am` |
+| `getAksjonspunktDefinisjon()` finnes ikke | `getAksjonspunktListe()` returnerer `List<AksjonspunktDefinisjon>` |
+| Bruker får nytt varsel hver gang saksbehandler lagrer | `<X>VarselInnhold` har felt som ikke hører til varselet |
+| Ingen etterlysning i stedet for brukerdialog-oppgave | Gren mangler i `OpprettOppgaveTjeneste` eller `<X>OppgaveOppretter` mangler `@OppgaveTypeRef` |
 
 ---
 
 ## Utenfor scope
 
-Denne skillen dekker **ikke**:
-- Aksjonspunkt uten vilkår — bruk `new-aksjonspunkt`-skillen
-- Inntektskontroll — bruk `inntektskontroll`-skillen
-- Formidling/brev (`formidling-pdfgen-templates`, formidling-moduler)
-- Frontend-endringer (ung-sak-web)
-- Ungdomsprogramytelsen (annet vilkårsmønster)
-- Flyway-migreringer for vilkårsresultat (vilkår lagres dynamisk, ikke som faste DB-tabeller)
+- Inntektskontroll: bruk skillen `inntektskontroll`
+- Brevmaler og formidling
+- Frontend i k9-sak-web
+- Ungdomsprogramytelsen, som har et annet vilkårsmønster
