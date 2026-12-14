@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,7 +46,7 @@ class PapirsøknadMapperTest {
 
         assertThat(new AktivitetspengerSøknadValidator().valider(søknad)).isEmpty();
         assertThat(søknad.getSøknadId().getId()).isEqualTo(registrering.getId().toString());
-        assertThat(søknad.getMottattDato().toLocalDateTime()).isEqualTo(MOTTATT);
+        assertThat(søknad.getMottattDato().withZoneSameInstant(ZoneId.of("Europe/Oslo")).toLocalDateTime()).isEqualTo(MOTTATT);
         assertThat(søknad.getSpråk()).isEqualTo(Språk.NORSK_NYNORSK);
         assertThat(søknad.getKildesystem()).contains(Kildesystem.PUNSJ);
         assertThat(søknad.getBegrunnelseForInnsending().getTekst()).isEqualTo(opplysninger.begrunnelseForInnsending());

@@ -2,17 +2,14 @@ package no.nav.ung.ytelse.aktivitetspenger.papirsøknad;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import jakarta.enterprise.event.Event;
-import no.nav.ung.sak.behandlingslager.behandling.søknad.PapirinnsendingStatusEvent;
+import jakarta.transaction.Transactional;
 import no.nav.ung.sak.kontrakt.søknad.aktivitetspenger.UngSakPapirinnsendingEventDto;
 import no.nav.k9.felles.integrasjon.saf.Journalstatus;
 import no.nav.k9.felles.integrasjon.saf.Kanal;
 import no.nav.k9.felles.integrasjon.saf.Tema;
 import no.nav.k9.felles.konfigurasjon.konfig.Tid;
-import no.nav.k9.prosesstask.api.ProsessTaskData;
-import no.nav.k9.prosesstask.api.ProsessTaskStatus;
-import no.nav.k9.prosesstask.api.ProsessTaskTjeneste;
 import no.nav.k9.søknad.JsonUtils;
+import no.nav.k9.søknad.Søknad;
 import no.nav.k9.søknad.ytelse.aktivitetspenger.v1.AktivitetspengerSøknadValidator;
 import no.nav.ung.domenetjenester.arkiv.ArkivTjeneste;
 import no.nav.ung.domenetjenester.arkiv.JournalpostInfo;
@@ -24,8 +21,8 @@ import no.nav.ung.kodeverk.dokument.ArkivFilType;
 import no.nav.ung.kodeverk.dokument.Brevkode;
 import no.nav.ung.kodeverk.dokument.VariantFormat;
 import no.nav.ung.kodeverk.produksjonsstyring.OmrådeTema;
-import no.nav.ung.sak.behandlingslager.behandling.motattdokument.MottatteDokumentRepository;
 import no.nav.ung.sak.behandlingslager.behandling.søknad.AktivitetspengerPapirsøknad;
+import no.nav.ung.sak.behandlingskontroll.FagsakYtelseTypeRef;
 import no.nav.ung.sak.behandlingslager.behandling.søknad.AktivitetspengerPapirsøknadRepository;
 import no.nav.ung.sak.behandlingslager.fagsak.Fagsak;
 import no.nav.ung.sak.behandlingslager.fagsak.FagsakRepository;
@@ -66,40 +63,49 @@ public class AktivitetspengerPapirsøknadTjeneste {
     private PersoninfoAdapter personinfoAdapter;
     private ArkivTjeneste arkiv;
     private TilJournalføringTjeneste journalføring;
-    private ProsessTaskTjeneste prosessTaskTjeneste;
     private TpsTjeneste tps;
     private PdfGenKlient pdfGen;
     private DokArkivKlient dokArkiv;
     private BehandlendeEnhetTjeneste enhetTjeneste;
-    private MottatteDokumentRepository dokumentRepository;
-
-    private Event<PapirinnsendingStatusEvent> oppgaveEvent;
+    private PapirinnsendingPubliseringTjeneste publisering;
 
     protected AktivitetspengerPapirsøknadTjeneste() {
     }
 
     @Inject
     public AktivitetspengerPapirsøknadTjeneste(AktivitetspengerPapirsøknadRepository repository,
-            FagsakRepository fagsakRepository, AktivitetspengerSøknadMottaker søknadMottaker,
+            FagsakRepository fagsakRepository, @FagsakYtelseTypeRef(AKTIVITETSPENGER) AktivitetspengerSøknadMottaker søknadMottaker,
             PersoninfoAdapter personinfoAdapter, ArkivTjeneste arkiv, TilJournalføringTjeneste journalføring,
-            ProsessTaskTjeneste prosessTaskTjeneste, TpsTjeneste tps, PdfGenKlient pdfGen,
+            TpsTjeneste tps, PdfGenKlient pdfGen,
             DokArkivKlient dokArkiv, BehandlendeEnhetTjeneste enhetTjeneste,
-            MottatteDokumentRepository dokumentRepository, Event<PapirinnsendingStatusEvent> oppgaveEvent) {
+            PapirinnsendingPubliseringTjeneste publisering) {
         this.repository = repository;
         this.fagsakRepository = fagsakRepository;
         this.søknadMottaker = søknadMottaker;
         this.personinfoAdapter = personinfoAdapter;
         this.arkiv = arkiv;
         this.journalføring = journalføring;
-        this.prosessTaskTjeneste = prosessTaskTjeneste;
         this.tps = tps;
         this.pdfGen = pdfGen;
         this.dokArkiv = dokArkiv;
         this.enhetTjeneste = enhetTjeneste;
-        this.dokumentRepository = dokumentRepository;
-        this.oppgaveEvent = oppgaveEvent;
+        this.publisering = publisering;
     }
 
+    public void opprettFraOriginal(JournalpostInfo original) {
+        validerOriginal(original);
+        var journalpostId = new JournalpostId(original.getJournalpostId());
+        repository.låsJournalpost(journalpostId);
+        if (repository.finn(journalpostId).isPresent()) {
+            return;
+        }
+        var registrering = new AktivitetspengerPapirsøknad(original.getAktørId().orElseThrow(
+            () -> new IllegalStateException("Papirsøknaden mangler person")), journalpostId, original.getMottattTidspunkt());
+        repository.lagre(registrering);
+        publisering.publiser(registrering, UngSakPapirinnsendingEventDto.Hendelse.OPPRETTET);
+    }
+
+    @Transactional
     public PapirsøknadResponse journalfør(JournalførPapirsøknadRequest request) {
         repository.låsJournalpost(request.journalpostId());
         var aktørId = personinfoAdapter.hentAktørIdForPersonIdent(PersonIdent.fra(request.søkerIdent()))
@@ -115,6 +121,12 @@ public class AktivitetspengerPapirsøknadTjeneste {
             var fagsak = fagsakRepository.finnEksaktFagsak(registrering.getFagsakId());
             if (!fagsak.getAktørId().equals(aktørId) || !registrering.getStartdato().equals(request.startdato())) {
                 throw konflikt("Journalposten er allerede registrert med en annen person eller startdato");
+            }
+            if (registrering.getStatus() == PapirsøknadStatus.VENTER_PÅ_JOURNALFØRING) {
+                journalførOriginal(registrering, fagsak);
+                registrering.journalført();
+                repository.lagre(registrering);
+                publisering.publiser(registrering, UngSakPapirinnsendingEventDto.Hendelse.OPPDATERT);
             }
             return response(registrering, fagsak);
         }
@@ -137,19 +149,21 @@ public class AktivitetspengerPapirsøknadTjeneste {
         }
         var registrering = eksisterende.orElseGet(() -> new AktivitetspengerPapirsøknad(
             aktørId, request.journalpostId(), original.getMottattTidspunkt()));
+        journalførOriginal(registrering, fagsak);
         registrering.knyttTilSak(fagsak.getId(), request.startdato());
+        registrering.journalført();
         repository.lagre(registrering);
-        oppgaveEvent.fire(new PapirinnsendingStatusEvent(registrering,
+        publisering.publiser(registrering,
             eksisterende.isEmpty() ? UngSakPapirinnsendingEventDto.Hendelse.OPPRETTET
-                : UngSakPapirinnsendingEventDto.Hendelse.OPPDATERT));
-        opprettTask(registrering, fagsak);
+                : UngSakPapirinnsendingEventDto.Hendelse.OPPDATERT);
         return response(registrering, fagsak);
     }
 
+    @Transactional
     public PapirsøknadResponse sendInn(SendInnPapirsøknadRequest request) {
         var fagsak = hentFagsak(new Saksnummer(request.saksnummer()));
         var registrering = hentPåSak(fagsak, request.registreringId(), true);
-        if (registrering.getOpplysninger() != null) {
+        if (registrering.getStatus() == PapirsøknadStatus.INNSENDT) {
             if (!hentOpplysninger(registrering).equals(request.opplysninger())) {
                 throw konflikt("Opplysningene er allerede sendt inn og kan ikke endres");
             }
@@ -163,10 +177,12 @@ public class AktivitetspengerPapirsøknadTjeneste {
         }
         var person = tps.hentBrukerForAktør(fagsak.getAktørId(), AKTIVITETSPENGER).orElseThrow();
         validerOpplysninger(registrering, person.getPersonIdent(), request.opplysninger());
-        registrering.sendInn(JsonUtils.toString(new LagredeOpplysninger(
-            1, person.getPersonIdent().getIdent(), person.getNavn(), request.opplysninger())), LocalDateTime.now());
+        var lagret = new LagredeOpplysninger(1, person.getPersonIdent().getIdent(), person.getNavn(), request.opplysninger());
+        var tidspunkt = LocalDateTime.now();
+        var journalpostId = arkiver(registrering, fagsak, lagret, tidspunkt);
+        registrering.sendInn(JsonUtils.toString(lagret), tidspunkt, journalpostId);
         repository.lagre(registrering);
-        opprettTask(registrering, fagsak);
+        publisering.publiser(registrering, UngSakPapirinnsendingEventDto.Hendelse.LUKKET);
         return response(registrering, fagsak);
     }
 
@@ -193,16 +209,6 @@ public class AktivitetspengerPapirsøknadTjeneste {
         return repository.hentForFagsak(fagsak.getId()).stream().map(r -> response(r, fagsak)).toList();
     }
 
-    public void behandle(UUID id) {
-        var registrering = repository.finn(id, true).orElseThrow();
-        var fagsak = fagsakRepository.finnEksaktFagsak(registrering.getFagsakId());
-        if (registrering.getStatus() == PapirsøknadStatus.JOURNALFØRING_PÅGÅR) {
-            journalførOriginal(registrering, fagsak);
-        } else if (registrering.getStatus() == PapirsøknadStatus.INNSENDING_PÅGÅR) {
-            arkiver(registrering, fagsak);
-        }
-    }
-
     private void journalførOriginal(AktivitetspengerPapirsøknad registrering, Fagsak fagsak) {
         var original = arkiv.hentJournalpostMetadata(registrering.getOriginalJournalpostId());
         validerOriginal(original);
@@ -218,22 +224,20 @@ public class AktivitetspengerPapirsøknadTjeneste {
         } else if (original.getFagsakId().isEmpty()) {
             throw konflikt("Journalført original mangler tilknytning til riktig fagsak");
         }
-        registrering.journalført();
-        repository.lagre(registrering);
     }
 
-    private void arkiver(AktivitetspengerPapirsøknad registrering, Fagsak fagsak) {
-        var lagret = hentInnhold(registrering);
+    private JournalpostId arkiver(AktivitetspengerPapirsøknad registrering, Fagsak fagsak,
+                                 LagredeOpplysninger lagret, LocalDateTime tidspunkt) {
         var opplysninger = lagret.opplysninger();
         var ident = PersonIdent.fra(lagret.søkerIdent());
         var søknad = PapirsøknadMapper.map(registrering, ident, opplysninger);
         var pdf = pdfGen.lagDokument("punsjet_aktivitetspenger", "soknad",
             PapirsøknadPdfInnhold.fra(lagret.søkerNavn(), ident.getIdent(),
-                registrering.getMottattTidspunkt().toLocalDate(), registrering.getInnsendtTidspunkt().toLocalDate(), opplysninger),
+                registrering.getMottattTidspunkt().toLocalDate(), tidspunkt.toLocalDate(), opplysninger),
             false).pdf();
         var enhet = enhetTjeneste.finnBehandlendeEnhetFor(fagsak, BehandlingDel.NAV_KONTOR);
         var tittel = "Registrert papirsøknad om aktivitetspenger";
-        var svar = dokArkiv.opprettJournalpost(new OpprettJournalpostRequestBuilder()
+        var svar = dokArkiv.opprettJournalpostOgFerdigstill(new OpprettJournalpostRequestBuilder()
             .journalpostType(JournalpostType.INNGAAENDE)
             .bruker(new OpprettJournalpostRequest.Bruker(ident.getIdent(), OpprettJournalpostRequest.Bruker.BrukerIdType.FNR))
             .avsenderMottaker(new OpprettJournalpostRequest.AvsenderMottaker(
@@ -243,6 +247,7 @@ public class AktivitetspengerPapirsøknadTjeneste {
             .kanal(Kanal.NAV_NO.name())
             .journalfoerendeEnhet(enhet.getEnhetId())
             .eksternReferanseId("avp-papirsoknad-" + registrering.getId())
+            .sak(OpprettJournalpostRequest.Sak.forSaksnummer(fagsak.getSaksnummer().getVerdi()))
             .tittel(tittel)
             .dokumenter(List.of(new OpprettJournalpostRequest.Dokument(
                 tittel, Brevkode.AKTIVITETSPENGER_SOKNAD.getOffisiellKode(), "SOK",
@@ -250,17 +255,28 @@ public class AktivitetspengerPapirsøknadTjeneste {
                     new OpprettJournalpostRequest.DokumentVariantArkivertPDFA(ArkivFilType.JSON.getKode(),
                         VariantFormat.ORIGINAL.getOffisiellKode(), JsonUtils.toString(søknad).getBytes(StandardCharsets.UTF_8))))))
             .build());
-        // Journalhendelsen sender den strukturerte søknaden gjennom ordinær fordel-/mottaksflyt.
-        registrering.arkivert(new JournalpostId(svar.journalpostId()));
-        repository.lagre(registrering);
-    }
-
-    private void opprettTask(AktivitetspengerPapirsøknad registrering, Fagsak fagsak) {
-        var task = ProsessTaskData.forProsessTask(AktivitetspengerPapirsøknadTask.class);
-        task.setProperty(AktivitetspengerPapirsøknadTask.REGISTRERING_ID, registrering.getId().toString());
-        task.setSaksnummer(fagsak.getSaksnummer().getVerdi());
-        task.setCallIdFraEksisterende();
-        prosessTaskTjeneste.lagre(task);
+        var journalpostId = new JournalpostId(svar.journalpostId());
+        // Et tidligere forsøk kan ha lykkes i Dokarkiv uten lokal commit.
+        var arkivert = arkiv.hentJournalpostInfo(journalpostId);
+        validerOriginal(arkivert);
+        validerSakstilknytning(arkivert, fagsak);
+        if (arkivert.getFagsakId().isEmpty()
+            || arkivert.getAktørId().filter(fagsak.getAktørId()::equals).isEmpty()) {
+            throw konflikt("Strukturert journalpost mangler riktig person eller sakstilknytning");
+        }
+        if (arkivert.getStrukturertPayload() == null
+            || !JsonUtils.toString(JsonUtils.fromString(arkivert.getStrukturertPayload(), Søknad.class))
+                .equals(JsonUtils.toString(JsonUtils.fromString(JsonUtils.toString(søknad), Søknad.class)))) {
+            throw konflikt("Journalposten inneholder andre opplysninger enn innsendingen");
+        }
+        if (!svar.journalpostferdigstilt()) {
+            if (arkivert.getJournalstatus() == Journalstatus.MOTTATT
+                && !journalføring.tilJournalføring(journalpostId, Optional.of(fagsak.getSaksnummer().getVerdi()),
+                    OmrådeTema.AVP, fagsak.getAktørId().getId())) {
+                throw new IllegalStateException("Den strukturerte søknaden kunne ikke journalføres");
+            }
+        }
+        return journalpostId;
     }
 
     private Fagsak hentFagsak(Saksnummer saksnummer) {
@@ -273,24 +289,14 @@ public class AktivitetspengerPapirsøknadTjeneste {
     }
 
     private AktivitetspengerPapirsøknad hentPåSak(Fagsak fagsak, UUID id, boolean lås) {
-        var registrering = repository.finn(id, lås).filter(r -> r.getFagsakId().equals(fagsak.getId()));
+        var registrering = repository.finn(id, lås).filter(r -> Objects.equals(r.getFagsakId(), fagsak.getId()));
         return registrering.orElseThrow(() -> ugyldig("Finner ikke papirsøknaden på saken"));
     }
 
     private PapirsøknadResponse response(AktivitetspengerPapirsøknad r, Fagsak fagsak) {
-        var status = r.getStatus();
-        if (status == PapirsøknadStatus.ARKIVERT) {
-            if (!dokumentRepository.hentMottatteDokument(fagsak.getId(), List.of(r.getStrukturertJournalpostId())).isEmpty()) {
-                status = PapirsøknadStatus.MOTTATT;
-            }
-        } else if ((status == PapirsøknadStatus.JOURNALFØRING_PÅGÅR || status == PapirsøknadStatus.INNSENDING_PÅGÅR)
-            && prosessTaskTjeneste.finnAlle(AktivitetspengerPapirsøknadTask.TASKTYPE, ProsessTaskStatus.FEILET)
-            .stream().anyMatch(t -> r.getId().toString().equals(t.getPropertyValue(AktivitetspengerPapirsøknadTask.REGISTRERING_ID)))) {
-            status = PapirsøknadStatus.FEILET;
-        }
         return new PapirsøknadResponse(r.getId(), fagsak == null ? null : fagsak.getSaksnummer().getVerdi(), r.getOriginalJournalpostId(),
             r.getStrukturertJournalpostId(), r.getMottattTidspunkt().toLocalDate(), r.getStartdato(),
-            r.getInnsendtTidspunkt(), status, r.getOppgavestatus(), r.getOpplysninger() == null ? null : hentOpplysninger(r));
+            r.getInnsendtTidspunkt(), r.getStatus(), r.getOppgavestatus(), r.getOpplysninger() == null ? null : hentOpplysninger(r));
     }
 
     private static PapirsøknadOpplysninger hentOpplysninger(AktivitetspengerPapirsøknad r) {

@@ -79,9 +79,9 @@ originaljournalpost på tema AVP. Ingen filer lastes opp, og papirkanalen endrer
 ikke om personen er digital bruker.
 
 1. `POST /journalfor` med `{søkerIdent, journalpostId, startdato}` finner eller
-   oppretter en aktivitetspengesak og starter journalføring av originalen.
+   oppretter en aktivitetspengesak og journalfører originalen i samme REST-kall.
 2. `POST /send-inn` med `{saksnummer, registreringId, opplysninger}` fryser
-   søknadsopplysningene og starter arkivering av lesbar PDF og strukturert JSON.
+   søknadsopplysningene og journalfører lesbar PDF og strukturert JSON på saken.
    JSON behandles gjennom ordinær søknadsmottaksflyt. Mottaksdatoen er
    originaljournalpostens registrerte mottaksdato, ikke tidspunktet for punsjing.
 
@@ -89,11 +89,17 @@ Begge POST-kall returnerer `202` med en `PapirsøknadResponse`. Bruk
 `GET /registrering?saksnummer=...&registreringId=...` for å følge status og
 `GET /registreringer?saksnummer=...` for å finne registreringene på saken igjen.
 En automatisk opprettet oppgave starter med `VENTER_PÅ_JOURNALFØRING`.
-Ved journalføring går status fra `JOURNALFØRING_PÅGÅR` til `KLAR_FOR_REGISTRERING`, deretter
-`INNSENDING_PÅGÅR`, `ARKIVERT` og `MOTTATT`. Vent på `KLAR_FOR_REGISTRERING` før
-innsending. `ARKIVERT` betyr at den strukturerte journalposten er opprettet,
-men ennå ikke mottatt i saksbehandlingen. Feil i registreringens prosesstask vises
-som `FEILET` og håndteres gjennom vanlig prosesstaskoppfølging.
+Ved journalføring går status til `KLAR_FOR_REGISTRERING`. Når den strukturerte
+søknaden er journalført, blir status `INNSENDT` og oppgaven `LUKKET`.
+`INNSENDT` betyr ikke at søknaden er ferdig mottatt eller behandlet i
+saksbehandlingen. Ordinært mottak fortsetter asynkront. Det er ikke nødvendig
+å følge en bakgrunnstask for journalføringen.
+
+Feil i journalføring returneres i REST-kallet uten å endre den lagrede
+statusen. Saksbehandler kan prøve igjen. Dokarkiv deltar ikke i
+databasetransaksjonen, så gjentaking gjenbruker den stabile eksternreferansen
+og kontrollerer arkivert JSON mot innsendingen. En delvis opprettet journalpost
+ferdigstilles før oppgaven lukkes.
 
 `opplysninger` har samme innhold som ordinær søknad: startdato, språk, bosted i
 Trondheim, medlemskapsopplysninger med utenlandsopphold, inntekter og eventuell
@@ -119,10 +125,17 @@ Eventen inneholder stabil `eksternId` (registrerings-UUID og Kafka-nøkkel),
 Aktør-ID inngår i kontrakten for personoppslag og tilgangskontroll, men logges
 ikke. Skjemasvar og fødselsnummer sendes ikke på topicet.
 
-Oppgaven forblir `AAPEN` under journalføring, innsending, arkivering og tekniske
-feil. Den blir `LUKKET` først når den strukturerte søknaden er validert og
-lagret i ung-saks dokumentmottak. Teknisk innsendingsstatus og oppgavestatus er
-separate; begge returneres av registrerings-API-et.
+En egen `Journalpostvurderer` avgjør om den skannede originalen trenger
+punsjing og LOS-oppgave. Originalen stoppes da før ordinært mottak og
+Gosys-oppgave. Vurdereren velger `avp.opprettPapirinnsending` via `nesteSteg`.
+Denne tasken henter originaljournalposten og oppretter registreringen.
+Registrering og bestilling av LOS-publisering bruker direkte metodekall,
+ikke interne CDI-events.
+
+Oppgaven er `AAPEN` i `VENTER_PÅ_JOURNALFØRING` og `KLAR_FOR_REGISTRERING`.
+Den blir `LUKKET` når den strukturerte søknaden er journalført, samtidig som
+papirsøknaden blir `INNSENDT`. Ordinært dokumentmottak endrer ikke disse
+statusene. Begge returneres av registrerings-API-et.
 
 Eventøyeblikksbildet lagres som prosesstask i samme transaksjon som endringen.
 Publisering prøves på nytt ved feil, med samme nøkkel og innhold. Konsumenten

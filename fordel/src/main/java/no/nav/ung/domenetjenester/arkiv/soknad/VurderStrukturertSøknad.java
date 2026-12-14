@@ -11,6 +11,7 @@ import no.nav.k9.søknad.ytelse.ung.v1.UngdomsytelseSøknadValidator;
 import no.nav.ung.domenetjenester.sak.FinnEllerOpprettUngSakTask;
 import no.nav.ung.fordel.handler.MottattMelding;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
+import java.time.ZoneId;
 
 public class VurderStrukturertSøknad {
 
@@ -27,7 +28,8 @@ public class VurderStrukturertSøknad {
 
         if (ytelse instanceof Aktivitetspenger && søknad.getKildesystem().filter(Kildesystem.PUNSJ::equals).isPresent()) {
             // Den genererte journalposten er nyere enn papiroriginalen. Behold opprinnelig mottaksdato.
-            dataWrapper.setForsendelseMottattTidspunkt(søknad.getMottattDato().toLocalDateTime());
+            dataWrapper.setForsendelseMottattTidspunkt(
+                søknad.getMottattDato().withZoneSameInstant(ZoneId.of("Europe/Oslo")).toLocalDateTime());
         }
 
         Periode søknadsperiode = ytelse.getSøknadsperiode();

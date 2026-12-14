@@ -81,7 +81,7 @@ public class AktivitetspengerPapirsøknadRestTjeneste {
 
     @POST
     @Path("/send-inn")
-    @Operation(summary = "Lagre papirsøknadens opplysninger og start arkivering og innsending",
+    @Operation(summary = "Journalfør strukturert papirsøknad og lukk punsjeoppgaven",
         tags = "aktivitetspenger-papirsøknad",
         responses = @ApiResponse(responseCode = "202", content = @Content(schema = @Schema(implementation = PapirsøknadResponse.class))))
     @BeskyttetRessurs(action = BeskyttetRessursActionType.CREATE, resource = BeskyttetRessursResourceType.FAGSAK)

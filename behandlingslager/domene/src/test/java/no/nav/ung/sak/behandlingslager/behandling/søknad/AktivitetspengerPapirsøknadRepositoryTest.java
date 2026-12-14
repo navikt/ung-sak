@@ -34,7 +34,7 @@ class AktivitetspengerPapirsøknadRepositoryTest {
         var aktør = AktørId.dummy();
         var oppgave = new AktivitetspengerPapirsøknad(aktør, original, LocalDateTime.of(2026, 4, 20, 10, 0));
         var id = oppgave.getId();
-        var opprettet = oppgave.getOpprettetTidspunkt();
+        assertThat(oppgave.getOpprettetTidspunkt()).isNull();
         oppgave.nesteEventVersjon();
         repository.lagre(oppgave);
         entityManager.clear();
@@ -44,7 +44,8 @@ class AktivitetspengerPapirsøknadRepositoryTest {
         assertThat(lagret.getStartdato()).isNull();
         assertThat(lagret.getAktørId()).isEqualTo(aktør);
         assertThat(lagret.getOppgavestatus()).isEqualTo(PapirinnsendingOppgavestatus.AAPEN);
-        assertThat(lagret.getOpprettetTidspunkt()).isEqualTo(opprettet);
+        var opprettet = lagret.getOpprettetTidspunkt();
+        assertThat(opprettet).isNotNull();
         assertThat(lagret.nesteEventVersjon()).isEqualTo(2);
         var fagsak = Fagsak.opprettNy(FagsakYtelseType.AKTIVITETSPENGER, aktør);
         new FagsakRepository(entityManager).opprettNy(fagsak);
@@ -54,6 +55,7 @@ class AktivitetspengerPapirsøknadRepositoryTest {
 
         assertThat(repository.finn(original).orElseThrow().getId()).isEqualTo(id);
         assertThat(repository.finn(id, false).orElseThrow().getFagsakId()).isEqualTo(fagsak.getId());
+        assertThat(repository.finn(id, false).orElseThrow().getOpprettetTidspunkt()).isEqualTo(opprettet);
     }
 
     @Test
@@ -65,7 +67,8 @@ class AktivitetspengerPapirsøknadRepositoryTest {
         var original = new JournalpostId("123456");
         var registrering = new AktivitetspengerPapirsøknad(fagsak.getId(), original, LocalDate.of(2026, 5, 1), mottatt);
         registrering.journalført();
-        registrering.sendInn("{\"versjon\":1,\"opplysninger\":{}}", mottatt.plusDays(10));
+        var strukturert = new JournalpostId("987654");
+        registrering.sendInn("{\"versjon\":1,\"opplysninger\":{}}", mottatt.plusDays(10), strukturert);
         repository.lagre(registrering);
         var id = registrering.getId();
         var fagsakId = fagsak.getId();
@@ -74,11 +77,14 @@ class AktivitetspengerPapirsøknadRepositoryTest {
         var lagret = repository.finn(id, true).orElseThrow();
 
         assertThat(lagret.getOpplysninger()).isEqualTo(registrering.getOpplysninger());
+        assertThat(lagret.getOpprettetTidspunkt()).isNotNull();
         assertThat(lagret.getMottattTidspunkt()).isEqualTo(mottatt);
-        assertThat(lagret.getStatus()).isEqualTo(PapirsøknadStatus.INNSENDING_PÅGÅR);
+        assertThat(lagret.getStatus()).isEqualTo(PapirsøknadStatus.INNSENDT);
+        assertThat(lagret.getOppgavestatus()).isEqualTo(PapirinnsendingOppgavestatus.LUKKET);
+        assertThat(lagret.getStrukturertJournalpostId()).isEqualTo(strukturert);
         assertThat(repository.finn(original)).isPresent();
         assertThat(repository.hentForFagsak(fagsakId)).extracting(AktivitetspengerPapirsøknad::getId).containsExactly(id);
-        assertThatThrownBy(() -> lagret.sendInn("endret", mottatt.plusDays(11))).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> lagret.sendInn("endret", mottatt.plusDays(11), strukturert)).isInstanceOf(IllegalStateException.class);
         assertThat(lagret.getOpplysninger()).isEqualTo(registrering.getOpplysninger());
     }
 }

@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.k9.søknad.Søknad;
+import no.nav.k9.søknad.felles.Kildesystem;
 import no.nav.k9.søknad.ytelse.aktivitetspenger.v1.Aktivitetspenger;
 import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.dokument.Brevkode;
@@ -18,6 +19,7 @@ import no.nav.ung.sak.typer.Periode;
 import no.nav.ung.ytelse.aktivitetspenger.perioder.AktivitetspengerSøknadsperiodeTjeneste;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Collection;
 import java.util.List;
 
@@ -54,7 +56,11 @@ public class AktivitetspengerSøknadDokumentMottaker implements Dokumentmottaker
         for (MottattDokument dokument : mottattDokument) {
             var søknad = søknadParser.parseSøknad(dokument);
             dokument.setBehandlingId(behandlingId);
-            dokument.setInnsendingstidspunkt(søknad.getMottattDato().toLocalDateTime());
+            var mottatt = søknad.getMottattDato();
+            if (søknad.getKildesystem().filter(Kildesystem.PUNSJ::equals).isPresent()) {
+                mottatt = mottatt.withZoneSameInstant(ZoneId.of("Europe/Oslo"));
+            }
+            dokument.setInnsendingstidspunkt(mottatt.toLocalDateTime());
             if (søknad.getKildesystem().isPresent()) {
                 dokument.setKildesystem(søknad.getKildesystem().get().getKode());
             }

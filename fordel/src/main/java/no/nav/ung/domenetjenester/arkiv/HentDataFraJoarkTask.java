@@ -2,12 +2,12 @@ package no.nav.ung.domenetjenester.arkiv;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import jakarta.enterprise.event.Event;
 import no.nav.k9.felles.exception.TekniskException;
 import no.nav.k9.felles.integrasjon.saf.Tema;
 import no.nav.k9.prosesstask.api.ProsessTask;
 import no.nav.ung.domenetjenester.arkiv.journalpostvurderer.AlleredeMottattJournalpost;
 import no.nav.ung.domenetjenester.arkiv.journalpostvurderer.IgnorertJournalpost;
+import no.nav.ung.domenetjenester.arkiv.journalpostvurderer.PapirinnsendingVurderer;
 import no.nav.ung.domenetjenester.arkiv.journalpostvurderer.StrukturertJournalpost;
 import no.nav.ung.domenetjenester.arkiv.journalpostvurderer.UhåndtertJournalpost;
 import no.nav.ung.fordel.handler.FordelProsessTaskTjeneste;
@@ -39,7 +39,7 @@ public class HentDataFraJoarkTask extends WrappedProsessTaskHandler {
     private ArkivTjeneste arkivTjeneste;
     private JournalpostRepository journalpostRepository;
 
-    private Event<PapirsøknadMottattEvent> papirsøknadMottatt;
+    private PapirinnsendingVurderer papirinnsendingVurderer;
 
     @Inject
     public HentDataFraJoarkTask(
@@ -50,7 +50,7 @@ public class HentDataFraJoarkTask extends WrappedProsessTaskHandler {
         AlleredeMottattJournalpost alleredeMottattJournalpost,
         IgnorertJournalpost ignorertJournalpost,
         UhåndtertJournalpost uhåndtertJournalpost,
-        Event<PapirsøknadMottattEvent> papirsøknadMottatt) {
+        PapirinnsendingVurderer papirinnsendingVurderer) {
         super(fordelProsessTaskTjeneste);
         this.arkivTjeneste = arkivTjeneste;
         this.journalpostRepository = journalpostRepository;
@@ -58,7 +58,7 @@ public class HentDataFraJoarkTask extends WrappedProsessTaskHandler {
         this.strukturertJournalpost = strukturertJournalpost;
         this.ignorertJournalpost = ignorertJournalpost;
         this.uhåndtertJournalpost = uhåndtertJournalpost;
-        this.papirsøknadMottatt = papirsøknadMottatt;
+        this.papirinnsendingVurderer = papirinnsendingVurderer;
     }
 
     @Override
@@ -76,9 +76,9 @@ public class HentDataFraJoarkTask extends WrappedProsessTaskHandler {
         if (vurdertJournalpost.erHåndtert())
             return registerMottattJournalpostTilBehandling(vurdertJournalpost.håndtertMelding(), journalpostInfo, "ignorerer");
 
-        if (journalpostInfo.erSkannetAktivitetspengesøknad()) {
-            papirsøknadMottatt.fire(new PapirsøknadMottattEvent(journalpostInfo));
-            return null;
+        vurdertJournalpost = papirinnsendingVurderer.vurder(dataWrapper, journalpostInfo);
+        if (vurdertJournalpost.erHåndtert()) {
+            return vurdertJournalpost.håndtertMelding();
         }
 
         vurdertJournalpost = alleredeMottattJournalpost.vurder(dataWrapper, journalpostInfo);

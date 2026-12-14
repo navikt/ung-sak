@@ -47,7 +47,7 @@ class AktivitetspengerPapirsøknadRestTjenesteTest {
     }
 
     @Test
-    void skal_returnere_202_og_ikke_love_ferdig_innsending() {
+    void skal_returnere_202_etter_journalføring() {
         var request = new JournalførPapirsøknadRequest("14430175875", new JournalpostId("123456"), LocalDate.of(2026, 5, 1));
 
         try (var response = rest.journalfør(request)) {

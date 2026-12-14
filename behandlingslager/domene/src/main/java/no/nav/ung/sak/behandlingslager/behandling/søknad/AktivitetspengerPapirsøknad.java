@@ -51,7 +51,7 @@ public class AktivitetspengerPapirsøknad extends BaseEntitet {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
-    private PapirsøknadStatus status = PapirsøknadStatus.JOURNALFØRING_PÅGÅR;
+    private PapirsøknadStatus status = PapirsøknadStatus.VENTER_PÅ_JOURNALFØRING;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "oppgavestatus", nullable = false)
@@ -74,7 +74,6 @@ public class AktivitetspengerPapirsøknad extends BaseEntitet {
         this.originalJournalpostId = Objects.requireNonNull(originalJournalpostId).getVerdi();
         this.startdato = Objects.requireNonNull(startdato);
         this.mottattTidspunkt = Objects.requireNonNull(mottattTidspunkt);
-        setOpprettetTidspunkt(LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS));
     }
 
     public AktivitetspengerPapirsøknad(AktørId aktørId, JournalpostId originalJournalpostId,
@@ -84,7 +83,6 @@ public class AktivitetspengerPapirsøknad extends BaseEntitet {
         this.originalJournalpostId = Objects.requireNonNull(originalJournalpostId).getVerdi();
         this.mottattTidspunkt = Objects.requireNonNull(mottattTidspunkt);
         this.status = PapirsøknadStatus.VENTER_PÅ_JOURNALFØRING;
-        setOpprettetTidspunkt(LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS));
     }
 
     public void knyttTilSak(Long fagsakId, LocalDate startdato) {
@@ -93,18 +91,6 @@ public class AktivitetspengerPapirsøknad extends BaseEntitet {
         }
         this.fagsakId = Objects.requireNonNull(fagsakId);
         this.startdato = Objects.requireNonNull(startdato);
-        this.status = PapirsøknadStatus.JOURNALFØRING_PÅGÅR;
-    }
-
-    public boolean lukkOppgave() {
-        if (oppgavestatus == PapirinnsendingOppgavestatus.LUKKET) {
-            return false;
-        }
-        if (status != PapirsøknadStatus.ARKIVERT) {
-            throw new IllegalStateException("Papirsøknaden er ikke arkivert");
-        }
-        oppgavestatus = PapirinnsendingOppgavestatus.LUKKET;
-        return true;
     }
 
     public long nesteEventVersjon() {
@@ -112,27 +98,24 @@ public class AktivitetspengerPapirsøknad extends BaseEntitet {
     }
 
     public void journalført() {
-        if (status != PapirsøknadStatus.JOURNALFØRING_PÅGÅR || fagsakId == null || startdato == null) {
+        if (status != PapirsøknadStatus.VENTER_PÅ_JOURNALFØRING || fagsakId == null || startdato == null) {
             throw new IllegalStateException("Papirsøknaden venter ikke på journalføring");
         }
         status = PapirsøknadStatus.KLAR_FOR_REGISTRERING;
     }
 
-    public void sendInn(String opplysninger, LocalDateTime tidspunkt) {
+    public void sendInn(String opplysninger, LocalDateTime tidspunkt, JournalpostId journalpostId) {
         if (status != PapirsøknadStatus.KLAR_FOR_REGISTRERING) {
             throw new IllegalStateException("Papirsøknaden er ikke klar for registrering");
         }
-        this.opplysninger = Objects.requireNonNull(opplysninger);
-        this.innsendtTidspunkt = Objects.requireNonNull(tidspunkt);
-        status = PapirsøknadStatus.INNSENDING_PÅGÅR;
-    }
-
-    public void arkivert(JournalpostId journalpostId) {
-        if (status != PapirsøknadStatus.INNSENDING_PÅGÅR) {
-            throw new IllegalStateException("Papirsøknaden venter ikke på arkivering");
-        }
-        this.strukturertJournalpostId = Objects.requireNonNull(journalpostId).getVerdi();
-        status = PapirsøknadStatus.ARKIVERT;
+        Objects.requireNonNull(opplysninger);
+        Objects.requireNonNull(tidspunkt);
+        Objects.requireNonNull(journalpostId);
+        this.opplysninger = opplysninger;
+        this.innsendtTidspunkt = tidspunkt;
+        this.strukturertJournalpostId = journalpostId.getVerdi();
+        status = PapirsøknadStatus.INNSENDT;
+        oppgavestatus = PapirinnsendingOppgavestatus.LUKKET;
     }
 
     public UUID getId() { return id; }

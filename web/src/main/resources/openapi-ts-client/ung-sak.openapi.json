@@ -5932,9 +5932,9 @@
         "type" : "object"
       },
       "ung.sak.kontrakt.søknad.aktivitetspenger.PapirsøknadStatus" : {
-        "enum" : [ "VENTER_PÅ_JOURNALFØRING", "JOURNALFØRING_PÅGÅR", "KLAR_FOR_REGISTRERING", "INNSENDING_PÅGÅR", "ARKIVERT", "MOTTATT", "FEILET" ],
+        "enum" : [ "VENTER_PÅ_JOURNALFØRING", "KLAR_FOR_REGISTRERING", "INNSENDT" ],
         "type" : "string",
-        "x-enum-varnames" : [ "VENTER_PÅ_JOURNALFØRING", "JOURNALFØRING_PÅGÅR", "KLAR_FOR_REGISTRERING", "INNSENDING_PÅGÅR", "ARKIVERT", "MOTTATT", "FEILET" ]
+        "x-enum-varnames" : [ "VENTER_PÅ_JOURNALFØRING", "KLAR_FOR_REGISTRERING", "INNSENDT" ]
       },
       "ung.sak.kontrakt.søknad.aktivitetspenger.SendInnPapirsøknadRequest" : {
         "properties" : {
@@ -7737,7 +7737,7 @@
             }
           }
         },
-        "summary" : "Lagre papirsøknadens opplysninger og start arkivering og innsending",
+        "summary" : "Journalfør strukturert papirsøknad og lukk punsjeoppgaven",
         "tags" : [ "aktivitetspenger-papirsøknad" ]
       }
     },
