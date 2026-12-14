@@ -43,8 +43,6 @@ public class KlageinstansVedtaksHendelseHåndterer {
     }
 
     void handleMessage(String key, String payload) {
-        log.info("Mottatt hendelse fra Kabal med key='{}', payload={}", key, payload);
-
         if (!payload.contains(FagsakYtelseType.UNGDOMSYTELSE.getKode())
             || (!payload.contains(Eventtyper.KLAGEBEHANDLING_AVSLUTTET)
                 && !payload.contains(Eventtyper.BEHANDLING_FEILREGISTRERT)
@@ -54,6 +52,8 @@ public class KlageinstansVedtaksHendelseHåndterer {
         }
 
         var kabalBehandlingEvent = JsonObjectMapper.fromJson(payload, KabalBehandlingEvent.class);
+        log.info("Mottatt hendelse fra Kabal: eventId={}, type={}, kildeReferanse={}",
+            kabalBehandlingEvent.eventId(), kabalBehandlingEvent.type(), kabalBehandlingEvent.kildeReferanse());
         var behandlingUuid = UUID.fromString(kabalBehandlingEvent.kildeReferanse());
 
         Behandling behandling = behandlingRepository.hentBehandlingHvisFinnes(behandlingUuid)
