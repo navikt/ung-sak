@@ -52,6 +52,7 @@ public class KlageinstansVedtaksHendelseHåndterer {
         }
 
         var kabalBehandlingEvent = JsonObjectMapper.fromJson(payload, KabalBehandlingEvent.class);
+
         log.info("Mottatt hendelse fra Kabal: eventId={}, type={}, kildeReferanse={}",
             kabalBehandlingEvent.eventId(), kabalBehandlingEvent.type(), kabalBehandlingEvent.kildeReferanse());
         var behandlingUuid = UUID.fromString(kabalBehandlingEvent.kildeReferanse());
