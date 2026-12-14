@@ -46,6 +46,6 @@ public class FullPubliseringAvStønadstatistikkTask implements ProsessTaskHandle
                 + "ORDER BY b.opprettet_dato ASC");
 
         final int antall = q.executeUpdate();
-        logger.info("Full init stønadstatistikk for aktivitetspenger med antall: " + antall);
+        logger.info("Full init stønadstatistikk med antall: " + antall);
     }
 }
