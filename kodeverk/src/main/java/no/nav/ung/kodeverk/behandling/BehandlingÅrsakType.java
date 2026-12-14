@@ -54,7 +54,8 @@ public enum BehandlingÅrsakType implements Kodeverdi {
     // Generell oppgavebekreftelse
     UTTALELSE_FRA_BRUKER("UTTALELSE-FRA-BRUKER", "Uttalelse fra bruker"),
 
-
+    @Deprecated
+    UTVIDET_KVOTE("RE-HENDELSE-UTVIDET-KVOTE-UNG", "utgått"),
 
     UDEFINERT("-", "Ikke definert"),
 
