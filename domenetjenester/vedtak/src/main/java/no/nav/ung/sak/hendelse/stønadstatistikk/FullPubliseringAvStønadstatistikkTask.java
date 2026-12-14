@@ -41,7 +41,6 @@ public class FullPubliseringAvStønadstatistikkTask implements ProsessTaskHandle
                 + "  f.id = b.fagsak_id\n"
                 + ")\n"
                 + "WHERE b.behandling_status IN ('AVSLU', 'IVED')\n"
-                + "  AND b.behandling_type IN ('BT-002', 'BT-004')\n"
                 + "  AND f.ytelse_type = 'AVP'\n"
                 + "  AND EXISTS (SELECT 1 FROM behandling_vedtak bv WHERE bv.behandling_id = b.id)\n"
                 + "ORDER BY b.opprettet_dato ASC");
