@@ -10178,6 +10178,47 @@
         "tags" : [ "init-fetch" ]
       }
     },
+    "/api/inntektskontroll/forvaltning/finn-ingen-kontrollarsak" : {
+      "post" : {
+        "description" : "Finner årsak til at inntektskontroll ikke er kjørt for periode",
+        "operationId" : "finnIngenKontrollårsak",
+        "parameters" : [ {
+          "description" : "måned",
+          "in" : "query",
+          "name" : "måned",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/ung.sak.web.app.tjenester.forvaltning.MånedForRapportering"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/x-www-form-urlencoded" : {
+              "schema" : {
+                "properties" : {
+                  "saksnummer" : {
+                    "description" : "saksnummer",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "saksnummer" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "default" : {
+            "content" : {
+              "*/*" : { }
+            },
+            "description" : "default response"
+          }
+        },
+        "summary" : "Finner årsak til at inntektskontrollen ikke ble kjørt for periode",
+        "tags" : [ "inntektskontroll" ]
+      }
+    },
     "/api/integrasjon/status" : {
       "get" : {
         "description" : "Gir en oversikt over systemer som er nede",

@@ -45,20 +45,25 @@ public class UngdomsprogramPeriodeTjeneste {
         return lagPeriodeTidslinje(ungdomsprogramPeriodeGrunnlag);
     }
 
-    public LocalDateTimeline<Boolean> finnInitiellPeriodeTidslinje(Long behandlingId) {
-        var ungdomsprogramPeriodeGrunnlag = ungdomsprogramPeriodeRepository.hentInitiell(behandlingId);
-        return lagPeriodeTidslinje(ungdomsprogramPeriodeGrunnlag);
-    }
-
-
     /**
      * Lager tidslinje for perioder kappet mot periodeMaksDato.
      * Brukes av konsumenter som trenger perioder begrenset til faktisk maksdato
      * i stedet for rå registerperioder som kan ha tom=TIDENES_ENDE.
      */
     public LocalDateTimeline<Boolean> finnPeriodeTidslinjeKappetMotMaksdato(Long behandlingId) {
-        var perioder = finnPerioderKappetMotMaksdato(behandlingId);
-        return perioder.stream()
+        return lagPeriodeTidslinjeKappetMotMaksdato(ungdomsprogramPeriodeRepository.hentGrunnlag(behandlingId));
+    }
+
+    /**
+     * Som {@link #finnPeriodeTidslinjeKappetMotMaksdato(Long)}, men for initielt grunnlag i behandlingen, kappet mot
+     * maksdatoen i det initielle grunnlaget. Da blir en endret maksdato, f.eks. ved forlenget periode, synlig som en endring.
+     */
+    public LocalDateTimeline<Boolean> finnInitiellPeriodeTidslinjeKappetMotMaksdato(Long behandlingId) {
+        return lagPeriodeTidslinjeKappetMotMaksdato(ungdomsprogramPeriodeRepository.hentInitiell(behandlingId));
+    }
+
+    private static LocalDateTimeline<Boolean> lagPeriodeTidslinjeKappetMotMaksdato(Optional<UngdomsprogramPeriodeGrunnlag> grunnlag) {
+        return kappPerioderMotMaksdato(grunnlag).stream()
             .map(p -> new LocalDateTimeline<>(p.getFomDato(), p.getTomDato(), true))
             .reduce(LocalDateTimeline::crossJoin)
             .map(UngdomsprogramPeriodeTjeneste::komprimer)
@@ -97,7 +102,10 @@ public class UngdomsprogramPeriodeTjeneste {
      * @return Perioder kappet mot maksdato, eller tom mengde dersom grunnlag mangler
      */
     public Set<DatoIntervallEntitet> finnPerioderKappetMotMaksdato(Long behandlingId) {
-        var grunnlag = ungdomsprogramPeriodeRepository.hentGrunnlag(behandlingId);
+        return kappPerioderMotMaksdato(ungdomsprogramPeriodeRepository.hentGrunnlag(behandlingId));
+    }
+
+    private static Set<DatoIntervallEntitet> kappPerioderMotMaksdato(Optional<UngdomsprogramPeriodeGrunnlag> grunnlag) {
         if (grunnlag.isEmpty()) {
             return Set.of();
         }
