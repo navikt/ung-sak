@@ -59,7 +59,7 @@ class AktivitetspengerPapirsøknadRepositoryTest {
     }
 
     @Test
-    void skal_bevare_innsendt_innhold_og_journalpostkobling_ved_ny_innlasting() {
+    void skal_bevare_innsendt_status_og_journalpostkobling_uten_skjemasvar() {
         var fagsak = Fagsak.opprettNy(FagsakYtelseType.AKTIVITETSPENGER, AktørId.dummy());
         new FagsakRepository(entityManager).opprettNy(fagsak);
         var repository = new AktivitetspengerPapirsøknadRepository(entityManager);
@@ -68,7 +68,7 @@ class AktivitetspengerPapirsøknadRepositoryTest {
         var registrering = new AktivitetspengerPapirsøknad(fagsak.getId(), original, LocalDate.of(2026, 5, 1), mottatt);
         registrering.journalført();
         var strukturert = new JournalpostId("987654");
-        registrering.sendInn("{\"versjon\":1,\"opplysninger\":{}}", mottatt.plusDays(10), strukturert);
+        registrering.sendInn(mottatt.plusDays(10), strukturert);
         repository.lagre(registrering);
         var id = registrering.getId();
         var fagsakId = fagsak.getId();
@@ -76,15 +76,19 @@ class AktivitetspengerPapirsøknadRepositoryTest {
 
         var lagret = repository.finn(id, true).orElseThrow();
 
-        assertThat(lagret.getOpplysninger()).isEqualTo(registrering.getOpplysninger());
         assertThat(lagret.getOpprettetTidspunkt()).isNotNull();
+        assertThat(lagret.getInnsendtTidspunkt()).isEqualTo(mottatt.plusDays(10));
         assertThat(lagret.getMottattTidspunkt()).isEqualTo(mottatt);
         assertThat(lagret.getStatus()).isEqualTo(PapirsøknadStatus.INNSENDT);
         assertThat(lagret.getOppgavestatus()).isEqualTo(PapirinnsendingOppgavestatus.LUKKET);
         assertThat(lagret.getStrukturertJournalpostId()).isEqualTo(strukturert);
         assertThat(repository.finn(original)).isPresent();
         assertThat(repository.hentForFagsak(fagsakId)).extracting(AktivitetspengerPapirsøknad::getId).containsExactly(id);
-        assertThatThrownBy(() -> lagret.sendInn("endret", mottatt.plusDays(11), strukturert)).isInstanceOf(IllegalStateException.class);
-        assertThat(lagret.getOpplysninger()).isEqualTo(registrering.getOpplysninger());
+        assertThatThrownBy(() -> lagret.sendInn(mottatt.plusDays(11), strukturert)).isInstanceOf(IllegalStateException.class);
+        assertThat(lagret.getInnsendtTidspunkt()).isEqualTo(mottatt.plusDays(10));
+        assertThat(entityManager.createNativeQuery("""
+                select count(*) from information_schema.columns
+                where table_schema = current_schema() and table_name = 'avp_papirsoknad' and column_name = 'opplysninger'
+                """, Long.class).getSingleResult()).isEqualTo(0L);
     }
 }

@@ -5901,9 +5901,6 @@
           "oppgavestatus" : {
             "$ref" : "#/components/schemas/ung.sak.kontrakt.søknad.aktivitetspenger.PapirinnsendingOppgavestatus"
           },
-          "opplysninger" : {
-            "$ref" : "#/components/schemas/ung.sak.kontrakt.søknad.aktivitetspenger.PapirsøknadOpplysninger"
-          },
           "originalJournalpostId" : {
             "type" : "string"
           },
@@ -7680,7 +7677,7 @@
             }
           }
         },
-        "summary" : "Hent opprinnelige innsendte opplysninger og status for en papirsøknad",
+        "summary" : "Hent journalpostreferanser og status for en papirsøknad",
         "tags" : [ "aktivitetspenger-papirsøknad" ]
       }
     },

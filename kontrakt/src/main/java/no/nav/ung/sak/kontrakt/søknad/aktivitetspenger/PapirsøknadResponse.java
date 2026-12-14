@@ -15,8 +15,7 @@ public record PapirsøknadResponse(
     LocalDate startdato,
     LocalDateTime registrertTidspunkt,
     PapirsøknadStatus status,
-    PapirinnsendingOppgavestatus oppgavestatus,
-    PapirsøknadOpplysninger opplysninger
+    PapirinnsendingOppgavestatus oppgavestatus
 ) {
     @Override
     public String toString() {

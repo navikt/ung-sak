@@ -178,7 +178,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
         assertThatThrownBy(() -> tjeneste.sendInn(new SendInnPapirsøknadRequest("12345", registrering.getId(), opplysninger())))
             .isInstanceOf(IllegalStateException.class).hasMessageContaining("kunne ikke journalføres");
         assertThat(registrering.getStatus()).isEqualTo(PapirsøknadStatus.KLAR_FOR_REGISTRERING);
-        assertThat(registrering.getOpplysninger()).isNull();
+        assertThat(registrering.getInnsendtTidspunkt()).isNull();
         assertThat(registrering.getOppgavestatus()).isEqualTo(PapirinnsendingOppgavestatus.AAPEN);
         verifyNoInteractions(publisering);
     }
@@ -207,7 +207,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
         var request = new SendInnPapirsøknadRequest("12345", registrering.getId(), opplysninger());
 
         assertThatThrownBy(() -> tjeneste.sendInn(request)).isInstanceOf(IllegalStateException.class);
-        assertThat(registrering.getOpplysninger()).isNull();
+        assertThat(registrering.getInnsendtTidspunkt()).isNull();
         assertThat(tjeneste.sendInn(request).status()).isEqualTo(PapirsøknadStatus.INNSENDT);
 
         var captor = ArgumentCaptor.forClass(OpprettJournalpostRequest.class);
@@ -334,20 +334,38 @@ class AktivitetspengerPapirsøknadTjenesteTest {
     }
 
     @Test
-    void skal_fryse_opplysninger_og_returnere_dem_etter_gjenåpning() {
+    void skal_returnere_status_uten_skjemasvar_og_kontrollere_gjentaking_mot_arkivet() {
         registrering.journalført();
         var request = new SendInnPapirsøknadRequest("12345", registrering.getId(), opplysninger());
 
         tjeneste.sendInn(request);
-        var lagret = registrering.getOpplysninger();
         var response = tjeneste.hent(SAKSNUMMER, registrering.getId());
         tjeneste.sendInn(request);
 
-        assertThat(response.opplysninger()).isEqualTo(opplysninger());
         assertThat(response.status()).isEqualTo(PapirsøknadStatus.INNSENDT);
         assertThat(response.oppgavestatus()).isEqualTo(PapirinnsendingOppgavestatus.LUKKET);
-        assertThat(registrering.getOpplysninger()).isEqualTo(lagret);
-        assertThat(tjeneste.hentForSak(SAKSNUMMER)).extracting(r -> r.opplysninger()).containsExactly(opplysninger());
+        assertThat(JsonUtils.toString(response)).doesNotContain("opplysninger", "medlemskap", "søkerIdent", "søkerNavn");
+        assertThat(tjeneste.hentForSak(SAKSNUMMER)).containsExactly(response);
+        verify(arkiv, times(2)).hentJournalpostInfo(new JournalpostId("987654"));
+        verify(dokArkiv, times(1)).opprettJournalpostOgFerdigstill(any());
+        verify(publisering, times(1)).publiser(registrering, Hendelse.LUKKET);
+    }
+
+    @Test
+    void skal_beholde_innsendt_status_ved_arkivfeil_og_kunne_hente_status_uten_arkivkall() {
+        registrering.journalført();
+        var request = new SendInnPapirsøknadRequest("12345", registrering.getId(), opplysninger());
+        var innsendt = tjeneste.sendInn(request);
+        when(arkiv.hentJournalpostInfo(new JournalpostId("987654")))
+            .thenThrow(new IllegalStateException("Arkiv utilgjengelig"));
+
+        assertThatThrownBy(() -> tjeneste.sendInn(request))
+            .isInstanceOf(IllegalStateException.class).hasMessage("Arkiv utilgjengelig");
+
+        clearInvocations(arkiv, tps);
+        assertThat(tjeneste.hent(SAKSNUMMER, registrering.getId())).isEqualTo(innsendt);
+        assertThat(tjeneste.hentForSak(SAKSNUMMER)).containsExactly(innsendt);
+        verifyNoInteractions(arkiv, tps);
         verify(dokArkiv, times(1)).opprettJournalpostOgFerdigstill(any());
         verify(publisering, times(1)).publiser(registrering, Hendelse.LUKKET);
     }
@@ -360,7 +378,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
 
         assertThatThrownBy(() -> tjeneste.sendInn(new SendInnPapirsøknadRequest("12345", registrering.getId(), ugyldig)))
             .isInstanceOf(PapirsøknadValideringsfeil.class).hasMessageContaining("ugyldige opplysninger");
-        assertThat(registrering.getOpplysninger()).isNull();
+        assertThat(registrering.getInnsendtTidspunkt()).isNull();
         assertThat(registrering.getStatus()).isEqualTo(PapirsøknadStatus.KLAR_FOR_REGISTRERING);
         verify(repository, never()).lagre(any());
         verifyNoInteractions(publisering, dokArkiv);
@@ -374,7 +392,9 @@ class AktivitetspengerPapirsøknadTjenesteTest {
 
         assertThatThrownBy(() -> tjeneste.sendInn(new SendInnPapirsøknadRequest("12345", registrering.getId(), endret)))
             .isInstanceOf(PapirsøknadValideringsfeil.class).hasMessageContaining("kan ikke endres");
-        assertThat(tjeneste.hent(SAKSNUMMER, registrering.getId()).opplysninger()).isEqualTo(opplysninger());
+        assertThat(tjeneste.hent(SAKSNUMMER, registrering.getId()).status()).isEqualTo(PapirsøknadStatus.INNSENDT);
+        verify(dokArkiv, times(1)).opprettJournalpostOgFerdigstill(any());
+        verify(publisering, times(1)).publiser(registrering, Hendelse.LUKKET);
     }
 
     @Test
@@ -428,7 +448,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
 
         assertThat(response.status()).isEqualTo(PapirsøknadStatus.KLAR_FOR_REGISTRERING);
         assertThat(response.oppgavestatus()).isEqualTo(PapirinnsendingOppgavestatus.AAPEN);
-        assertThat(response.opplysninger()).isNull();
+        assertThat(response.strukturertJournalpostId()).isNull();
         verifyNoInteractions(publisering);
     }
 

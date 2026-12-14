@@ -80,8 +80,8 @@ ikke om personen er digital bruker.
 
 1. `POST /journalfor` med `{søkerIdent, journalpostId, startdato}` finner eller
    oppretter en aktivitetspengesak og journalfører originalen i samme REST-kall.
-2. `POST /send-inn` med `{saksnummer, registreringId, opplysninger}` fryser
-   søknadsopplysningene og journalfører lesbar PDF og strukturert JSON på saken.
+2. `POST /send-inn` med `{saksnummer, registreringId, opplysninger}`
+   journalfører lesbar PDF og strukturert JSON på saken.
    JSON behandles gjennom ordinær søknadsmottaksflyt. Mottaksdatoen er
    originaljournalpostens registrerte mottaksdato, ikke tidspunktet for punsjing.
 
@@ -104,10 +104,12 @@ ferdigstilles før oppgaven lukkes.
 `opplysninger` har samme innhold som ordinær søknad: startdato, språk, bosted i
 Trondheim, medlemskapsopplysninger med utenlandsopphold, inntekter og eventuell
 begrunnelse for innsending. Se OpenAPI for felter og valideringsregler.
-Innsendte opplysninger returneres uendret ved senere oppslag, slik at skjemaet
-kan gjenåpnes skrivebeskyttet. Det finnes ingen kladdelagring eller retting etter
-innsending. Identiske gjentatte POST-kall gjenbruker registreringen; endring av
-allerede innsendte opplysninger avvises med `409`.
+Papirregistreringen lagrer ikke skjemasvar, navn eller fødselsnummer.
+Senere oppslag returnerer status og journalpostreferanser, ikke innsendte
+skjemasvar. PDF/JSON beholdes i arkivet og behandles gjennom ordinært
+søknadsmottak. Det finnes ingen kladdelagring eller retting etter innsending.
+Identiske gjentatte POST-kall gjenbruker registreringen. Innholdet kontrolleres
+mot arkivert JSON; endrede opplysninger avvises med `409`.
 
 ### Oppgavehendelser til LOS
 

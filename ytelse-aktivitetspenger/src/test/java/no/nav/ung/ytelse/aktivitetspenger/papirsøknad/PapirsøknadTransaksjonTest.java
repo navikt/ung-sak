@@ -128,7 +128,7 @@ class PapirsøknadTransaksjonTest {
                     var før = new AktivitetspengerPapirsøknadRepository(nyttForsøk).finn(id, false).orElseThrow();
                     assertThat(før.getStatus()).isEqualTo(PapirsøknadStatus.KLAR_FOR_REGISTRERING);
                     assertThat(før.getOppgavestatus()).isEqualTo(PapirinnsendingOppgavestatus.AAPEN);
-                    assertThat(før.getOpplysninger()).isNull();
+                    assertThat(før.getInnsendtTidspunkt()).isNull();
                     assertThat(før.getStrukturertJournalpostId()).isNull();
                     reset(publisering);
                     var tjeneste = tjeneste(nyttForsøk, aktør, dokarkiv, publisering, arkivert);

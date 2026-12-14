@@ -39,7 +39,7 @@ class PapirinnsendingPubliseringTjenesteTest {
         when(fagsaker.finnEksaktFagsak(10L)).thenReturn(sak);
         publisering.publiser(r, Hendelse.OPPDATERT);
         r.journalført();
-        r.sendInn("{}", LocalDateTime.of(2026, 4, 25, 10, 0), new JournalpostId("987654"));
+        r.sendInn(LocalDateTime.of(2026, 4, 25, 10, 0), new JournalpostId("987654"));
         publisering.publiser(r, Hendelse.LUKKET);
 
         var captor = ArgumentCaptor.forClass(ProsessTaskData.class);

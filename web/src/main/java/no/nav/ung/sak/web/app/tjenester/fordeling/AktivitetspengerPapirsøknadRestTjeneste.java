@@ -92,7 +92,7 @@ public class AktivitetspengerPapirsøknadRestTjeneste {
 
     @GET
     @Path("/registrering")
-    @Operation(summary = "Hent opprinnelige innsendte opplysninger og status for en papirsøknad",
+    @Operation(summary = "Hent journalpostreferanser og status for en papirsøknad",
         tags = "aktivitetspenger-papirsøknad",
         responses = @ApiResponse(responseCode = "200", content = @Content(schema = @Schema(implementation = PapirsøknadResponse.class))))
     @BeskyttetRessurs(action = BeskyttetRessursActionType.READ, resource = BeskyttetRessursResourceType.FAGSAK)

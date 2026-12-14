@@ -46,9 +46,6 @@ public class AktivitetspengerPapirsøknad extends BaseEntitet {
     @Column(name = "innsendt_tidspunkt")
     private LocalDateTime innsendtTidspunkt;
 
-    @Column(name = "opplysninger")
-    private String opplysninger;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private PapirsøknadStatus status = PapirsøknadStatus.VENTER_PÅ_JOURNALFØRING;
@@ -104,14 +101,12 @@ public class AktivitetspengerPapirsøknad extends BaseEntitet {
         status = PapirsøknadStatus.KLAR_FOR_REGISTRERING;
     }
 
-    public void sendInn(String opplysninger, LocalDateTime tidspunkt, JournalpostId journalpostId) {
+    public void sendInn(LocalDateTime tidspunkt, JournalpostId journalpostId) {
         if (status != PapirsøknadStatus.KLAR_FOR_REGISTRERING) {
             throw new IllegalStateException("Papirsøknaden er ikke klar for registrering");
         }
-        Objects.requireNonNull(opplysninger);
         Objects.requireNonNull(tidspunkt);
         Objects.requireNonNull(journalpostId);
-        this.opplysninger = opplysninger;
         this.innsendtTidspunkt = tidspunkt;
         this.strukturertJournalpostId = journalpostId.getVerdi();
         status = PapirsøknadStatus.INNSENDT;
@@ -127,7 +122,6 @@ public class AktivitetspengerPapirsøknad extends BaseEntitet {
     public LocalDate getStartdato() { return startdato; }
     public LocalDateTime getMottattTidspunkt() { return mottattTidspunkt; }
     public LocalDateTime getInnsendtTidspunkt() { return innsendtTidspunkt; }
-    public String getOpplysninger() { return opplysninger; }
     public PapirsøknadStatus getStatus() { return status; }
     public AktørId getAktørId() { return aktørId == null ? null : new AktørId(aktørId); }
     public PapirinnsendingOppgavestatus getOppgavestatus() { return oppgavestatus; }

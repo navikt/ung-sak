@@ -26,6 +26,7 @@ import no.nav.ung.sak.behandlingskontroll.FagsakYtelseTypeRef;
 import no.nav.ung.sak.behandlingslager.behandling.søknad.AktivitetspengerPapirsøknadRepository;
 import no.nav.ung.sak.behandlingslager.fagsak.Fagsak;
 import no.nav.ung.sak.behandlingslager.fagsak.FagsakRepository;
+import no.nav.ung.sak.behandlingslager.aktør.Personinfo;
 import no.nav.ung.sak.domene.person.pdl.PersoninfoAdapter;
 import no.nav.ung.sak.domene.person.tps.TpsTjeneste;
 import no.nav.ung.sak.formidling.bestilling.JournalpostType;
@@ -164,9 +165,9 @@ public class AktivitetspengerPapirsøknadTjeneste {
         var fagsak = hentFagsak(new Saksnummer(request.saksnummer()));
         var registrering = hentPåSak(fagsak, request.registreringId(), true);
         if (registrering.getStatus() == PapirsøknadStatus.INNSENDT) {
-            if (!hentOpplysninger(registrering).equals(request.opplysninger())) {
-                throw konflikt("Opplysningene er allerede sendt inn og kan ikke endres");
-            }
+            var person = tps.hentBrukerForAktør(fagsak.getAktørId(), AKTIVITETSPENGER).orElseThrow();
+            validerArkivertSøknad(registrering.getStrukturertJournalpostId(), fagsak,
+                PapirsøknadMapper.map(registrering, person.getPersonIdent(), request.opplysninger()));
             return response(registrering, fagsak);
         }
         if (registrering.getStatus() != PapirsøknadStatus.KLAR_FOR_REGISTRERING) {
@@ -177,10 +178,9 @@ public class AktivitetspengerPapirsøknadTjeneste {
         }
         var person = tps.hentBrukerForAktør(fagsak.getAktørId(), AKTIVITETSPENGER).orElseThrow();
         validerOpplysninger(registrering, person.getPersonIdent(), request.opplysninger());
-        var lagret = new LagredeOpplysninger(1, person.getPersonIdent().getIdent(), person.getNavn(), request.opplysninger());
         var tidspunkt = LocalDateTime.now();
-        var journalpostId = arkiver(registrering, fagsak, lagret, tidspunkt);
-        registrering.sendInn(JsonUtils.toString(lagret), tidspunkt, journalpostId);
+        var journalpostId = arkiver(registrering, fagsak, person, request.opplysninger(), tidspunkt);
+        registrering.sendInn(tidspunkt, journalpostId);
         repository.lagre(registrering);
         publisering.publiser(registrering, UngSakPapirinnsendingEventDto.Hendelse.LUKKET);
         return response(registrering, fagsak);
@@ -227,12 +227,11 @@ public class AktivitetspengerPapirsøknadTjeneste {
     }
 
     private JournalpostId arkiver(AktivitetspengerPapirsøknad registrering, Fagsak fagsak,
-                                 LagredeOpplysninger lagret, LocalDateTime tidspunkt) {
-        var opplysninger = lagret.opplysninger();
-        var ident = PersonIdent.fra(lagret.søkerIdent());
+                                 Personinfo person, PapirsøknadOpplysninger opplysninger, LocalDateTime tidspunkt) {
+        var ident = person.getPersonIdent();
         var søknad = PapirsøknadMapper.map(registrering, ident, opplysninger);
         var pdf = pdfGen.lagDokument("punsjet_aktivitetspenger", "soknad",
-            PapirsøknadPdfInnhold.fra(lagret.søkerNavn(), ident.getIdent(),
+            PapirsøknadPdfInnhold.fra(person.getNavn(), ident.getIdent(),
                 registrering.getMottattTidspunkt().toLocalDate(), tidspunkt.toLocalDate(), opplysninger),
             false).pdf();
         var enhet = enhetTjeneste.finnBehandlendeEnhetFor(fagsak, BehandlingDel.NAV_KONTOR);
@@ -241,7 +240,7 @@ public class AktivitetspengerPapirsøknadTjeneste {
             .journalpostType(JournalpostType.INNGAAENDE)
             .bruker(new OpprettJournalpostRequest.Bruker(ident.getIdent(), OpprettJournalpostRequest.Bruker.BrukerIdType.FNR))
             .avsenderMottaker(new OpprettJournalpostRequest.AvsenderMottaker(
-                ident.getIdent(), lagret.søkerNavn(), null, OpprettJournalpostRequest.AvsenderMottaker.IdType.FNR))
+                ident.getIdent(), person.getNavn(), null, OpprettJournalpostRequest.AvsenderMottaker.IdType.FNR))
             .tema(Tema.AVP.name())
             .behandlingstema(BehandlingTema.AKTIVITESTPENGER_VILKÅR)
             .kanal(Kanal.NAV_NO.name())
@@ -257,6 +256,18 @@ public class AktivitetspengerPapirsøknadTjeneste {
             .build());
         var journalpostId = new JournalpostId(svar.journalpostId());
         // Et tidligere forsøk kan ha lykkes i Dokarkiv uten lokal commit.
+        var arkivert = validerArkivertSøknad(journalpostId, fagsak, søknad);
+        if (!svar.journalpostferdigstilt()) {
+            if (arkivert.getJournalstatus() == Journalstatus.MOTTATT
+                && !journalføring.tilJournalføring(journalpostId, Optional.of(fagsak.getSaksnummer().getVerdi()),
+                    OmrådeTema.AVP, fagsak.getAktørId().getId())) {
+                throw new IllegalStateException("Den strukturerte søknaden kunne ikke journalføres");
+            }
+        }
+        return journalpostId;
+    }
+
+    private JournalpostInfo validerArkivertSøknad(JournalpostId journalpostId, Fagsak fagsak, Søknad søknad) {
         var arkivert = arkiv.hentJournalpostInfo(journalpostId);
         validerOriginal(arkivert);
         validerSakstilknytning(arkivert, fagsak);
@@ -267,16 +278,9 @@ public class AktivitetspengerPapirsøknadTjeneste {
         if (arkivert.getStrukturertPayload() == null
             || !JsonUtils.toString(JsonUtils.fromString(arkivert.getStrukturertPayload(), Søknad.class))
                 .equals(JsonUtils.toString(JsonUtils.fromString(JsonUtils.toString(søknad), Søknad.class)))) {
-            throw konflikt("Journalposten inneholder andre opplysninger enn innsendingen");
+            throw konflikt("Journalposten inneholder andre opplysninger enn innsendingen og kan ikke endres");
         }
-        if (!svar.journalpostferdigstilt()) {
-            if (arkivert.getJournalstatus() == Journalstatus.MOTTATT
-                && !journalføring.tilJournalføring(journalpostId, Optional.of(fagsak.getSaksnummer().getVerdi()),
-                    OmrådeTema.AVP, fagsak.getAktørId().getId())) {
-                throw new IllegalStateException("Den strukturerte søknaden kunne ikke journalføres");
-            }
-        }
-        return journalpostId;
+        return arkivert;
     }
 
     private Fagsak hentFagsak(Saksnummer saksnummer) {
@@ -296,19 +300,7 @@ public class AktivitetspengerPapirsøknadTjeneste {
     private PapirsøknadResponse response(AktivitetspengerPapirsøknad r, Fagsak fagsak) {
         return new PapirsøknadResponse(r.getId(), fagsak == null ? null : fagsak.getSaksnummer().getVerdi(), r.getOriginalJournalpostId(),
             r.getStrukturertJournalpostId(), r.getMottattTidspunkt().toLocalDate(), r.getStartdato(),
-            r.getInnsendtTidspunkt(), r.getStatus(), r.getOppgavestatus(), r.getOpplysninger() == null ? null : hentOpplysninger(r));
-    }
-
-    private static PapirsøknadOpplysninger hentOpplysninger(AktivitetspengerPapirsøknad r) {
-        return hentInnhold(r).opplysninger();
-    }
-
-    private static LagredeOpplysninger hentInnhold(AktivitetspengerPapirsøknad r) {
-        var lagret = JsonUtils.fromString(r.getOpplysninger(), LagredeOpplysninger.class);
-        if (lagret.versjon() != 1) {
-            throw new IllegalStateException("Ukjent versjon av lagret papirsøknad");
-        }
-        return lagret;
+            r.getInnsendtTidspunkt(), r.getStatus(), r.getOppgavestatus());
     }
 
     private static void validerOpplysninger(AktivitetspengerPapirsøknad r, PersonIdent ident,
@@ -349,11 +341,4 @@ public class AktivitetspengerPapirsøknadTjeneste {
         return new PapirsøknadValideringsfeil(melding, true);
     }
 
-    public record LagredeOpplysninger(int versjon, String søkerIdent, String søkerNavn,
-                                     PapirsøknadOpplysninger opplysninger) {
-        @Override
-        public String toString() {
-            return "LagredeOpplysninger[versjon=" + versjon + "]";
-        }
-    }
 }
