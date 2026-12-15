@@ -7,7 +7,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Any;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
-import no.nav.k9.felles.konfigurasjon.konfig.KonfigVerdi;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.k9.prosesstask.api.ProsessTaskData;
 import no.nav.k9.prosesstask.api.ProsessTaskTjeneste;
@@ -25,7 +24,7 @@ public class StønadstatistikkService {
     private Instance<StønadstatistikkHendelseBygger> stønadstatistikkHendelseBygger;
     private BehandlingRepository behandlingRepository;
     private ProsessTaskTjeneste prosessTaskRepository;
-    private Set<FagsakYtelseType> aktiverteForYtelsetyper;
+    private static final Set<FagsakYtelseType> AKTIVERTE_FOR_YTELSETYPER = Set.of(FagsakYtelseType.UNGDOMSYTELSE, FagsakYtelseType.AKTIVITETSPENGER);
 
     StønadstatistikkService() {
         //for CDI proxy
@@ -34,18 +33,14 @@ public class StønadstatistikkService {
     @Inject
     public StønadstatistikkService(@Any Instance<StønadstatistikkHendelseBygger> stønadstatistikkHendelseBygger,
                                    BehandlingRepository behandlingRepository,
-                                   ProsessTaskTjeneste prosessTaskRepository,
-                                   @KonfigVerdi(value = "STONADSTATISTIKK_AKTIVITETSPENGER_ENABLED", required = false, defaultVerdi = "false") boolean aktivitetspengerEnabled) {
+                                   ProsessTaskTjeneste prosessTaskRepository) {
         this.stønadstatistikkHendelseBygger = stønadstatistikkHendelseBygger;
         this.behandlingRepository = behandlingRepository;
         this.prosessTaskRepository = prosessTaskRepository;
-        this.aktiverteForYtelsetyper = aktivitetspengerEnabled
-            ? Set.of(FagsakYtelseType.UNGDOMSYTELSE, FagsakYtelseType.AKTIVITETSPENGER)
-            : Set.of(FagsakYtelseType.UNGDOMSYTELSE);
     }
 
     public void publiserHendelse(Behandling behandling) {
-        if (!aktiverteForYtelsetyper.contains(behandling.getFagsakYtelseType())) {
+        if (!AKTIVERTE_FOR_YTELSETYPER.contains(behandling.getFagsakYtelseType())) {
             log.info("Stønadstatistikk publisering er ikke aktivert for ytelse {}", behandling.getFagsakYtelseType());
             return;
         }
