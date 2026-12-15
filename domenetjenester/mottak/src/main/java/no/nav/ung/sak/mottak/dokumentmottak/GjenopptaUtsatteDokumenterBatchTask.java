@@ -14,6 +14,8 @@ import no.nav.ung.sak.behandlingslager.behandling.motattdokument.MottatteDokumen
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/// Oppretter task GjenopptaUtsatteDokumenterTask som sjekker om utsatte dokumenter på fagsaken kan kjøres prosesseres
+/// Kjøres jevnlig basert gitt cron-uttrykk for å fange opp eventuelle feil i UtsattDokumentbehandlingObserver
 @ApplicationScoped
 @ProsessTask(value = GjenopptaUtsatteDokumenterBatchTask.TASKTYPE)
 public class GjenopptaUtsatteDokumenterBatchTask implements BatchProsessTaskHandler {
