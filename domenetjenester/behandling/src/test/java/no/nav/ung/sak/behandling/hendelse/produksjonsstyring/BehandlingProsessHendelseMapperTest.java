@@ -92,7 +92,6 @@ class BehandlingProsessHendelseMapperTest {
     }
 
     @Test
-<<<<<<< Updated upstream
     void brukerAktivtStegOgsåVedAnnenHendelse() {
         when(behandling.getAktivtBehandlingSteg()).thenReturn(BehandlingStegType.NAV_KONTOR_BESLUTTER_VILKÅR);
 
@@ -102,8 +101,6 @@ class BehandlingProsessHendelseMapperTest {
     }
 
     @Test
-=======
->>>>>>> Stashed changes
     void tillaterManglendeAktivtSteg() {
         when(behandling.getAktivtBehandlingSteg()).thenReturn(null);
 
