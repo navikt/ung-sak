@@ -10,6 +10,7 @@ import no.nav.ung.sak.etterlysning.EtterlysningData;
 
 import java.time.LocalDateTime;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -25,26 +26,45 @@ public class VilkårsavklaringUtfallUtleder {
 
     private final VilkårType vilkårType;
     private final VilkårPeriodeAvklaring foreslåttAvklaring;
-    private final EtterlysningData etterlysning;
+    private final List<EtterlysningData> etterlysninger;
     private final boolean nySøknadsperiode;
+    private final EtterlysningData etterlysningTilhørendeAvklaring;
 
     public VilkårsavklaringUtfallUtleder(VilkårType vilkårType, VilkårPeriodeAvklaring foreslåttAvklaring) {
-        this(vilkårType, foreslåttAvklaring, null, false);
+        this(vilkårType, foreslåttAvklaring, List.of(), false);
     }
 
-    private VilkårsavklaringUtfallUtleder(VilkårType vilkårType, VilkårPeriodeAvklaring foreslåttAvklaring, EtterlysningData etterlysning, boolean nySøknadsperiode) {
+    private VilkårsavklaringUtfallUtleder(VilkårType vilkårType,
+                                          VilkårPeriodeAvklaring foreslåttAvklaring,
+                                          List<EtterlysningData> etterlysninger,
+                                          boolean nySøknadsperiode) {
         this.vilkårType = Objects.requireNonNull(vilkårType, "vilkårType");
         this.foreslåttAvklaring = foreslåttAvklaring;
-        this.etterlysning = etterlysning;
+        this.etterlysninger = List.copyOf(etterlysninger);
         this.nySøknadsperiode = nySøknadsperiode;
+        this.etterlysningTilhørendeAvklaring = finnEtterlysningTilhørendeAvklaring(foreslåttAvklaring, this.etterlysninger);
+    }
+
+    private static EtterlysningData finnEtterlysningTilhørendeAvklaring(VilkårPeriodeAvklaring avklaring, List<EtterlysningData> etterlysninger) {
+        if (avklaring == null) {
+            return null;
+        }
+        return etterlysninger.stream()
+            .filter(etterlysning -> etterlysning.grunnlagsreferanse().equals(avklaring.getReferanse()))
+            .findFirst()
+            .orElse(null);
     }
 
     public VilkårsavklaringUtfallUtleder medEtterlysning(EtterlysningData etterlysning) {
-        return new VilkårsavklaringUtfallUtleder(this.vilkårType, this.foreslåttAvklaring, etterlysning, this.nySøknadsperiode);
+        return medEtterlysninger(List.of(Objects.requireNonNull(etterlysning, "etterlysning")));
+    }
+
+    public VilkårsavklaringUtfallUtleder medEtterlysninger(List<EtterlysningData> etterlysninger) {
+        return new VilkårsavklaringUtfallUtleder(this.vilkårType, this.foreslåttAvklaring, etterlysninger, this.nySøknadsperiode);
     }
 
     public VilkårsavklaringUtfallUtleder medNySøknadsperiode() {
-        return new VilkårsavklaringUtfallUtleder(this.vilkårType, this.foreslåttAvklaring, this.etterlysning, true);
+        return new VilkårsavklaringUtfallUtleder(this.vilkårType, this.foreslåttAvklaring, this.etterlysninger, true);
     }
 
     // Avklaringen og en ny søknadsperiode gir hvert sitt utfall, siden de vurderes i hvert sitt aksjonspunkt.
@@ -62,26 +82,20 @@ public class VilkårsavklaringUtfallUtleder {
     }
 
     public LocalDateTime getFrist() {
-        return etterlysning != null ? etterlysning.frist() : null;
+        return etterlysningTilhørendeAvklaring != null ? etterlysningTilhørendeAvklaring.frist() : null;
     }
 
     public VilkårPeriodeAvklaring getForeslåttAvklaring() {
         return foreslåttAvklaring;
     }
 
-    public EtterlysningData getEtterlysning() {
-        return etterlysning;
-    }
-
     public String utledBegrunnelse() {
         if (!erUtløptEllerBesvartUtenUttalelse()) {
             throw new IllegalStateException("Begrunnelse krever utløpt etterlysning eller svar uten uttalelse");
         }
-        var årsakssetning = switch (etterlysning.status()) {
-            case UTLØPT -> "Svarfrist utløpt. ";
-            case MOTTATT_SVAR -> "Oppgaven besvart uten uttalelse. ";
-            default -> "";
-        };
+        var årsakssetning = etterlysningTilhørendeAvklaring.status() == EtterlysningStatus.UTLØPT
+            ? "Svarfrist utløpt. "
+            : "Oppgaven besvart uten uttalelse. ";
         return årsakssetning + "Saken behandles automatisk. Legger til grunn samme årsak som i varsel til bruker.";
     }
 
@@ -96,18 +110,18 @@ public class VilkårsavklaringUtfallUtleder {
     }
 
     private boolean erVentende() {
-        return etterlysning != null
-            && (etterlysning.status() == EtterlysningStatus.OPPRETTET
-            || etterlysning.status() == EtterlysningStatus.VENTER);
+        return etterlysningTilhørendeAvklaring != null
+            && (etterlysningTilhørendeAvklaring.status() == EtterlysningStatus.OPPRETTET
+            || etterlysningTilhørendeAvklaring.status() == EtterlysningStatus.VENTER);
     }
 
     private boolean erUtløptEllerBesvartUtenUttalelse() {
-        if (etterlysning == null) {
+        if (etterlysningTilhørendeAvklaring == null) {
             return false;
         }
-        return switch (etterlysning.status()) {
+        return switch (etterlysningTilhørendeAvklaring.status()) {
             case UTLØPT -> true;
-            case MOTTATT_SVAR -> etterlysning.uttalelseData() == null || !etterlysning.uttalelseData().harUttalelse();
+            case MOTTATT_SVAR -> etterlysningTilhørendeAvklaring.uttalelseData() == null || !etterlysningTilhørendeAvklaring.uttalelseData().harUttalelse();
             default -> false;
         };
     }
@@ -116,25 +130,43 @@ public class VilkårsavklaringUtfallUtleder {
     public record RegelInput(UUID avklaringReferanse,
                               String ikkeOppfyltÅrsak,
                               boolean skalSendeVarsel,
-                              EtterlysningStatus etterlysningStatus,
-                              Boolean harUttalelse,
-                              LocalDateTime frist,
+                              List<EtterlysningRegelInput> etterlysninger,
                               boolean nySøknadsperiode) {
+    }
+
+    public record EtterlysningRegelInput(UUID grunnlagsreferanse,
+                                         EtterlysningStatus status,
+                                         Boolean harUttalelse,
+                                         EtterlysningRelevans relevans) {
+    }
+
+    public enum EtterlysningRelevans {
+        BENYTTET,
+        IGNORERT
     }
 
     public record RegelEvaluering(Set<VilkårsavklaringUtfall> utfall) {
     }
 
     public RegelInput tilRegelInput() {
-        var uttalelse = etterlysning != null ? etterlysning.uttalelseData() : null;
         return new RegelInput(
             foreslåttAvklaring != null ? foreslåttAvklaring.getReferanse() : null,
             foreslåttAvklaring != null ? foreslåttAvklaring.getIkkeOppfyltÅrsakKode() : null,
             foreslåttAvklaring != null && foreslåttAvklaring.skalSendeVarsel(),
-            etterlysning != null ? etterlysning.status() : null,
+            etterlysninger.stream().map(this::tilEtterlysningRegelInput).toList(),
+            nySøknadsperiode
+        );
+    }
+
+    private EtterlysningRegelInput tilEtterlysningRegelInput(EtterlysningData etterlysning) {
+        var relevans = (etterlysning == etterlysningTilhørendeAvklaring) ? EtterlysningRelevans.BENYTTET : EtterlysningRelevans.IGNORERT;
+        var uttalelse = etterlysning.uttalelseData();
+        return new EtterlysningRegelInput(
+            etterlysning.grunnlagsreferanse(),
+            etterlysning.status(),
             uttalelse != null ? uttalelse.harUttalelse() : null,
-            getFrist(),
-            nySøknadsperiode);
+            relevans
+        );
     }
 
     public RegelEvaluering tilRegelEvaluering() {

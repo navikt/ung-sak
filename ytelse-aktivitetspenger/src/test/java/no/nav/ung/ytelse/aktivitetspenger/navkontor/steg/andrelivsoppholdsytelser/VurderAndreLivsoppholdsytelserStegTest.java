@@ -161,8 +161,12 @@ class VurderAndreLivsoppholdsytelserStegTest {
         var input = json.readValue(regelsporing.input(), VilkårsavklaringUtfallUtleder.RegelInput.class);
         var evaluering = json.readValue(regelsporing.evaluering(), VilkårsavklaringUtfallUtleder.RegelEvaluering.class);
         assertThat(input.avklaringReferanse()).isEqualTo(avklaring.getReferanse());
-        assertThat(input.etterlysningStatus()).isEqualTo(EtterlysningStatus.MOTTATT_SVAR);
-        assertThat(input.harUttalelse()).isFalse();
+        assertThat(input.etterlysninger()).filteredOn(e -> e.bruk() == VilkårsavklaringUtfallUtleder.EtterlysningRelevans.BENYTTET)
+            .singleElement()
+            .satisfies(e -> {
+                assertThat(e.status()).isEqualTo(EtterlysningStatus.MOTTATT_SVAR);
+                assertThat(e.harUttalelse()).isFalse();
+            });
         assertThat(evaluering.utfall()).containsExactly(VilkårsavklaringUtfall.AVSLÅS_AUTOMATISK);
 
         var vilkår = vilkårResultatRepository.hent(behandling.getId()).getVilkår(VILKÅR).orElseThrow().getPerioder();
@@ -272,8 +276,8 @@ class VurderAndreLivsoppholdsytelserStegTest {
     }
 
     @Test
-    void skal_kaste_nar_etterlysning_peker_pa_en_annen_avklaring() {
-        var behandling = opprettBehandlingMedVilkårOgPeriode();
+    void skal_ignorere_etterlysning_som_peker_pa_en_annen_avklaring() {
+        var behandling = opprettBehandlingMedVilkårOgPeriode(BehandlingÅrsakType.ENDRET_LIVSOPPHOLDSYTELSE);
         lagreForeslåttAvklaring(behandling.getId(), FOM, TOM, AUTOMATISERBAR_ÅRSAK, true);
 
         var etterlysningMedFeilReferanse = EtterlysningData.utenUttalelse(
@@ -285,9 +289,10 @@ class VurderAndreLivsoppholdsytelserStegTest {
         );
         steg = lagSteg(List.of(etterlysningMedFeilReferanse));
 
-        assertThatThrownBy(() -> utførSteg(behandling))
-            .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("ulik grunnlagsreferanse");
+        var resultat = utførSteg(behandling);
+
+        assertThat(resultat.getAksjonspunktListe())
+            .containsExactly(AksjonspunktDefinisjon.VURDER_ANDRE_LIVSOPPHOLDSYTELSER_OPPHØR);
     }
 
     @Test

@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,6 +21,7 @@ class VilkårsavklaringUtfallUtlederTest {
 
     private static final DatoIntervallEntitet PERIODE = DatoIntervallEntitet.fraOgMedTilOgMed(
         LocalDate.of(2025, 1, 1), LocalDate.of(2025, 1, 31));
+    private static final UUID AVKLARING_REFERANSE = UUID.randomUUID();
 
     private static final IkkeOppfyltDetaljertÅrsak AUTOMATISERBAR = BostedsvilkårIkkeOppfyltÅrsak.IKKE_BOSATTADRESSE_I_TRONDHEIM;
     private static final IkkeOppfyltDetaljertÅrsak KREVER_FRITEKST = BostedsvilkårIkkeOppfyltÅrsak.ANNET;
@@ -178,8 +180,11 @@ class VilkårsavklaringUtfallUtlederTest {
 
         var input = utleder.tilRegelInput();
 
-        assertThat(input.etterlysningStatus()).isEqualTo(EtterlysningStatus.UTLØPT);
-        assertThat(input.harUttalelse()).isNull();
+        assertThat(input.etterlysninger()).singleElement().satisfies(e -> {
+            assertThat(e.status()).isEqualTo(EtterlysningStatus.UTLØPT);
+            assertThat(e.harUttalelse()).isNull();
+            assertThat(e.bruk()).isEqualTo(VilkårsavklaringUtfallUtleder.EtterlysningRelevans.BENYTTET);
+        });
     }
 
     @Test
@@ -189,8 +194,11 @@ class VilkårsavklaringUtfallUtlederTest {
 
         var input = utleder.tilRegelInput();
 
-        assertThat(input.etterlysningStatus()).isEqualTo(EtterlysningStatus.MOTTATT_SVAR);
-        assertThat(input.harUttalelse()).isFalse();
+        assertThat(input.etterlysninger()).singleElement().satisfies(e -> {
+            assertThat(e.status()).isEqualTo(EtterlysningStatus.MOTTATT_SVAR);
+            assertThat(e.harUttalelse()).isFalse();
+            assertThat(e.bruk()).isEqualTo(VilkårsavklaringUtfallUtleder.EtterlysningRelevans.BENYTTET);
+        });
     }
 
     @Test
@@ -200,8 +208,44 @@ class VilkårsavklaringUtfallUtlederTest {
 
         var input = utleder.tilRegelInput();
 
-        assertThat(input.harUttalelse()).isTrue();
+        assertThat(input.etterlysninger()).singleElement()
+            .extracting(VilkårsavklaringUtfallUtleder.EtterlysningRegelInput::harUttalelse)
+            .isEqualTo(true);
         assertThat(utleder.tilRegelsporing().input()).doesNotContain("uenig");
+    }
+
+    @Test
+    void skal_spore_alle_etterlysninger_men_bruke_bare_relevant_etterlysning_i_utfallet() {
+        var avklaring = avklaring(VilkårType.BOSTEDSVILKÅR, AUTOMATISERBAR, BOSTED_KILDE, true);
+        var utdatert = etterlysning(UUID.randomUUID(), EtterlysningStatus.MOTTATT_SVAR, true);
+        var aktiv = etterlysning(EtterlysningStatus.MOTTATT_SVAR, false);
+        var utleder = new VilkårsavklaringUtfallUtleder(VilkårType.BOSTEDSVILKÅR, avklaring)
+            .medEtterlysninger(List.of(utdatert, aktiv));
+
+        var input = utleder.tilRegelInput();
+
+        assertThat(input.etterlysninger())
+            .extracting(VilkårsavklaringUtfallUtleder.EtterlysningRegelInput::grunnlagsreferanse)
+            .containsExactly(utdatert.grunnlagsreferanse(), aktiv.grunnlagsreferanse());
+        assertThat(input.etterlysninger())
+            .extracting(VilkårsavklaringUtfallUtleder.EtterlysningRegelInput::bruk)
+            .containsExactly(VilkårsavklaringUtfallUtleder.EtterlysningRelevans.IGNORERT, VilkårsavklaringUtfallUtleder.EtterlysningRelevans.BENYTTET);
+        assertThat(utleder.utledUtfall()).containsExactly(VilkårsavklaringUtfall.AVSLÅS_AUTOMATISK);
+    }
+
+    @Test
+    void skal_ignorere_etterlysning_som_har_en_annen_grunnlagsreferanse() {
+        var avklaring = avklaring(VilkårType.BOSTEDSVILKÅR, AUTOMATISERBAR, BOSTED_KILDE, true);
+        var etterlysning = etterlysning(UUID.randomUUID(), EtterlysningStatus.MOTTATT_SVAR, false);
+        var utleder = new VilkårsavklaringUtfallUtleder(VilkårType.BOSTEDSVILKÅR, avklaring)
+            .medEtterlysninger(List.of(etterlysning));
+
+        var input = utleder.tilRegelInput();
+
+        assertThat(input.etterlysninger()).singleElement()
+            .extracting(VilkårsavklaringUtfallUtleder.EtterlysningRegelInput::bruk)
+            .isEqualTo(VilkårsavklaringUtfallUtleder.EtterlysningRelevans.IGNORERT);
+        assertThat(utleder.utledUtfall()).containsExactly(VilkårsavklaringUtfall.VURDERES_MANUELT_ETTER_AVKLARING);
     }
 
     @Test
@@ -211,7 +255,7 @@ class VilkårsavklaringUtfallUtlederTest {
         var input = utleder.tilRegelInput();
 
         assertThat(input.skalSendeVarsel()).isFalse();
-        assertThat(input.etterlysningStatus()).isNull();
+        assertThat(input.etterlysninger()).isEmpty();
     }
 
     @Test
@@ -259,7 +303,7 @@ class VilkårsavklaringUtfallUtlederTest {
 
     private static VilkårPeriodeAvklaring avklaring(VilkårType vilkårType, IkkeOppfyltDetaljertÅrsak årsak, String kildeKode, boolean skalSendeVarsel) {
         return new VilkårPeriodeAvklaringForeslått(
-            UUID.randomUUID(),
+            AVKLARING_REFERANSE,
             PERIODE,
             årsak.getKode(),
             skalSendeVarsel,
@@ -273,10 +317,14 @@ class VilkårsavklaringUtfallUtlederTest {
     }
 
     private static EtterlysningData etterlysning(EtterlysningStatus status, boolean harUttalelse) {
+        return etterlysning(AVKLARING_REFERANSE, status, harUttalelse);
+    }
+
+    private static EtterlysningData etterlysning(UUID grunnlagsreferanse, EtterlysningStatus status, boolean harUttalelse) {
         var uttalelse = status == EtterlysningStatus.MOTTATT_SVAR
             ? new UttalelseData(harUttalelse, harUttalelse ? "uenig" : null, null)
             : null;
-        return new EtterlysningData(status, LocalDateTime.of(2025, 1, 20, 12, 0), UUID.randomUUID(), PERIODE,
+        return new EtterlysningData(status, LocalDateTime.of(2025, 1, 20, 12, 0), grunnlagsreferanse, PERIODE,
             LocalDateTime.of(2025, 1, 6, 12, 0), uttalelse);
     }
 }

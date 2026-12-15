@@ -228,14 +228,15 @@ class VurderBostedVilkårStegTest {
     void skal_sette_pa_vent_nar_periode_venter_pa_etterlysning() {
         var behandling = opprettBehandlingMedVilkårOgPeriode();
         bostedSøknadsfaktaGrunnlagRepository.lagreInformasjonFraSøknad(behandling.getId(), "jp-søknad-1", FOM, true);
+        var avklaring = lagBostedsPeriodeAvklaring(FOM, TOM, BostedsvilkårIkkeOppfyltÅrsak.IKKE_BOSATTADRESSE_I_TRONDHEIM, false);
         vilkårsavklaringGrunnlagRepository.lagreForeslåtteAvklaringer(behandling.getId(), VilkårType.BOSTEDSVILKÅR, Set.of(
-            lagBostedsPeriodeAvklaring(FOM, TOM, BostedsvilkårIkkeOppfyltÅrsak.IKKE_BOSATTADRESSE_I_TRONDHEIM, false)
+            avklaring
         ));
         var frist = LocalDateTime.of(2026, 2, 15, 12, 0);
         var ventendeEtterlysning = EtterlysningData.utenUttalelse(
             EtterlysningStatus.VENTER,
             frist,
-            UUID.randomUUID(),
+            avklaring.getReferanse(),
             DatoIntervallEntitet.fraOgMedTilOgMed(FOM, TOM),
             LocalDateTime.of(2026, 1, 10, 9, 0)
         );
@@ -255,22 +256,24 @@ class VurderBostedVilkårStegTest {
         var tom2 = fom2.plusDays(30);
         var behandling = opprettBehandlingMedToVilkårsperioder(fom2, tom2);
         bostedSøknadsfaktaGrunnlagRepository.lagreInformasjonFraSøknad(behandling.getId(), "jp-søknad-1", FOM, true);
+        var avklaring1 = lagBostedsPeriodeAvklaring(FOM, TOM, BostedsvilkårIkkeOppfyltÅrsak.IKKE_BOSATTADRESSE_I_TRONDHEIM, true);
+        var avklaring2 = lagBostedsPeriodeAvklaring(fom2, tom2, BostedsvilkårIkkeOppfyltÅrsak.STUDIE_ELLER_ARBEIDSSTED_UTENFOR_TRONDHEIM, true);
         vilkårsavklaringGrunnlagRepository.lagreForeslåtteAvklaringer(behandling.getId(), VilkårType.BOSTEDSVILKÅR, Set.of(
-            lagBostedsPeriodeAvklaring(FOM, TOM, BostedsvilkårIkkeOppfyltÅrsak.IKKE_BOSATTADRESSE_I_TRONDHEIM, true),
-            lagBostedsPeriodeAvklaring(fom2, tom2, BostedsvilkårIkkeOppfyltÅrsak.STUDIE_ELLER_ARBEIDSSTED_UTENFOR_TRONDHEIM, true)
+            avklaring1,
+            avklaring2
         ));
         var frist = LocalDateTime.of(2026, 3, 1, 10, 0);
         var ventendeEtterlysning = EtterlysningData.utenUttalelse(
             EtterlysningStatus.VENTER,
             frist,
-            UUID.randomUUID(),
+            avklaring1.getReferanse(),
             DatoIntervallEntitet.fraOgMedTilOgMed(FOM, TOM),
             LocalDateTime.of(2026, 1, 10, 9, 0)
         );
         var mottattSvarMedUttalelse = new EtterlysningData(
             EtterlysningStatus.MOTTATT_SVAR,
             frist,
-            UUID.randomUUID(),
+            avklaring2.getReferanse(),
             DatoIntervallEntitet.fraOgMedTilOgMed(fom2, tom2),
             LocalDateTime.of(2026, 2, 10, 9, 0),
             new UttalelseData(true, "flyttet", new JournalpostId("jp-svar"))
@@ -377,7 +380,7 @@ class VurderBostedVilkårStegTest {
             .doesNotContain("Hemmelig uttalelsestekst")
             .doesNotContain("jp-uttalelse-1")
             .contains("harUttalelse")
-            .contains("etterlysningStatus");
+            .contains("MOTTATT_SVAR");
     }
 
     @Test

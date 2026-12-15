@@ -197,6 +197,56 @@ class VurderAktivitetsvilkårStegTest {
     }
 
     @Test
+    void skal_filtrere_etterlysninger_paa_grunnlagsreferanse_per_periode() {
+        var fom2 = TOM.plusDays(1);
+        var tom2 = fom2.plusDays(30);
+        var behandling = opprettBehandlingMedToVilkårsperioder(
+            fom2,
+            tom2,
+            BehandlingÅrsakType.ENDRET_AKTIVITET,
+            BehandlingÅrsakType.ENDRET_AKTIVITET);
+        var avklaring1 = lagAvklaring(
+            FOM,
+            TOM,
+            AktivitetsvilkåretIkkeOppfyltÅrsak.FRAVÆR_FRA_PLANLAGT_AKTIVITET,
+            true);
+        var avklaring2 = lagAvklaring(
+            fom2,
+            tom2,
+            AktivitetsvilkåretIkkeOppfyltÅrsak.AVSTÅR_FRA_TILBUD_OM_ARBEID_UTEN_RIMELIG_GRUNN,
+            true);
+        var lagrede = vilkårsavklaringGrunnlagRepository.lagreForeslåtteAvklaringer(
+            behandling.getId(),
+            VilkårType.AKTIVITETSVILKÅR,
+            Set.of(avklaring1, avklaring2));
+        var utdatertEtterlysning = new EtterlysningData(
+            EtterlysningStatus.MOTTATT_SVAR,
+            LocalDateTime.of(2026, 2, 15, 12, 0),
+            UUID.randomUUID(),
+            DatoIntervallEntitet.fraOgMedTilOgMed(FOM, TOM),
+            LocalDateTime.of(2026, 1, 10, 9, 0),
+            new UttalelseData(true, "Jeg deltar fortsatt i aktiviteten", new JournalpostId("jp-gammel")));
+        var aktivEtterlysning = new EtterlysningData(
+            EtterlysningStatus.MOTTATT_SVAR,
+            LocalDateTime.of(2026, 3, 15, 12, 0),
+            finnReferanse(lagrede, fom2),
+            DatoIntervallEntitet.fraOgMedTilOgMed(fom2, tom2),
+            LocalDateTime.of(2026, 1, 11, 9, 0),
+            new UttalelseData(false, null, new JournalpostId("jp-aktiv")));
+        steg = lagSteg(List.of(utdatertEtterlysning, aktivEtterlysning));
+
+        var resultat = utførSteg(behandling);
+
+        assertThat(resultat.getAksjonspunktListe())
+            .containsExactly(AksjonspunktDefinisjon.VURDER_AKTIVITETSVILKÅR_OPPHØR);
+        assertThat(hentVurderinger(behandling)).singleElement()
+            .satisfies(vurdering -> {
+                assertThat(vurdering.getPeriode()).isEqualTo(DatoIntervallEntitet.fraOgMedTilOgMed(fom2, tom2));
+                assertThat(vurdering.isGodkjent()).isFalse();
+            });
+    }
+
+    @Test
     void skal_ikke_avslå_automatisk_nar_det_er_valgt_a_ikke_varsle() {
         var behandling = opprettBehandlingMedVilkårOgPeriode(BehandlingÅrsakType.ENDRET_AKTIVITET);
         lagreForeslåttAvklaring(behandling.getId(), FOM, TOM, AktivitetsvilkåretIkkeOppfyltÅrsak.ANNET, false);

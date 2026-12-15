@@ -141,7 +141,15 @@ class BistandsvilkårStegTest {
             LocalDateTime.of(2026, 1, 10, 9, 0),
             new UttalelseData(false, null, new JournalpostId("jp-uttalelse-1"))
         );
-        steg = lagSteg(List.of(etterlysningUtenUttalelse));
+        var gammelEtterlysningMedUttalelse = new EtterlysningData(
+            EtterlysningStatus.MOTTATT_SVAR,
+            LocalDateTime.of(2026, 1, 15, 12, 0),
+            UUID.randomUUID(),
+            DatoIntervallEntitet.fraOgMedTilOgMed(FOM, TOM),
+            LocalDateTime.of(2026, 1, 5, 9, 0),
+            new UttalelseData(true, "Tidligere uttalelse", new JournalpostId("jp-uttalelse-0"))
+        );
+        steg = lagSteg(List.of(gammelEtterlysningMedUttalelse, etterlysningUtenUttalelse));
 
         var resultat = utførSteg(behandling);
 
@@ -157,8 +165,15 @@ class BistandsvilkårStegTest {
         var input = json.readValue(regelsporing.input(), VilkårsavklaringUtfallUtleder.RegelInput.class);
         var evaluering = json.readValue(regelsporing.evaluering(), VilkårsavklaringUtfallUtleder.RegelEvaluering.class);
         assertThat(input.avklaringReferanse()).isEqualTo(avklaring.getReferanse());
-        assertThat(input.etterlysningStatus()).isEqualTo(EtterlysningStatus.MOTTATT_SVAR);
-        assertThat(input.harUttalelse()).isFalse();
+        assertThat(input.etterlysninger()).filteredOn(e -> e.relevans() == VilkårsavklaringUtfallUtleder.EtterlysningRelevans.BENYTTET)
+            .singleElement()
+            .satisfies(e -> {
+                assertThat(e.status()).isEqualTo(EtterlysningStatus.MOTTATT_SVAR);
+                assertThat(e.harUttalelse()).isFalse();
+            });
+        assertThat(input.etterlysninger())
+            .extracting(VilkårsavklaringUtfallUtleder.EtterlysningRegelInput::relevans)
+            .containsExactly(VilkårsavklaringUtfallUtleder.EtterlysningRelevans.IGNORERT, VilkårsavklaringUtfallUtleder.EtterlysningRelevans.BENYTTET);
         assertThat(evaluering.utfall()).containsExactly(VilkårsavklaringUtfall.AVSLÅS_AUTOMATISK);
 
         var vilkår = vilkårResultatRepository.hent(behandling.getId()).getVilkår(VilkårType.BISTANDSVILKÅR).orElseThrow().getPerioder();

@@ -120,9 +120,11 @@ public class VurderBostedVilkårSteg extends VilkårVurderingSteg {
             return BehandleStegResultat.utførtUtenAksjonspunkter();
         }
 
-        List<EtterlysningData> etterlysninger = etterlysningTjeneste.hentGjeldendeEtterlysninger(behandlingId, kontekst.getFagsakId(), EtterlysningType.UTTALELSE_BOSTED);
-        var etterlysningTidslinje = new LocalDateTimeline<>(etterlysninger.stream().map(e -> new LocalDateSegment<>(e.periode().getFomDato(), e.periode().getTomDato(), e)).toList())
-            .intersection(tidslinjeTilVurdering);
+        var etterlysningTidslinje = LocalDateTimeline.buildGroupOverlappingSegments(
+            etterlysningTjeneste.hentGjeldendeEtterlysninger(behandlingId, kontekst.getFagsakId(), EtterlysningType.UTTALELSE_BOSTED)
+                .stream()
+                .map(e -> new LocalDateSegment<>(e.periode().getFomDato(), e.periode().getTomDato(), e))
+                .toList());
 
         var foreslåtteAvklaringer = vilkårsavklaringGrunnlagRepository
             .hentGrunnlagHvisEksisterer(behandlingId, getAktuellVilkårType())
@@ -142,7 +144,7 @@ public class VurderBostedVilkårSteg extends VilkårVurderingSteg {
 
         LocalDateTimeline<VilkårsavklaringUtfallUtleder> vurderingTidslinje = tidslinjeTilVurdering
             .combine(avklaringTidslinje, opprettUtfallUtleder(), LocalDateTimeline.JoinStyle.LEFT_JOIN)
-            .combine(etterlysningTidslinje, leggTilEtterlysning(), LocalDateTimeline.JoinStyle.LEFT_JOIN)
+            .combine(etterlysningTidslinje, leggTilEtterlysninger(), LocalDateTimeline.JoinStyle.LEFT_JOIN)
             .combine(nyeSøknadsperioder, leggTilNySøknadsperiode(), LocalDateTimeline.JoinStyle.LEFT_JOIN);
 
         LocalDateTimeline<Set<VilkårsavklaringUtfall>> stegutfallTidslinje = vurderingTidslinje.mapValue(VilkårsavklaringUtfallUtleder::utledUtfall);
@@ -155,13 +157,6 @@ public class VurderBostedVilkårSteg extends VilkårVurderingSteg {
         var vurderingResultat = vurderingTidslinje.intersection(stegutfallTidslinje.filterValue(u -> u.contains(VilkårsavklaringUtfall.AVSLÅS_AUTOMATISK)))
             .segmenter()
             .stream().map(s -> {
-                if (s.getValue().getEtterlysning() != null) {
-                    if (!s.getValue().getEtterlysning().grunnlagsreferanse().equals(s.getValue().getForeslåttAvklaring().getReferanse())) {
-                        throw new IllegalStateException("Avklaring og etterlysning har ulik grunnlagsreferanse "
-                            + s.getLocalDateInterval() + ", " + s.getValue().getEtterlysning().grunnlagsreferanse() + ", " + s.getValue().getForeslåttAvklaring().getReferanse());
-                    }
-                }
-
                 var foreslåttAvklaring = s.getValue().getForeslåttAvklaring();
                 return new BostedsvilkårResultatPeriode(
                     DatoIntervallEntitet.fraOgMedTilOgMed(s.getFom(), s.getTom()),
@@ -216,16 +211,15 @@ public class VurderBostedVilkårSteg extends VilkårVurderingSteg {
         }
     }
 
-    private static LocalDateSegmentCombinator<VilkårsavklaringUtfallUtleder, EtterlysningData, VilkårsavklaringUtfallUtleder> leggTilEtterlysning() {
-        return (di, lhs, rhs) -> {
-            var vurdering = rhs != null ? lhs.getValue().medEtterlysning(rhs.getValue()) : lhs.getValue();
-            return new LocalDateSegment<>(di, vurdering);
-        };
-    }
-
     private static LocalDateSegmentCombinator<Boolean, VilkårPeriodeAvklaring, VilkårsavklaringUtfallUtleder> opprettUtfallUtleder() {
         return (di, lhs, rhs) ->
             new LocalDateSegment<>(di, new VilkårsavklaringUtfallUtleder(VilkårType.BOSTEDSVILKÅR, rhs != null ? rhs.getValue() : null));
+    }
+
+    private static LocalDateSegmentCombinator<VilkårsavklaringUtfallUtleder, List<EtterlysningData>, VilkårsavklaringUtfallUtleder> leggTilEtterlysninger() {
+        return (di, lhs, rhs) -> new LocalDateSegment<>(
+            di,
+            lhs.getValue().medEtterlysninger(rhs != null ? rhs.getValue() : List.of()));
     }
 
     private static LocalDateSegmentCombinator<VilkårsavklaringUtfallUtleder, Boolean, VilkårsavklaringUtfallUtleder> leggTilNySøknadsperiode() {
