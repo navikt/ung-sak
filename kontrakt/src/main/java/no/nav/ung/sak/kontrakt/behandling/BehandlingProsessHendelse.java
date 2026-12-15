@@ -228,6 +228,10 @@ public class BehandlingProsessHendelse {
     @JsonProperty(value = "behandlingsårsaker")
     private List<String> behandlingsårsaker;
 
+    @JsonInclude(Include.NON_NULL)
+    @JsonProperty("påklagdBehandlingTypeKode")
+    private String påklagdBehandlingTypeKode;
+
     public BehandlingProsessHendelse() {
     }
 
@@ -258,6 +262,7 @@ public class BehandlingProsessHendelse {
         this.nyeKrav = kopierFra.nyeKrav;
         this.vedtaksdato = kopierFra.vedtaksdato;
         this.behandlingsårsaker = kopierFra.behandlingsårsaker;
+        this.påklagdBehandlingTypeKode = kopierFra.påklagdBehandlingTypeKode;
     }
 
     public static Builder builder() {
@@ -494,6 +499,11 @@ public class BehandlingProsessHendelse {
 
         public Builder medBehandlingsårsaker(List<String> behandlingsårsaker) {
             kladd.behandlingsårsaker = behandlingsårsaker;
+            return this;
+        }
+
+        public Builder medPåklagdBehandlingTypeKode(String påklagdBehandlingTypeKode) {
+            kladd.påklagdBehandlingTypeKode = påklagdBehandlingTypeKode;
             return this;
         }
 

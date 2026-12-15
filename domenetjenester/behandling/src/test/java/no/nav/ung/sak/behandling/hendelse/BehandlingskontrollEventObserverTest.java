@@ -12,11 +12,14 @@ import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepositor
 import no.nav.ung.sak.kontrakt.behandling.BehandlingProsessHendelse;
 import org.junit.jupiter.api.Test;
 
-import java.util.Optional;
 import java.util.List;
+import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+<<<<<<< Updated upstream
 import static org.mockito.ArgumentMatchers.eq;
+=======
+>>>>>>> Stashed changes
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -25,7 +28,11 @@ import static org.mockito.Mockito.when;
 class BehandlingskontrollEventObserverTest {
 
     @Test
+<<<<<<< Updated upstream
     void publisererAvslutningNårNavKontorErFerdig() {
+=======
+    void publisererAvslutningVedOvergangFraNavKontorTilSentral() {
+>>>>>>> Stashed changes
         verifiserOvergang(mock(BehandlingStegOvergangEvent.class),
             BehandlingStegType.NAV_KONTOR_BESLUTTER_VILKÅR, BehandlingStegType.VURDER_FORUTGÅENDE_MEDLEMSKAPSVILKÅR,
             EventHendelse.AVSLUTTE_NAVKONTOR);
@@ -36,6 +43,7 @@ class BehandlingskontrollEventObserverTest {
         verifiserOvergang(mock(BehandlingStegOvergangEvent.BehandlingStegTilbakeføringEvent.class),
             BehandlingStegType.VURDER_FORUTGÅENDE_MEDLEMSKAPSVILKÅR, BehandlingStegType.NAV_KONTOR_BESLUTTER_VILKÅR,
             EventHendelse.GJENOPPTA_NAVKONTOR);
+<<<<<<< Updated upstream
     }
 
     @Test
@@ -56,6 +64,8 @@ class BehandlingskontrollEventObserverTest {
 
         verify(taskTjeneste, never()).lagre(any(ProsessTaskData.class));
         verify(mapper, never()).getProduksjonstyringEventDto(any(), any());
+=======
+>>>>>>> Stashed changes
     }
 
     private void verifiserOvergang(BehandlingStegOvergangEvent event, BehandlingStegType fraSteg, BehandlingStegType tilSteg,
@@ -70,13 +80,21 @@ class BehandlingskontrollEventObserverTest {
         when(behandling.getFagsakYtelseType()).thenReturn(FagsakYtelseType.AKTIVITETSPENGER);
         when(repository.hentBehandling(1L)).thenReturn(behandling);
         when(repository.hentBehandlingHvisFinnes(1L)).thenReturn(Optional.of(behandling));
+<<<<<<< Updated upstream
         when(mapper.getProduksjonstyringEventDto(eq(hendelse), eq(behandling)))
+=======
+        when(mapper.getProduksjonstyringEventDto(hendelse, behandling))
+>>>>>>> Stashed changes
             .thenReturn(BehandlingProsessHendelse.builder().medAksjonspunktTilstander(List.of()).build());
         var observer = new BehandlingskontrollEventObserver(taskTjeneste, repository, mapper, false);
 
         observer.observerOvergangDel1Del2(event);
 
+<<<<<<< Updated upstream
         verify(mapper).getProduksjonstyringEventDto(eq(hendelse), eq(behandling));
+=======
+        verify(mapper).getProduksjonstyringEventDto(hendelse, behandling);
+>>>>>>> Stashed changes
         verify(taskTjeneste).lagre(any(ProsessTaskData.class));
     }
 }
