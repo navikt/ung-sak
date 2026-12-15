@@ -70,10 +70,13 @@ public class AktivitetspengerUendretScenarioer {
     /**
      * Bistandsvilkåret er fortsatt oppfylt, men avklaringen dekker også en hale som er avkortet fra avkortetFom.
      */
-    public static AktivitetspengerTestScenario uendretBistandMedAvkortetHale(LocalDate fom, VilkårsavklaringTestData avklaring, LocalDate avkortetFom) {
+    public static AktivitetspengerTestScenario uendretBistandMedAvkortetHale(LocalDate fom,
+                                                                                VilkårsavklaringTestData avklaring,
+                                                                                LocalDate avkortetFom,
+                                                                                String fritekstTilBrev) {
         var vurdertPeriode = avklaring.periode();
         var inngangsvilkårVurderinger = InngangsvilkårVurderingTestData.builder()
-            .medBistandsvilkårResultat(new Periode(vurdertPeriode.getFom(), avkortetFom.minusDays(1)), true, null, null)
+            .medBistandsvilkårResultat(new Periode(vurdertPeriode.getFom(), avkortetFom.minusDays(1)), true, null, fritekstTilBrev)
             .medBistandsvilkårResultat(new Periode(avkortetFom, vurdertPeriode.getTom()), false, BistandsvilkårIkkeOppfyltÅrsak.AVKORTET, null)
             .build();
 
@@ -92,10 +95,12 @@ public class AktivitetspengerUendretScenarioer {
     /**
      * Bistandsvilkåret er fortsatt oppfylt. Avklaringen, og dermed perioden til vurdering, slutter før den innvilgede perioden.
      */
-    public static AktivitetspengerTestScenario uendretBistandMedKortVurderingsperiode(LocalDate fom, VilkårsavklaringTestData avklaring) {
+    public static AktivitetspengerTestScenario uendretBistandMedKortVurderingsperiode(LocalDate fom,
+                                                                                       VilkårsavklaringTestData avklaring,
+                                                                                       String fritekstTilBrev) {
         var p = maksperiode(fom);
         var inngangsvilkårVurderinger = InngangsvilkårVurderingTestData.builder()
-            .medBistandsvilkårResultat(avklaring.periode(), true, null, null)
+            .medBistandsvilkårResultat(avklaring.periode(), true, null, fritekstTilBrev)
             .build();
 
         return uendretBistandMedKortVurderingsperiode(fom, avklaring, inngangsvilkårVurderinger,
@@ -105,10 +110,13 @@ public class AktivitetspengerUendretScenarioer {
     /**
      * Som {@link #uendretBistandMedKortVurderingsperiode}, men bistandsvilkåret er avkortet fra avkortetFom, som ligger etter perioden til vurdering.
      */
-    public static AktivitetspengerTestScenario uendretBistandMedKortVurderingsperiodeOgAvkortetHale(LocalDate fom, VilkårsavklaringTestData avklaring, LocalDate avkortetFom) {
+    public static AktivitetspengerTestScenario uendretBistandMedKortVurderingsperiodeOgAvkortetHale(LocalDate fom,
+                                                                                                   VilkårsavklaringTestData avklaring,
+                                                                                                   LocalDate avkortetFom,
+                                                                                                   String fritekstTilBrev) {
         var p = maksperiode(fom);
         var inngangsvilkårVurderinger = InngangsvilkårVurderingTestData.builder()
-            .medBistandsvilkårResultat(avklaring.periode(), true, null, null)
+            .medBistandsvilkårResultat(avklaring.periode(), true, null, fritekstTilBrev)
             .medBistandsvilkårResultat(new Periode(avkortetFom, p.getTomDato()), false, BistandsvilkårIkkeOppfyltÅrsak.AVKORTET, null)
             .build();
 
