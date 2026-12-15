@@ -3,7 +3,6 @@ package no.nav.ung.ytelse.aktivitetspenger.mottak;
 import no.nav.fpsak.tidsserie.LocalDateSegment;
 import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.k9.søknad.Søknad;
-import no.nav.k9.søknad.felles.type.Periode;
 import no.nav.k9.søknad.ytelse.aktivitetspenger.v1.Aktivitetspenger;
 import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
@@ -73,7 +72,7 @@ class AktivitetspengerUtsattDokumentVurdererTest {
         var behandling = behandling(10L, true);
         aktiveBehandlinger(behandling);
         tidslinje(10L, tidslinje(JAN_10, JAN_20, Set.of(årsak)));
-        var søknad = søknad(DokumentStatus.MOTTATT, JAN_1, JAN_31);
+        var søknad = søknad(DokumentStatus.MOTTATT, JAN_1);
 
         assertVurdering(List.of(), List.of(søknad), vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(søknad)));
     }
@@ -84,48 +83,53 @@ class AktivitetspengerUtsattDokumentVurdererTest {
         aktiveBehandlinger(behandling);
         tidslinje(10L, tidslinje(JAN_10, JAN_20,
             Set.of(BehandlingÅrsakType.ENDRET_BOSTED, BehandlingÅrsakType.NY_SØKT_PERIODE)));
-        var søknad = søknad(DokumentStatus.MOTTATT, JAN_1, JAN_31);
+        var søknad = søknad(DokumentStatus.MOTTATT, JAN_1);
 
         assertVurdering(List.of(), List.of(søknad), vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(søknad)));
     }
 
     @Test
-    void skal_ikke_utsette_for_overlapp_med_irrelevant_årsak() {
+    void skal_ikke_utsette_når_aktiv_behandling_bare_har_irrelevant_årsak() {
         var behandling = behandling(10L, true);
         aktiveBehandlinger(behandling);
         tidslinje(10L, tidslinje(JAN_10, JAN_20, Set.of(BehandlingÅrsakType.NY_SØKT_PERIODE)));
-        var søknad = søknad(DokumentStatus.MOTTATT, JAN_1, JAN_31);
+        var søknad = søknadUtenBehandling(DokumentStatus.MOTTATT);
 
         assertVurdering(List.of(), List.of(søknad), vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(søknad)));
+
+        verifyNoInteractions(søknadParser);
     }
 
     @Test
     void skal_ikke_utsette_når_det_ikke_finnes_aktive_behandlinger() {
-        when(behandlingRepository.hentBehandlingerSomIkkeErAvsluttetForFagsakId(1L)).thenReturn(List.of());
-        var søknad = søknad(DokumentStatus.MOTTATT, JAN_1, JAN_31);
+        aktiveBehandlinger();
+        var søknad = søknadUtenBehandling(DokumentStatus.MOTTATT);
 
         assertVurdering(List.of(), List.of(søknad), vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(søknad)));
 
-        verifyNoInteractions(prosessTriggerPeriodeUtleder);
-        verify(søknadParser).parseSøknad(søknad);
+        verifyNoInteractions(prosessTriggerPeriodeUtleder, søknadParser);
     }
 
     @Test
     void skal_ikke_utsette_når_aktiv_behandling_ikke_har_triggerperioder() {
         aktiveBehandlinger(behandling(10L, true));
         tidslinje(10L, LocalDateTimeline.empty());
-        var søknad = søknad(DokumentStatus.MOTTATT, JAN_1, JAN_31);
+        var søknad = søknadUtenBehandling(DokumentStatus.MOTTATT);
 
         assertVurdering(List.of(), List.of(søknad), vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(søknad)));
+
+        verifyNoInteractions(søknadParser);
     }
 
     @Test
     void skal_ikke_utsette_når_aktiv_behandling_bare_har_tomt_årsakssett() {
         aktiveBehandlinger(behandling(10L, true));
         tidslinje(10L, tidslinje(JAN_10, JAN_20, Set.of()));
-        var søknad = søknad(DokumentStatus.MOTTATT, JAN_1, JAN_31);
+        var søknad = søknadUtenBehandling(DokumentStatus.MOTTATT);
 
         assertVurdering(List.of(), List.of(søknad), vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(søknad)));
+
+        verifyNoInteractions(søknadParser);
     }
 
     @Test
@@ -135,8 +139,8 @@ class AktivitetspengerUtsattDokumentVurdererTest {
         tidslinje(10L, new LocalDateTimeline<>(List.of(
             new LocalDateSegment<>(JAN_1, JAN_10, Set.of(BehandlingÅrsakType.ENDRET_BOSTED)),
             new LocalDateSegment<>(JAN_15, JAN_20, Set.of(BehandlingÅrsakType.ENDRET_AKTIVITET)))));
-        var fulltTreff = søknad(DokumentStatus.MOTTATT, JAN_1, JAN_31);
-        var delvisTreff = søknad(DokumentStatus.MOTTATT, JAN_10, JAN_20);
+        var fulltTreff = søknad(DokumentStatus.MOTTATT, JAN_1);
+        var delvisTreff = søknad(DokumentStatus.MOTTATT, JAN_15.plusDays(1));
 
         assertVurdering(List.of(), List.of(fulltTreff, delvisTreff),
             vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(fulltTreff, delvisTreff)));
@@ -144,16 +148,16 @@ class AktivitetspengerUtsattDokumentVurdererTest {
 
     @ParameterizedTest
     @CsvSource({
-        "2027-01-01, 2027-01-10, false",
-        "2027-01-20, 2027-01-31, false",
-        "2027-01-01, 2027-01-09, true",
-        "2027-01-21, 2027-01-31, true"
+        "2026-01-17, false",
+        "2027-01-20, false",
+        "2026-01-16, true",
+        "2027-01-21, true"
     })
-    void skal_utsette_bare_når_søknadsperioden_ikke_overlapper(LocalDate fra, LocalDate til, boolean skalUtsettes) {
+    void skal_utsette_bare_når_søknadsperioden_ikke_overlapper(LocalDate fra, boolean skalUtsettes) {
         var behandling = behandling(10L, true);
         aktiveBehandlinger(behandling);
-        tidslinje(10L, tidslinje(JAN_10, JAN_20, Set.of(BehandlingÅrsakType.ENDRET_BOSTED)));
-        var dokument = søknad(DokumentStatus.MOTTATT, fra, til);
+        tidslinje(10L, tidslinje(JAN_15, JAN_20, Set.of(BehandlingÅrsakType.ENDRET_BOSTED)));
+        var dokument = søknad(DokumentStatus.MOTTATT, fra);
 
         var vurdering = vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(dokument));
 
@@ -166,8 +170,8 @@ class AktivitetspengerUtsattDokumentVurdererTest {
         var behandling = behandling(10L, true);
         aktiveBehandlinger(behandling);
         tidslinje(10L, tidslinje(JAN_10, JAN_20, Set.of(BehandlingÅrsakType.ENDRET_BOSTED)));
-        var treffer = søknad(DokumentStatus.MOTTATT, JAN_1, JAN_31);
-        var utenTreff = søknad(DokumentStatus.MOTTATT, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 28));
+        var treffer = søknad(DokumentStatus.MOTTATT, JAN_1);
+        var utenTreff = søknad(DokumentStatus.MOTTATT, LocalDate.of(2027, 2, 1));
 
         assertVurdering(List.of(utenTreff), List.of(treffer),
             vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(treffer, utenTreff)));
@@ -185,7 +189,7 @@ class AktivitetspengerUtsattDokumentVurdererTest {
         }
         tidslinje(10L, tidslinje(JAN_10, JAN_20, Set.of(BehandlingÅrsakType.ENDRET_BOSTED)));
         tidslinje(20L, tidslinje(JAN_15, JAN_31, Set.of(BehandlingÅrsakType.NY_SØKT_PERIODE)));
-        var søknad = søknad(DokumentStatus.MOTTATT, JAN_15, JAN_20);
+        var søknad = søknad(DokumentStatus.MOTTATT, JAN_15);
 
         assertVurdering(List.of(), List.of(søknad), vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(søknad)));
     }
@@ -196,8 +200,8 @@ class AktivitetspengerUtsattDokumentVurdererTest {
         aktiveBehandlinger(behandling);
         tidslinje(10L, new LocalDateTimeline<>(List.of(
             new LocalDateSegment<>(JAN_1, JAN_10, Set.of(BehandlingÅrsakType.ENDRET_BOSTED)),
-            new LocalDateSegment<>(JAN_15, JAN_20, Set.of(BehandlingÅrsakType.ENDRET_AKTIVITET)))));
-        var søknad = søknad(DokumentStatus.MOTTATT, LocalDate.of(2027, 1, 11), LocalDate.of(2027, 1, 14));
+            new LocalDateSegment<>(JAN_10.plusYears(1), JAN_20.plusYears(1), Set.of(BehandlingÅrsakType.ENDRET_AKTIVITET)))));
+        var søknad = søknad(DokumentStatus.MOTTATT, LocalDate.of(2027, 1, 11));
 
         assertVurdering(List.of(søknad), List.of(), vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(søknad)));
     }
@@ -206,11 +210,11 @@ class AktivitetspengerUtsattDokumentVurdererTest {
     void skal_ignorere_behandlinger_som_ikke_gjelder_ytelsen() {
         var ikkeYtelsesbehandling = behandling(10L, false);
         aktiveBehandlinger(ikkeYtelsesbehandling);
-        var søknad = søknad(DokumentStatus.MOTTATT, JAN_1, JAN_31);
+        var søknad = søknadUtenBehandling(DokumentStatus.MOTTATT);
 
         assertVurdering(List.of(), List.of(søknad), vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(søknad)));
 
-        verifyNoInteractions(prosessTriggerPeriodeUtleder);
+        verifyNoInteractions(prosessTriggerPeriodeUtleder, søknadParser);
     }
 
     @Test
@@ -233,7 +237,7 @@ class AktivitetspengerUtsattDokumentVurdererTest {
         var behandling = behandling(10L, true);
         aktiveBehandlinger(behandling);
         tidslinje(10L, tidslinje(JAN_10, JAN_20, Set.of(BehandlingÅrsakType.ENDRET_BOSTED)));
-        var søknad = søknad(status, JAN_1, JAN_31);
+        var søknad = søknad(status, JAN_1);
 
         assertVurdering(List.of(), List.of(søknad), vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(søknad)));
     }
@@ -244,7 +248,7 @@ class AktivitetspengerUtsattDokumentVurdererTest {
         var behandling = behandling(10L, true);
         aktiveBehandlinger(behandling);
         tidslinje(10L, tidslinje(JAN_10, JAN_20, Set.of(BehandlingÅrsakType.ENDRET_BOSTED)));
-        var søknad = søknad(status, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 28));
+        var søknad = søknad(status, LocalDate.of(2027, 2, 1));
 
         assertVurdering(List.of(søknad), List.of(), vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(søknad)));
     }
@@ -276,14 +280,18 @@ class AktivitetspengerUtsattDokumentVurdererTest {
         return new LocalDateTimeline<>(List.of(new LocalDateSegment<>(fra, til, årsaker)));
     }
 
-    private MottattDokument søknad(DokumentStatus status, LocalDate fra, LocalDate til) {
-        var dokument = dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, status, null);
+    private MottattDokument søknad(DokumentStatus status, LocalDate fra) {
+        var dokument = søknadUtenBehandling(status);
         var søknad = mock(Søknad.class);
         var aktivitetspenger = mock(Aktivitetspenger.class);
         when(søknadParser.parseSøknad(dokument)).thenReturn(søknad);
         when(søknad.getYtelse()).thenReturn(aktivitetspenger);
-        when(aktivitetspenger.getSøknadsperiode()).thenReturn(new Periode(fra, til));
+        when(aktivitetspenger.getSøknadsperiodeFom()).thenReturn(fra);
         return dokument;
+    }
+
+    private MottattDokument søknadUtenBehandling(DokumentStatus status) {
+        return dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, status, null);
     }
 
     private MottattDokument dokument(Brevkode brevkode, DokumentStatus status, Long behandlingId) {
