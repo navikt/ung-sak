@@ -22,6 +22,7 @@ import no.nav.ung.sak.mottak.dokumentmottak.SøknadParser;
 import no.nav.ung.sak.mottak.dokumentmottak.UtsattDokumentVurderer;
 import no.nav.ung.sak.mottak.dokumentmottak.UtsattDokumentVurdering;
 import no.nav.ung.sak.perioder.ProsessTriggerPeriodeUtleder;
+import no.nav.ung.ytelse.aktivitetspenger.perioder.AktivitetspengerSøknadsperiodeTjeneste;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,15 +49,18 @@ public class AktivitetspengerUtsattDokumentVurderer implements UtsattDokumentVur
     @Override
     public UtsattDokumentVurdering vurderUtsettelseAvDokumenter(Fagsak fagsak, List<MottattDokument> dokumenter) {
         LocalDateTimeline<Set<BehandlingÅrsakType>> endringerTilVurdering = finnEndringerTilVurdering(fagsak);
+        if (endringerTilVurdering.isEmpty()) {
+            return UtsattDokumentVurdering.ingenUtsettelse(dokumenter);
+        }
         List<MottattDokument> skalUtsettes = new ArrayList<>();
         List<MottattDokument> skalIkkeUtsettes = new ArrayList<>();
         for (MottattDokument dokument : dokumenter) {
-            if (!erAktivitetspengesøknadUtenBehandling(dokument)) {
+            if (!erAktivitetspengesøknadUtenBehandling(dokument) ) {
                 skalIkkeUtsettes.add(dokument);
             } else {
-                Periode søknadsperiode = finnSøknadsperiode(dokument);
-                boolean overlapperSøknadMedEndringer = !endringerTilVurdering.intersection(new LocalDateInterval(søknadsperiode.getFraOgMed(), søknadsperiode.getTilOgMed())).isEmpty();
-                if (endringerTilVurdering.isEmpty() || overlapperSøknadMedEndringer) {
+                var søknadsperiode = finnSøknadsperiode(dokument);
+                boolean overlapperSøknadMedEndringer = endringerTilVurdering.intersects(søknadsperiode);
+                if (overlapperSøknadMedEndringer) {
                     skalIkkeUtsettes.add(dokument);
                 } else {
                     skalUtsettes.add(dokument);
@@ -66,10 +70,10 @@ public class AktivitetspengerUtsattDokumentVurderer implements UtsattDokumentVur
         return new UtsattDokumentVurdering(skalUtsettes, skalIkkeUtsettes);
     }
 
-    private Periode finnSøknadsperiode(MottattDokument dokument) {
+    private LocalDateTimeline<Boolean> finnSøknadsperiode(MottattDokument dokument) {
         var søknad = søknadParser.parseSøknad(dokument);
         Aktivitetspenger ytelse = søknad.getYtelse();
-        return ytelse.getSøknadsperiode();
+        return AktivitetspengerSøknadsperiodeTjeneste.tidslinjeFraVirkningstidspunkt(ytelse.getSøknadsperiodeFom());
     }
 
 
@@ -82,9 +86,8 @@ public class AktivitetspengerUtsattDokumentVurderer implements UtsattDokumentVur
             .map(prosessTriggerPeriodeUtleder::utledTidslinje)
             .reduce((t1, t2) -> t1.crossJoin(t2, StandardCombinators::union))
             .orElse(LocalDateTimeline.empty());
-        LocalDateTimeline<Set<BehandlingÅrsakType>> endringerTilVurdering = behandlingårsakTidslinje.filterValue(årsakerPåBehandling ->
+        return behandlingårsakTidslinje.filterValue(årsakerPåBehandling ->
             årsakerPåBehandling.stream().anyMatch(endringsårsaker::contains));
-        return endringerTilVurdering;
     }
 
     static boolean erAktivitetspengesøknadUtenBehandling(MottattDokument dokument) {

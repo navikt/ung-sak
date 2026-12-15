@@ -8,4 +8,9 @@ public record UtsattDokumentVurdering(
     List<MottattDokument> skalUtsettes,
     List<MottattDokument> skalIkkeUtsettes
 ) {
+
+    public static UtsattDokumentVurdering ingenUtsettelse(List<MottattDokument> dokumenter) {
+        return new UtsattDokumentVurdering(List.of(), dokumenter);
+    }
+
 }
