@@ -1,21 +1,5 @@
 package no.nav.ung.sak.mottak.dokumentmottak;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
-
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Set;
-import java.util.stream.Stream;
-
 import no.nav.k9.prosesstask.api.ProsessTaskData;
 import no.nav.k9.prosesstask.api.ProsessTaskStatus;
 import no.nav.k9.prosesstask.api.ProsessTaskTjeneste;
@@ -30,6 +14,7 @@ import no.nav.ung.sak.behandlingslager.behandling.motattdokument.MottatteDokumen
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepository;
 import no.nav.ung.sak.behandlingslager.fagsak.Fagsak;
 import no.nav.ung.sak.behandlingslager.fagsak.FagsakProsessTaskRepository;
+import no.nav.ung.sak.test.util.UnitTestLookupInstanceImpl;
 import no.nav.ung.sak.typer.JournalpostId;
 import no.nav.ung.sak.typer.Saksnummer;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,6 +26,15 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class UtsattDokumentbehandlingTjenesteTest {
@@ -55,12 +49,14 @@ class UtsattDokumentbehandlingTjenesteTest {
     private ProsessTaskTjeneste taskTjeneste;
     @Mock
     private Fagsak fagsak;
+    @Mock
+    private UtsattDokumentVurderer utsattDokumentVurderer;
 
     private UtsattDokumentbehandlingTjeneste tjeneste;
 
     @BeforeEach
     void setUp() {
-        tjeneste = new UtsattDokumentbehandlingTjeneste(behandlingRepository, dokumentRepository, taskRepository, taskTjeneste);
+        tjeneste = new UtsattDokumentbehandlingTjeneste(dokumentRepository, taskRepository, taskTjeneste, new UnitTestLookupInstanceImpl<>(utsattDokumentVurderer));
         when(fagsak.getYtelseType()).thenReturn(FagsakYtelseType.AKTIVITETSPENGER);
     }
 
@@ -75,7 +71,7 @@ class UtsattDokumentbehandlingTjenesteTest {
         var søknad = dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.MOTTATT, null);
         var inntekt = dokument(Brevkode.UNGDOMSYTELSE_INNTEKTRAPPORTERING, DokumentStatus.MOTTATT, null);
 
-        assertThat(tjeneste.utsettSøknaderVedÅpenOpphørsbehandling(fagsak, List.of(søknad, inntekt))).containsExactly(inntekt);
+        assertThat(tjeneste.utsettSøknaderVedBehov(fagsak, List.of(søknad, inntekt))).containsExactly(inntekt);
 
         verify(dokumentRepository).oppdaterStatus(List.of(søknad), DokumentStatus.UTSATT_BEHANDLING);
     }
@@ -88,7 +84,7 @@ class UtsattDokumentbehandlingTjenesteTest {
         when(behandlingRepository.hentBehandlingerSomIkkeErAvsluttetForFagsakId(1L)).thenReturn(List.of(behandling));
         var søknad = dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.MOTTATT, null);
 
-        assertThat(tjeneste.utsettSøknaderVedÅpenOpphørsbehandling(fagsak, List.of(søknad))).containsExactly(søknad);
+        assertThat(tjeneste.utsettSøknaderVedBehov(fagsak, List.of(søknad))).containsExactly(søknad);
 
         verifyNoInteractions(dokumentRepository, taskRepository, taskTjeneste);
     }
@@ -99,7 +95,7 @@ class UtsattDokumentbehandlingTjenesteTest {
         var gyldig = dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.GYLDIG, null);
         var behandler = dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.BEHANDLER, null);
 
-        assertThat(tjeneste.utsettSøknaderVedÅpenOpphørsbehandling(fagsak, List.of(koblet, gyldig, behandler)))
+        assertThat(tjeneste.utsettSøknaderVedBehov(fagsak, List.of(koblet, gyldig, behandler)))
             .containsExactly(koblet, gyldig, behandler);
 
         verifyNoInteractions(behandlingRepository, dokumentRepository, taskRepository, taskTjeneste);
@@ -110,7 +106,7 @@ class UtsattDokumentbehandlingTjenesteTest {
         when(fagsak.getYtelseType()).thenReturn(FagsakYtelseType.UNGDOMSYTELSE);
         var søknad = dokument(Brevkode.UNGDOMSYTELSE_SOKNAD, DokumentStatus.MOTTATT, null);
 
-        assertThat(tjeneste.utsettSøknaderVedÅpenOpphørsbehandling(fagsak, List.of(søknad))).containsExactly(søknad);
+        assertThat(tjeneste.utsettSøknaderVedBehov(fagsak, List.of(søknad))).containsExactly(søknad);
         tjeneste.gjenoppta(fagsak);
         assertThat(tjeneste.harDokumenterTilGjenopptak(fagsak)).isFalse();
 
@@ -185,11 +181,11 @@ class UtsattDokumentbehandlingTjenesteTest {
         when(fagsak.getId()).thenReturn(1L);
         when(dokumentRepository.hentMottatteDokumentMedFagsakId(eq(1L), anyBoolean(),
             eq(DokumentStatus.UTSATT_BEHANDLING))).thenReturn(List.of(
-                dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.UTSATT_BEHANDLING, 2L),
-                dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.GYLDIG, null),
-                dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.MOTTATT, null),
-                dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.BEHANDLER, null),
-                dokument(Brevkode.UNGDOMSYTELSE_INNTEKTRAPPORTERING, DokumentStatus.BEHANDLER, null)));
+            dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.UTSATT_BEHANDLING, 2L),
+            dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.GYLDIG, null),
+            dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.MOTTATT, null),
+            dokument(Brevkode.AKTIVITETSPENGER_SOKNAD, DokumentStatus.BEHANDLER, null),
+            dokument(Brevkode.UNGDOMSYTELSE_INNTEKTRAPPORTERING, DokumentStatus.BEHANDLER, null)));
 
         tjeneste.gjenoppta(fagsak);
 

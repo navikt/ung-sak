@@ -84,7 +84,7 @@ public class HåndterMottattDokumentTask extends FagsakProsessTask {
 
         validerDokumenter(behandlingId, mottatteDokumenter);
 
-        mottatteDokumenter = utsattDokumentbehandlingTjeneste.utsettSøknaderVedÅpenOpphørsbehandling(fagsak, mottatteDokumenter);
+        mottatteDokumenter = utsattDokumentbehandlingTjeneste.utsettSøknaderVedBehov(fagsak, mottatteDokumenter);
         if (mottatteDokumenter.isEmpty()) {
             return;
         }

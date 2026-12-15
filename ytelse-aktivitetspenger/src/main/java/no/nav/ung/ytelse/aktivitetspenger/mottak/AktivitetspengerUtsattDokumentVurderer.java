@@ -1,0 +1,95 @@
+package no.nav.ung.ytelse.aktivitetspenger.mottak;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Any;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
+import no.nav.fpsak.tidsserie.LocalDateInterval;
+import no.nav.fpsak.tidsserie.LocalDateTimeline;
+import no.nav.k9.søknad.felles.type.Periode;
+import no.nav.k9.søknad.ytelse.aktivitetspenger.v1.Aktivitetspenger;
+import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
+import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
+import no.nav.ung.kodeverk.dokument.Brevkode;
+import no.nav.ung.kodeverk.dokument.DokumentStatus;
+import no.nav.ung.kodeverk.vilkår.VilkårsavklaringÅrsaker;
+import no.nav.ung.sak.behandlingskontroll.FagsakYtelseTypeRef;
+import no.nav.ung.sak.behandlingslager.behandling.Behandling;
+import no.nav.ung.sak.behandlingslager.behandling.motattdokument.MottattDokument;
+import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepository;
+import no.nav.ung.sak.behandlingslager.fagsak.Fagsak;
+import no.nav.ung.sak.mottak.dokumentmottak.SøknadParser;
+import no.nav.ung.sak.mottak.dokumentmottak.UtsattDokumentVurderer;
+import no.nav.ung.sak.mottak.dokumentmottak.UtsattDokumentVurdering;
+import no.nav.ung.sak.perioder.ProsessTriggerPeriodeUtleder;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+@ApplicationScoped
+@FagsakYtelseTypeRef(FagsakYtelseType.AKTIVITETSPENGER)
+public class AktivitetspengerUtsattDokumentVurderer implements UtsattDokumentVurderer {
+
+    private BehandlingRepository behandlingRepository;
+    private Instance<ProsessTriggerPeriodeUtleder> prosessTriggerPeriodeUtledere;
+    private SøknadParser søknadParser;
+
+    @Inject
+    public AktivitetspengerUtsattDokumentVurderer(BehandlingRepository behandlingRepository, @Any Instance<ProsessTriggerPeriodeUtleder> prosessTriggerPeriodeUtledere, SøknadParser søknadParser) {
+        this.behandlingRepository = behandlingRepository;
+        this.prosessTriggerPeriodeUtledere = prosessTriggerPeriodeUtledere;
+        this.søknadParser = søknadParser;
+    }
+
+    public AktivitetspengerUtsattDokumentVurderer() {
+    }
+
+    @Override
+    public UtsattDokumentVurdering vurderUtsettelseAvDokumenter(Fagsak fagsak, List<MottattDokument> dokumenter) {
+        LocalDateTimeline<Set<BehandlingÅrsakType>> endringerTilVurdering = finnEndringerTilVurdering(fagsak);
+        List<MottattDokument> skalUtsettes = new ArrayList<>();
+        List<MottattDokument> skalIkkeUtsettes = new ArrayList<>();
+        for (MottattDokument dokument : dokumenter) {
+            if (!erAktivitetspengesøknadUtenBehandling(dokument)) {
+                skalIkkeUtsettes.add(dokument);
+            } else {
+                Periode søknadsperiode = finnSøknadsperiode(dokument);
+                boolean overlapperSøknadMedEndringer = !endringerTilVurdering.intersection(new LocalDateInterval(søknadsperiode.getFraOgMed(), søknadsperiode.getTilOgMed())).isEmpty();
+                if (overlapperSøknadMedEndringer) {
+                    skalUtsettes.add(dokument);
+                } else {
+                    skalIkkeUtsettes.add(dokument);
+                }
+            }
+        }
+        return new UtsattDokumentVurdering(skalUtsettes, skalIkkeUtsettes);
+    }
+
+    private Periode finnSøknadsperiode(MottattDokument dokument) {
+        var søknad = søknadParser.parseSøknad(dokument);
+        Aktivitetspenger ytelse = søknad.getYtelse();
+        return ytelse.getSøknadsperiode();
+    }
+
+
+    private LocalDateTimeline<Set<BehandlingÅrsakType>> finnEndringerTilVurdering(Fagsak fagsak) {
+        var endringsårsaker = VilkårsavklaringÅrsaker.alleÅrsaker();
+        ProsessTriggerPeriodeUtleder prosessTriggerPeriodeUtleder = ProsessTriggerPeriodeUtleder.finnTjeneste(prosessTriggerPeriodeUtledere, fagsak.getYtelseType());
+        List<Behandling> ikkeAvsluttetBehandlinger = behandlingRepository.hentBehandlingerSomIkkeErAvsluttetForFagsakId(fagsak.getId());
+        LocalDateTimeline<Set<BehandlingÅrsakType>> behandlingårsakTidslinje = ikkeAvsluttetBehandlinger.stream().filter(Behandling::erYtelseBehandling)
+            .map(Behandling::getId)
+            .map(prosessTriggerPeriodeUtleder::utledTidslinje)
+            .reduce(LocalDateTimeline::crossJoin)
+            .orElse(LocalDateTimeline.empty());
+        LocalDateTimeline<Set<BehandlingÅrsakType>> endringerTilVurdering = behandlingårsakTidslinje.filterValue(årsakerPåBehandling ->
+            årsakerPåBehandling.stream().anyMatch(endringsårsaker::contains));
+        return endringerTilVurdering;
+    }
+
+    static boolean erAktivitetspengesøknadUtenBehandling(MottattDokument dokument) {
+        return dokument.getType() == Brevkode.AKTIVITETSPENGER_SOKNAD
+            && dokument.getBehandlingId() == null;
+    }
+
+}
