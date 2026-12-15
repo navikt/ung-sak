@@ -17,9 +17,13 @@ Modulen brukes av Vedtaksløsningen (saksbehandlers arbeidsflate)
 
 ## Utsatte aktivitetspengesøknader
 
-Nye aktivitetspengesøknader venter dersom en behandling på samme fagsak har en årsak fra
-`VilkårsavklaringÅrsaker.alleÅrsaker()` og ikke er `AVSLUTTET`. Ventingen gjelder også under
-iverksetting. Dokumentet får status `UTSATT_BEHANDLING` (lagret som `UTSATT`) uten å knyttes
+Nye aktivitetspengesøknader venter når det finnes endringsperioder med årsaker fra
+`VilkårsavklaringÅrsaker.alleÅrsaker()` på ikke-avsluttede ytelsesbehandlinger på samme
+fagsak, og søknadsperioden ikke overlapper noen av disse periodene. Dette gjelder også
+under iverksetting. Overlappende søknader behandles sammen med endringene. Uten relevante
+endringsperioder følger søknadene vanlig mottaksflyt.
+
+Et utsatt dokument får status `UTSATT_BEHANDLING` (lagret som `UTSATT`) uten å knyttes
 til behandling. Andre dokumenttyper følger vanlig mottaksflyt.
 
 Når en behandling avsluttes, oppretter `UtsattDokumentbehandlingObserver` tasken

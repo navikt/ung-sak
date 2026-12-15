@@ -12,7 +12,6 @@ import no.nav.k9.søknad.ytelse.aktivitetspenger.v1.Aktivitetspenger;
 import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.kodeverk.dokument.Brevkode;
-import no.nav.ung.kodeverk.dokument.DokumentStatus;
 import no.nav.ung.kodeverk.vilkår.VilkårsavklaringÅrsaker;
 import no.nav.ung.sak.behandlingskontroll.FagsakYtelseTypeRef;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
@@ -57,10 +56,10 @@ public class AktivitetspengerUtsattDokumentVurderer implements UtsattDokumentVur
             } else {
                 Periode søknadsperiode = finnSøknadsperiode(dokument);
                 boolean overlapperSøknadMedEndringer = !endringerTilVurdering.intersection(new LocalDateInterval(søknadsperiode.getFraOgMed(), søknadsperiode.getTilOgMed())).isEmpty();
-                if (overlapperSøknadMedEndringer) {
-                    skalUtsettes.add(dokument);
-                } else {
+                if (endringerTilVurdering.isEmpty() || overlapperSøknadMedEndringer) {
                     skalIkkeUtsettes.add(dokument);
+                } else {
+                    skalUtsettes.add(dokument);
                 }
             }
         }
