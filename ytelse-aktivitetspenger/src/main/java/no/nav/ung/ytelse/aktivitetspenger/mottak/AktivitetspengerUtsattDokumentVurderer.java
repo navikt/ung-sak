@@ -6,6 +6,7 @@ import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import no.nav.fpsak.tidsserie.LocalDateInterval;
 import no.nav.fpsak.tidsserie.LocalDateTimeline;
+import no.nav.fpsak.tidsserie.StandardCombinators;
 import no.nav.k9.søknad.felles.type.Periode;
 import no.nav.k9.søknad.ytelse.aktivitetspenger.v1.Aktivitetspenger;
 import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
@@ -80,7 +81,7 @@ public class AktivitetspengerUtsattDokumentVurderer implements UtsattDokumentVur
         LocalDateTimeline<Set<BehandlingÅrsakType>> behandlingårsakTidslinje = ikkeAvsluttetBehandlinger.stream().filter(Behandling::erYtelseBehandling)
             .map(Behandling::getId)
             .map(prosessTriggerPeriodeUtleder::utledTidslinje)
-            .reduce(LocalDateTimeline::crossJoin)
+            .reduce((t1, t2) -> t1.crossJoin(t2, StandardCombinators::union))
             .orElse(LocalDateTimeline.empty());
         LocalDateTimeline<Set<BehandlingÅrsakType>> endringerTilVurdering = behandlingårsakTidslinje.filterValue(årsakerPåBehandling ->
             årsakerPåBehandling.stream().anyMatch(endringsårsaker::contains));

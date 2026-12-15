@@ -57,16 +57,12 @@ class UtsattDokumentbehandlingTest {
     private MottatteDokumentRepository dokumentRepository;
     @Inject
     private MottatteDokumentTjeneste mottatteDokumentTjeneste;
-    @Inject
     private UtsattDokumentbehandlingTjeneste tjeneste;
     @Inject
     private ProsessTaskTjeneste prosessTaskTjeneste;
     @Inject
     private FagsakProsessTaskRepository fagsakProsessTaskRepository;
-    @Inject
-    @Any
     private GjenopptaUtsatteDokumenterTask gjenopptakTask;
-    @Inject
     private UtsattDokumentbehandlingObserver observer;
     @Inject
     @Any
@@ -86,13 +82,13 @@ class UtsattDokumentbehandlingTest {
         validator = mock(DokumentValidator.class);
         when(validatorProvider.finnValidator(any())).thenReturn(validator);
         mottak = mock(AktivitetspengerMottak.class);
+        brukVurderer((sak, dokumenter) -> new UtsattDokumentVurdering(List.of(), dokumenter));
     }
 
-    @ParameterizedTest
-    @EnumSource(value = BehandlingStatus.class, names = {"OPPRETTET", "UTREDES", "FATTER_VEDTAK", "IVERKSETTER_VEDTAK"})
-    void skal_utsette_søknaden_helt_til_opphørsbehandlingen_er_avsluttet(BehandlingStatus status) {
-        opprettBehandling(status, BehandlingÅrsakType.ENDRET_BOSTED);
+    @Test
+    void skal_lagre_vurdererens_utsettelse_uten_å_koble_eller_sende_dokumentet() {
         var dokument = lagreDokument(DokumentStatus.MOTTATT, Brevkode.AKTIVITETSPENGER_SOKNAD);
+        brukVurderer((sak, dokumenter) -> new UtsattDokumentVurdering(dokumenter, List.of()));
 
         håndterDokumenter();
 
@@ -106,6 +102,7 @@ class UtsattDokumentbehandlingTest {
     void skal_gjenoppta_gjennom_vanlig_mottak_etter_avslutning_og_tåle_gjentatt_kjøring() {
         var behandling = opprettBehandling(BehandlingStatus.UTREDES, BehandlingÅrsakType.ENDRET_AKTIVITET);
         var dokument = lagreDokument(DokumentStatus.MOTTATT, Brevkode.AKTIVITETSPENGER_SOKNAD);
+        brukVurderer((sak, dokumenter) -> new UtsattDokumentVurdering(dokumenter, List.of()));
         håndterDokumenter();
         behandling.avsluttBehandling();
         entityManager.flush();
@@ -114,6 +111,7 @@ class UtsattDokumentbehandlingTest {
         observer.behandlingAvsluttet(BehandlingStatusEvent.nyEvent(kontekst, BehandlingStatus.AVSLUTTET, BehandlingStatus.UTREDES));
         assertThat(tasker(GjenopptaUtsatteDokumenterTask.TASKTYPE)).hasSize(1);
 
+        brukVurderer((sak, dokumenter) -> new UtsattDokumentVurdering(List.of(), dokumenter));
         gjenoppta();
         gjenoppta();
         assertThat(hentDokument(dokument).getStatus()).isEqualTo(DokumentStatus.MOTTATT);
@@ -138,6 +136,7 @@ class UtsattDokumentbehandlingTest {
         opprettBehandling(BehandlingStatus.UTREDES, BehandlingÅrsakType.ENDRET_LIVSOPPHOLDSYTELSE);
         var søknad = lagreDokument(DokumentStatus.MOTTATT, Brevkode.AKTIVITETSPENGER_SOKNAD);
         var annetDokument = lagreDokument(DokumentStatus.MOTTATT, Brevkode.UNGDOMSYTELSE_INNTEKTRAPPORTERING);
+        brukVurderer((sak, dokumenter) -> new UtsattDokumentVurdering(List.of(søknad), List.of(annetDokument)));
 
         håndterDokumenter();
 
@@ -146,17 +145,16 @@ class UtsattDokumentbehandlingTest {
     }
 
     @Test
-    void skal_ikke_frigi_søknaden_før_alle_blokkerende_behandlinger_er_avsluttet() {
-        var første = opprettBehandling(BehandlingStatus.UTREDES, BehandlingÅrsakType.ENDRET_BOSTED);
-        opprettBehandling(BehandlingStatus.IVERKSETTER_VEDTAK, BehandlingÅrsakType.ENDRET_BISTANDSBEHOV);
-        var dokument = lagreDokument(DokumentStatus.UTSATT_BEHANDLING, Brevkode.AKTIVITETSPENGER_SOKNAD);
-        første.avsluttBehandling();
-        entityManager.flush();
+    void skal_persistere_delvis_frigivelse_og_opprette_én_håndteringstask() {
+        var fortsattUtsatt = lagreDokument(DokumentStatus.UTSATT_BEHANDLING, Brevkode.AKTIVITETSPENGER_SOKNAD);
+        var kanFrigis = lagreDokument(DokumentStatus.UTSATT_BEHANDLING, Brevkode.AKTIVITETSPENGER_SOKNAD);
+        brukVurderer((sak, dokumenter) -> new UtsattDokumentVurdering(List.of(fortsattUtsatt), List.of(kanFrigis)));
 
         gjenoppta();
 
-        assertThat(hentDokument(dokument).getStatus()).isEqualTo(DokumentStatus.UTSATT_BEHANDLING);
-        assertThat(tasker(HåndterMottattDokumentTask.TASKTYPE)).isEmpty();
+        assertThat(hentDokument(kanFrigis).getStatus()).isEqualTo(DokumentStatus.MOTTATT);
+        assertThat(hentDokument(fortsattUtsatt).getStatus()).isEqualTo(DokumentStatus.UTSATT_BEHANDLING);
+        assertThat(tasker(HåndterMottattDokumentTask.TASKTYPE)).hasSize(1);
     }
 
     @Test
@@ -164,6 +162,7 @@ class UtsattDokumentbehandlingTest {
         var dokument = lagreDokument(DokumentStatus.UTSATT_BEHANDLING, Brevkode.AKTIVITETSPENGER_SOKNAD);
         gjenoppta();
         opprettBehandling(BehandlingStatus.UTREDES, BehandlingÅrsakType.ENDRET_AKTIVITET);
+        brukVurderer((sak, dokumenter) -> new UtsattDokumentVurdering(dokumenter, List.of()));
 
         håndterDokumenter();
 
@@ -234,9 +233,9 @@ class UtsattDokumentbehandlingTest {
             prosessTaskTjeneste.lagre(invocation.<ProsessTaskData>getArgument(0));
             throw new IllegalStateException("Feil etter tasklagring");
         }).when(feiletTasklagring).lagre(any(ProsessTaskData.class));
-        UtsattDokumentVurderer utsattDokumentVurderer = mock(UtsattDokumentVurderer.class);
         var tjenesteMedFeil = new UtsattDokumentbehandlingTjeneste(
-            dokumentRepository, fagsakProsessTaskRepository, feiletTasklagring, new UnitTestLookupInstanceImpl<>(utsattDokumentVurderer));
+            dokumentRepository, fagsakProsessTaskRepository, feiletTasklagring,
+            new UnitTestLookupInstanceImpl<>((fagsak, dokumenter) -> new UtsattDokumentVurdering(List.of(), dokumenter)));
         var taskMedFeil = new GjenopptaUtsatteDokumenterTask(repositoryProvider, tjenesteMedFeil);
         var taskData = ProsessTaskData.forProsessTask(GjenopptaUtsatteDokumenterTask.class);
         taskData.setFagsakId(fagsak.getId());
@@ -277,6 +276,13 @@ class UtsattDokumentbehandlingTest {
         var taskData = ProsessTaskData.forProsessTask(HåndterMottattDokumentTask.class);
         taskData.setFagsakId(fagsak.getId());
         task.doTask(taskData);
+    }
+
+    private void brukVurderer(UtsattDokumentVurderer vurderer) {
+        tjeneste = new UtsattDokumentbehandlingTjeneste(dokumentRepository, fagsakProsessTaskRepository,
+            prosessTaskTjeneste, new UnitTestLookupInstanceImpl<>(vurderer));
+        gjenopptakTask = new GjenopptaUtsatteDokumenterTask(repositoryProvider, tjeneste);
+        observer = new UtsattDokumentbehandlingObserver(repositoryProvider.getFagsakRepository(), tjeneste, prosessTaskTjeneste);
     }
 
     private void gjenoppta() {

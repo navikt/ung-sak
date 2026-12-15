@@ -3,11 +3,11 @@ package no.nav.ung.sak.mottak.dokumentmottak;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
-import jakarta.enterprise.inject.Any;
 import jakarta.enterprise.inject.spi.CDI;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
@@ -21,8 +21,11 @@ import no.nav.ung.kodeverk.dokument.Brevkode;
 import no.nav.ung.kodeverk.dokument.DokumentStatus;
 import no.nav.ung.sak.behandlingslager.behandling.motattdokument.MottattDokument;
 import no.nav.ung.sak.behandlingslager.behandling.motattdokument.MottatteDokumentRepository;
+import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepositoryProvider;
+import no.nav.ung.sak.behandlingslager.fagsak.FagsakProsessTaskRepository;
 import no.nav.ung.sak.behandlingslager.fagsak.FagsakRepository;
 import no.nav.ung.sak.db.util.CdiDbAwareTest;
+import no.nav.ung.sak.test.util.UnitTestLookupInstanceImpl;
 import no.nav.ung.sak.test.util.fagsak.FagsakBuilder;
 import no.nav.ung.sak.typer.JournalpostId;
 import org.junit.jupiter.api.Test;
@@ -80,7 +83,15 @@ class UtsattDokumentbehandlingSamtidighetTest {
                 start.await(10, TimeUnit.SECONDS);
                 var taskData = ProsessTaskData.forProsessTask(GjenopptaUtsatteDokumenterTask.class);
                 taskData.setFagsakId(fagsakId);
-                CDI.current().select(GjenopptaUtsatteDokumenterTask.class, Any.Literal.INSTANCE).get().doTask(taskData);
+                var tjeneste = new UtsattDokumentbehandlingTjeneste(
+                    CDI.current().select(MottatteDokumentRepository.class).get(),
+                    CDI.current().select(FagsakProsessTaskRepository.class).get(),
+                    CDI.current().select(ProsessTaskTjeneste.class).get(),
+                    new UnitTestLookupInstanceImpl<>((fagsak, dokumenter) ->
+                        new UtsattDokumentVurdering(List.of(), dokumenter)));
+                var task = new GjenopptaUtsatteDokumenterTask(
+                    CDI.current().select(BehandlingRepositoryProvider.class).get(), tjeneste);
+                task.doTask(taskData);
                 em.getTransaction().commit();
                 return null;
             } catch (Exception e) {
