@@ -234,8 +234,9 @@ class UtsattDokumentbehandlingTest {
             prosessTaskTjeneste.lagre(invocation.<ProsessTaskData>getArgument(0));
             throw new IllegalStateException("Feil etter tasklagring");
         }).when(feiletTasklagring).lagre(any(ProsessTaskData.class));
-        var tjenesteMedFeil = new UtsattDokumentbehandlingTjeneste(repositoryProvider.getBehandlingRepository(),
-            dokumentRepository, fagsakProsessTaskRepository, feiletTasklagring);
+        UtsattDokumentVurderer utsattDokumentVurderer = mock(UtsattDokumentVurderer.class);
+        var tjenesteMedFeil = new UtsattDokumentbehandlingTjeneste(
+            dokumentRepository, fagsakProsessTaskRepository, feiletTasklagring, new UnitTestLookupInstanceImpl<>(utsattDokumentVurderer));
         var taskMedFeil = new GjenopptaUtsatteDokumenterTask(repositoryProvider, tjenesteMedFeil);
         var taskData = ProsessTaskData.forProsessTask(GjenopptaUtsatteDokumenterTask.class);
         taskData.setFagsakId(fagsak.getId());
