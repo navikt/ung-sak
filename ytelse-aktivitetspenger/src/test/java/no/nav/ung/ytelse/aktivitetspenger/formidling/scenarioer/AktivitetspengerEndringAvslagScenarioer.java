@@ -81,6 +81,25 @@ public class AktivitetspengerEndringAvslagScenarioer {
             .build();
     }
 
+    public static AktivitetspengerTestScenario avslagPgaAktivitet(LocalDate fom,
+                                                                  AktivitetsvilkåretIkkeOppfyltÅrsak ikkeOppfyltÅrsak,
+                                                                  String fritekstTilBrev) {
+        var avslåttVilkårPeriode = avslåttPeriode(fom);
+
+        var vurderinger = InngangsvilkårVurderingTestData.builder()
+            .medAktivitetsvilkårResultat(avslåttVilkårPeriode, false, ikkeOppfyltÅrsak, fritekstTilBrev)
+            .build();
+
+        return avslagBuilder(fom, avslåttVilkårPeriode)
+            .medTriggere(Set.of(new Trigger(BehandlingÅrsakType.ENDRET_AKTIVITET, DatoIntervallEntitet.fra(lagPeriodeForEttÅrFra(fom)))))
+            .medInngangsvilkårVurderinger(vurderinger)
+            .medVilkår(VilkårType.AKTIVITETSVILKÅR,
+                avslåttTidslinje(avslåttVilkårPeriode, Avslagsårsak.AKTIVITETSVILKÅR_GENERELL_AVSLAGSÅRSAK, fritekstTilBrev))
+            .medVilkårsavklaringer(VilkårType.AKTIVITETSVILKÅR,
+                List.of(VilkårsavklaringTestData.avslag(avslåttVilkårPeriode, ikkeOppfyltÅrsak, AktivitetsavklaringKildeType.BRUKER)))
+            .build();
+    }
+
     public static AktivitetspengerTestScenario avslagPgaBistand(LocalDate fom, String fritekstTilBrev) {
         return avslagPgaBistand(fom, BistandsvilkårIkkeOppfyltÅrsak.KOMMET_I_ARBEID, fritekstTilBrev);
     }
@@ -123,7 +142,7 @@ public class AktivitetspengerEndringAvslagScenarioer {
 
         var satsGrunnlagTidslinje = new LocalDateTimeline<>(fom, innvilgetTom, lavSats);
 
-        var beregningsgrunnlag = new LocalDateTimeline<>(fom, null, lagBeregningsgrunnlag(fom));
+        var beregningsgrunnlag = new LocalDateTimeline<>(fom, null, lagBeregningsgrunnlagMedIngenPgi(fom));
 
         var satserTidslinje = lagSatserTidslinje(satsGrunnlagTidslinje, beregningsgrunnlag);
         var tilkjentYtelse = tilkjentYtelsePerioder(satserTidslinje, new LocalDateInterval(fom, innvilgetTom));
@@ -202,7 +221,7 @@ public class AktivitetspengerEndringAvslagScenarioer {
         ));
 
         var beregningsgrunnlag = new LocalDateTimeline<>(List.of(
-            new LocalDateSegment<>(fom, null, lagBeregningsgrunnlag(fom))
+            new LocalDateSegment<>(fom, null, lagBeregningsgrunnlagMedIngenPgi(fom))
         ));
 
         var satserTidslinje = lagSatserTidslinje(satsGrunnlagTidslinje, beregningsgrunnlag);

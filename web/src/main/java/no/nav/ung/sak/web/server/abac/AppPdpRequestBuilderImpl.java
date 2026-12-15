@@ -32,9 +32,7 @@ public class AppPdpRequestBuilderImpl implements PdpRequestBuilder {
     public static final String ABAC_DOMAIN = "k9";
     private static final Cluster CLUSTER = Environment.current().getCluster();
     private static final List<String> INTERNAL_CLUSTER_NAMESPACE = List.of(
-        CLUSTER.clusterName() + ":k9saksbehandling",
-        CLUSTER.DEV_GCP.clusterName() + ":dusseldorf",
-        CLUSTER.PROD_GCP.clusterName() + ":dusseldorf"
+        CLUSTER.clusterName() + ":k9saksbehandling"
     );
     private static final MdcExtendedLogContext LOG_CONTEXT = MdcExtendedLogContext.getContext("prosess"); //$NON-NLS-1$
     private PipRepository pipRepository;
@@ -110,7 +108,7 @@ public class AppPdpRequestBuilderImpl implements PdpRequestBuilder {
 
     @Override
     public boolean internAzureConsumer(String azpName) {
-        var match = INTERNAL_CLUSTER_NAMESPACE.stream().anyMatch(azpName::startsWith);
+        var match = azpName != null && INTERNAL_CLUSTER_NAMESPACE.stream().anyMatch(it -> azpName.startsWith(it + ":"));
         if (!match) {
             LOG.warn("App fra ikke-godkjent namespace har etterspurt tilgang: " + azpName);
         }

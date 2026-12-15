@@ -3,6 +3,7 @@ package no.nav.ung.sak.behandling.revurdering.inntektskontroll;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import no.nav.k9.prosesstask.api.*;
+import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.sak.behandlingslager.fagsak.Fagsak;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,6 +12,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -53,6 +55,8 @@ public class OpprettOppgaverForInntektsrapporteringTask implements ProsessTaskHa
         if (dryrun) {
             log.info("Kjører i dryrun modus, det vil si at ingen oppgaver blir opprettet");
             log.info("Resultat av dryrun for oppretting av oppgaver for inntektsrapportering for periode {} - {}: {} fagsaker funnet", fom, tom, fagsaker.size());
+            Map<FagsakYtelseType, Long> antallPrYtelse = fagsaker.stream().collect(Collectors.groupingBy(Fagsak::getYtelseType, Collectors.counting()));
+            log.info("Resultat av dryrun for oppretting av oppgaver for inntektsrapportering for periode {} - {}: {} fagsaker funnet fordelt på ytelse", fom, tom, antallPrYtelse);
             log.info("Saker funnet ved dryrun for oppretting av oppgaver for inntektsrapportering for periode {} - {}: {}", fom, tom, fagsaker.stream().map(Fagsak::getSaksnummer).collect(Collectors.toSet()));
         } else {
             opprettProsessTask(fagsaker, fom, tom);

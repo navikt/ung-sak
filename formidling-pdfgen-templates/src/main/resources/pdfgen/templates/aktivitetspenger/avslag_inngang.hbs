@@ -23,9 +23,7 @@
                 </p>
             {{/eq}}
             {{#if fritekstBrev}}
-                <p>
-                    {{fritekstBrev}}
-                </p>
+                {{safe fritekstBrev}}
             {{/if}}
 
             {{> aktivitetspenger/footer/hjemmel paragraf="2"}}
@@ -52,12 +50,34 @@
                 </p>
             {{/eq}}
             {{#if fritekstBrev}}
-                <p>
-                    {{fritekstBrev}}
-                </p>
+                {{safe fritekstBrev}}
             {{/if}}
 
             {{> aktivitetspenger/footer/hjemmel paragraf="6"}}
+        {{/with}}
+
+        {{#with aktivitet}}
+            {{#eq årsak "FRAVÆR_FRA_PLANLAGT_AKTIVITET"}}
+                <p>
+                    For å ha rett til aktivitetspenger må du følge aktivitetsplanen din.
+                    Fordi du ikke deltok i aktivitetene som var planlagt for deg, har vi avslått søknaden din om aktivitetspenger.
+                </p>
+            {{else eq årsak "AVSTÅR_FRA_TILBUD_OM_ARBEID_UTEN_RIMELIG_GRUNN"}}
+                <p>
+                    For å ha rett til aktivitetspenger må du starte i en jobb når du har muligheten til det.
+                    Fordi du ikke startet i en jobb da du hadde mulighet til det, har vi avslått søknaden din om aktivitetspenger.
+                </p>
+            {{else}}
+                <p>
+                    For å ha rett til aktivitetspenger må du være i aktivitet.
+                    Fordi du ikke er i aktivitet, har vi avslått søknaden din om aktivitetspenger.
+                </p>
+            {{/eq}}
+            {{#if fritekstBrev}}
+                {{safe fritekstBrev}}
+            {{/if}}
+
+            {{> aktivitetspenger/footer/hjemmel paragraf="8"}}
         {{/with}}
 
         {{#with andreLivsoppholdsytelser}}
@@ -69,9 +89,7 @@
                 {{/unless}}
             </p>
             {{#if fritekstBrev}}
-                <p>
-                    {{fritekstBrev}}
-                </p>
+                {{safe fritekstBrev}}
                 <p>
                     Derfor har vi avslått søknaden din.
                 </p>
@@ -86,9 +104,7 @@
             Fordi du ikke har vært medlem av folketrygden de siste fem årene, har vi avslått søknaden din.
         </p>
             {{#if fritekstBrev}}
-                <p>
-                    {{fritekstBrev}}
-                </p>
+                {{safe fritekstBrev}}
             {{/if}}
 
             {{> aktivitetspenger/footer/hjemmel paragraf="3"}}

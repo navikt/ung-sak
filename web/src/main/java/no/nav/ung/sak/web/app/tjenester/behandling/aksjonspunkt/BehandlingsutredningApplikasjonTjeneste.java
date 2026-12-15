@@ -80,6 +80,8 @@ public class BehandlingsutredningApplikasjonTjeneste {
     }
 
     public void settBehandlingPaVent(Long behandlingsId, LocalDate frist, Venteårsak venteårsak, String venteårsakVariant) {
+        Behandling behandling = behandlingRepository.hentBehandling(behandlingsId);
+        validerVenteårsakGjelderYtelse(behandling, venteårsak);
         AksjonspunktDefinisjon aksjonspunktDefinisjon = AksjonspunktDefinisjon.AUTO_MANUELT_SATT_PÅ_VENT;
 
         doSetBehandlingPåVent(behandlingsId, aksjonspunktDefinisjon, frist, venteårsak, venteårsakVariant);
@@ -107,8 +109,18 @@ public class BehandlingsutredningApplikasjonTjeneste {
             throw BehandlingsutredningApplikasjonTjenesteFeil.FACTORY.kanIkkeEndreVentefristForBehandlingIkkePaVent(behandlingsId)
                 .toException();
         }
+        if (venteårsak != null && venteårsak != behandling.getVenteårsak()) {
+            validerVenteårsakGjelderYtelse(behandling, venteårsak);
+        }
         AksjonspunktDefinisjon aksjonspunktDefinisjon = behandling.getBehandlingPåVentAksjonspunktDefinisjon();
         doSetBehandlingPåVent(behandlingsId, aksjonspunktDefinisjon, frist, venteårsak, venteårsakVariant);
+    }
+
+    private void validerVenteårsakGjelderYtelse(Behandling behandling, Venteårsak venteårsak) {
+        if (venteårsak != null && !venteårsak.getYtelseTyper().contains(behandling.getFagsakYtelseType())) {
+            throw BehandlingsutredningApplikasjonTjenesteFeil.FACTORY.venteårsakGjelderIkkeYtelse(venteårsak, behandling.getFagsakYtelseType())
+                .toException();
+        }
     }
 
     /** Endrer frist for behandling basert på endring i frist for gitt etterlysningstype.
@@ -173,6 +185,9 @@ public class BehandlingsutredningApplikasjonTjeneste {
 
         @FunksjonellFeil(feilkode = "K9-992332", feilmelding = "BehandlingId %s er ikke satt på vent, og ventefrist kan derfor ikke oppdateres", løsningsforslag = "Forsett saksbehandlingen", logLevel = ERROR)
         Feil kanIkkeEndreVentefristForBehandlingIkkePaVent(Long behandlingId);
+
+        @FunksjonellFeil(feilkode = "K9-346900", feilmelding = "Venteårsak %s kan ikke brukes for ytelse %s", løsningsforslag = "Velg en annen venteårsak", logLevel = WARN)
+        Feil venteårsakGjelderIkkeYtelse(Venteårsak venteårsak, FagsakYtelseType ytelseType);
 
         @TekniskFeil(feilkode = "K9-760741", feilmelding = "Behandling [ytelseType=%s, behandlingId=%s, saksnummer=%s] pågår eller feilet, kan ikke gjøre endringer inntil det er klart: %s", logLevel = WARN)
         Feil prosessUnderveisKanIkkeEndreTilKlart(FagsakYtelseType ytelseType, Long behandlingId, Saksnummer saksnummer, AsyncPollingStatus st);

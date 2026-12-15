@@ -538,7 +538,7 @@ class VurderBostedVilkårStegTest {
     }
 
     private VurderBostedVilkårSteg lagSteg(List<EtterlysningData> etterlysninger) {
-        var vilkårTjeneste = new VilkårTjeneste(behandlingRepository, vilkårsPerioderTilVurderingTjenester, vilkårResultatRepository);
+        var vilkårTjeneste = new VilkårTjeneste(behandlingRepository, vilkårResultatRepository);
         var etterlysningTjeneste = new EtterlysningTjeneste(null, null) {
             @Override
             public List<EtterlysningData> hentGjeldendeEtterlysninger(Long behandlingId, Long fagsakId, EtterlysningType type) {
@@ -579,7 +579,6 @@ class VurderBostedVilkårStegTest {
                 UUID.randomUUID(),
                 DatoIntervallEntitet.fraOgMedTilOgMed(fom, tom),
                 ikkeOppfyltÅrsak.getKode(),
-                "Begrunnelse for relevante fakta lagt til grunn i avklaring",
                 skalSendeVarsel,
                 skalSendeVarsel && BostedsvilkårIkkeOppfyltÅrsak.ANNET.equals(ikkeOppfyltÅrsak) ? "Fritekst til varselet" : null,
                 skalSendeVarsel ? null : "Fritekst for ikke varsling",

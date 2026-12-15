@@ -41,6 +41,7 @@ import no.nav.ung.sak.behandlingslager.vilkårsavklaring.VilkårsavklaringGrunnl
 import no.nav.ung.sak.db.util.JpaExtension;
 import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
 import no.nav.ung.sak.etterlysning.VilkårsavklaringEtterlysningTjeneste;
+import no.nav.ung.sak.inngangsvilkår.avklaring.VilkårsavklaringTjeneste;
 import no.nav.ung.sak.kontrakt.aktivitetspenger.vilkår.bistand.BistandAvklaringIkkeOppfyltDto;
 import no.nav.ung.sak.kontrakt.aktivitetspenger.vilkår.bistand.BistandFaktaavklaringPeriodeDto;
 import no.nav.ung.sak.kontrakt.aktivitetspenger.vilkår.bistand.VurderFaktaOmBistandDto;
@@ -51,7 +52,6 @@ import no.nav.ung.sak.trigger.Trigger;
 import no.nav.ung.sak.typer.JournalpostId;
 import no.nav.ung.sak.typer.Periode;
 import no.nav.ung.ytelse.aktivitetspenger.navkontor.InngangsvilkårVurderingTjeneste;
-import no.nav.ung.ytelse.aktivitetspenger.navkontor.steg.bistandsvilkår.BistandAvklaringTjeneste;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -111,10 +111,7 @@ class VurderFaktaOmBistandOppdatererTest {
         prosessTaskTjeneste = mock(ProsessTaskTjeneste.class);
         vilkårResultatRepository = new VilkårResultatRepository(entityManager);
         var inngangsvilkårVurderingTjeneste = new InngangsvilkårVurderingTjeneste(inngangsvilkårVurderingRepository, behandlingRepository, vilkårResultatRepository);
-        var bistandAvklaringTjeneste = new BistandAvklaringTjeneste(
-            vilkårsavklaringGrunnlagRepository,
-            inngangsvilkårVurderingTjeneste,
-            vilkårResultatRepository);
+        var bistandAvklaringTjeneste = new VilkårsavklaringTjeneste(vilkårsavklaringGrunnlagRepository);
 
         oppdaterer = new VurderFaktaOmBistandOppdaterer(
             behandlingRepository,
@@ -161,28 +158,6 @@ class VurderFaktaOmBistandOppdatererTest {
     }
 
     @Test
-    void skal_ikke_opprette_eller_avbryte_nar_kun_begrunnelse_er_endret() {
-        oppdater(dtoMedVarsel(new ÅpenPeriode(FOM, TOM), BistandsvilkårIkkeOppfyltÅrsak.KOMMET_I_ARBEID, "opprinnelig begrunnelse"));
-
-        var referanseFørstegang = hentSorterteAvklaringer().getFirst().getReferanse();
-
-        oppdater(dtoMedVarsel(new ÅpenPeriode(FOM, TOM), BistandsvilkårIkkeOppfyltÅrsak.KOMMET_I_ARBEID, "rettet begrunnelse"));
-
-        assertThat(hentSorterteAvklaringer())
-            .extracting(VilkårPeriodeAvklaring::getBegrunnelse)
-            .as("den rettede begrunnelsen skal lagres")
-            .containsExactly("rettet begrunnelse");
-
-        assertThat(etterlysningRepository.hentEtterlysningerSomSkalAvbrytes(behandling.getId())).isEmpty();
-        assertThat(etterlysningRepository.hentOpprettetEtterlysninger(behandling.getId(), EtterlysningType.UTTALELSE_BISTAND))
-            .extracting(Etterlysning::getGrunnlagsreferanse)
-            .as("begrunnelsen vises ikke for bruker, så varselet skal ikke sendes på nytt")
-            .containsExactly(referanseFørstegang);
-        verify(prosessTaskTjeneste, org.mockito.Mockito.times(1)).lagre(any(ProsessTaskData.class));
-        assertEtterlysningerPekerPåAvklaringIAktivtGrunnlag();
-    }
-
-    @Test
     void skal_lagre_avklaring_uten_varsel_uten_a_opprette_etterlysning() {
         oppdater(dtoUtenVarsel(new ÅpenPeriode(FOM, TOM), BistandsvilkårIkkeOppfyltÅrsak.KOMMET_I_ARBEID));
 
@@ -216,14 +191,14 @@ class VurderFaktaOmBistandOppdatererTest {
     }
 
     @Test
-    void apen_tom_skal_lukkes_for_ikke_relevant_del_av_vilkarsperioden() {
+    void apen_tom_skal_ikke_lukkes_for_ikke_relevant_del_av_vilkarsperioden() {
         var ikkeRelevantFom = LocalDate.of(2026, 7, 1);
         settVilkårsperiodenFra(ikkeRelevantFom, Utfall.IKKE_RELEVANT, null);
 
         oppdater(dtoUtenVarsel(new ÅpenPeriode(FOM.plusMonths(1), null), BistandsvilkårIkkeOppfyltÅrsak.KOMMET_I_ARBEID));
 
         assertThat(hentSorterteAvklaringer().getFirst().getPeriode())
-            .isEqualTo(DatoIntervallEntitet.fraOgMedTilOgMed(FOM.plusMonths(1), ikkeRelevantFom.minusDays(1)));
+            .isEqualTo(DatoIntervallEntitet.fraOgMedTilOgMed(FOM.plusMonths(1), TOM));
     }
 
     @Test
@@ -460,7 +435,7 @@ class VurderFaktaOmBistandOppdatererTest {
     }
 
     private static VurderFaktaOmBistandDto dtoUtenVarsel(ÅpenPeriode periode, BistandsvilkårIkkeOppfyltÅrsak årsak) {
-        var vurdering = new BistandAvklaringIkkeOppfyltDto(årsak, "begrunnelse", true, null, BEGRUNNELSE_IKKE_VARSEL, BistandsavklaringKildeType.BRUKER, null);
+        var vurdering = new BistandAvklaringIkkeOppfyltDto(årsak, "begrunnelse", false, null, BEGRUNNELSE_IKKE_VARSEL, BistandsavklaringKildeType.BRUKER, null);
         return new VurderFaktaOmBistandDto(List.of(new BistandFaktaavklaringPeriodeDto(periode, vurdering)), "begrunnelse");
     }
 
@@ -469,7 +444,7 @@ class VurderFaktaOmBistandOppdatererTest {
     }
 
     private static VurderFaktaOmBistandDto dtoMedVarsel(ÅpenPeriode periode, BistandsvilkårIkkeOppfyltÅrsak årsak, String begrunnelse) {
-        var vurdering = new BistandAvklaringIkkeOppfyltDto(årsak, begrunnelse, false, "Fritekst til varsel", null, BistandsavklaringKildeType.BRUKER, null);
+        var vurdering = new BistandAvklaringIkkeOppfyltDto(årsak, begrunnelse, true, "Fritekst til varsel", null, BistandsavklaringKildeType.BRUKER, null);
         return new VurderFaktaOmBistandDto(List.of(new BistandFaktaavklaringPeriodeDto(periode, vurdering)), "begrunnelse");
     }
 }

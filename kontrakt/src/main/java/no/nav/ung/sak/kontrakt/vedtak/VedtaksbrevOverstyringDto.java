@@ -23,7 +23,7 @@ public abstract class VedtaksbrevOverstyringDto extends BekreftetAksjonspunktDto
 
     @JsonProperty(value = "fritekstBrev")
     @Size(max = 4000)
-    @Pattern(regexp = Patterns.FRITEKST, message = Patterns.FRITEKST_MISMATCH_MELDING)
+    @Pattern(regexp = Patterns.FRITEKSTBREV, message = Patterns.FRITEKST_MISMATCH_MELDING)
     private String fritekstBrev;
 
     @JsonProperty(value = "overskrift")

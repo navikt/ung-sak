@@ -53,13 +53,13 @@ public class PubliserStønadstatistikkHendelseTask implements ProsessTaskHandler
         final String value = StønadstatistikkSerializer.toJson(hendelse);
 
         if (Environment.current().isDev() || Environment.current().isLocal()) {
-            //kan ikke logge innhold i hendelsen i  prod, da verdien inneholder bl.a. aktørId
+            //kan ikke logge innhold i hendelsen i  prod, da verdien inneholder bl.a. aktørId og fødselsnummer
             //logger i test for å enkelt sjekke om innhold er riktig
             logger.info("Publiserer hendelse til stønadstatistikk. Key: '{}' Innhold (base64): {}", key, Base64.getEncoder().encodeToString(value.getBytes(StandardCharsets.UTF_8)));
         } else {
             logger.info("Publiserer hendelse til stønadstatistikk. Key: '{}'", key);
         }
-        meldingProducer.send(key, value);
+        meldingProducer.send(hendelse.ytelseType(), key, value);
         logger.info("Publisere hendelse til stønadstatistikk brukte {} ms for {}", (System.nanoTime() - t0) / 1_000_000, hendelse.ytelseType());
     }
 

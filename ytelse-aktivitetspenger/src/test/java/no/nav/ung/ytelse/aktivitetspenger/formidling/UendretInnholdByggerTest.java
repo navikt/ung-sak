@@ -16,14 +16,12 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 
-import static no.nav.ung.ytelse.aktivitetspenger.formidling.BrevTestUtils.brevDatoString;
 import static no.nav.ung.ytelse.aktivitetspenger.formidling.HtmlAssert.assertThatHtml;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class UendretInnholdByggerTest extends AbstractAktivitetspengerVedtaksbrevInnholdByggerTest {
 
     private static final LocalDate FOM = LocalDate.of(2025, 8, 1);
-    private static final LocalDate MAKSDATO = FOM.plusWeeks(52).minusDays(1);
     private static final String FRITEKST = "Du får likevel aktivitetspenger fordi vilkåret fortsatt er oppfylt.";
 
     UendretInnholdByggerTest() {
@@ -41,7 +39,7 @@ class UendretInnholdByggerTest extends AbstractAktivitetspengerVedtaksbrevInnhol
 
         var generertBrev = genererVedtaksbrev(lagUendretScenario(scenario).getId());
 
-        assertUendretBrev(generertBrev, MAKSDATO);
+        assertUendretBrev(generertBrev);
         assertThatHtml(generertBrev.dokument().html())
             .asPlainTextContains(VedtaksbrevVerifikasjon.HILSEN_NAV_KONTOR);
     }
@@ -55,7 +53,7 @@ class UendretInnholdByggerTest extends AbstractAktivitetspengerVedtaksbrevInnhol
             FRITEKST
         );
 
-        assertUendretBrev(genererVedtaksbrev(lagUendretScenario(scenario).getId()), MAKSDATO);
+        assertUendretBrev(genererVedtaksbrev(lagUendretScenario(scenario).getId()));
     }
 
     @DisplayName("Uendret vedtak etter at bruker ble varslet om mulig opphør pga andre livsoppholdsytelser")
@@ -69,7 +67,7 @@ class UendretInnholdByggerTest extends AbstractAktivitetspengerVedtaksbrevInnhol
             FRITEKST
         );
 
-        assertUendretBrev(genererVedtaksbrev(lagUendretScenario(scenario).getId()), MAKSDATO);
+        assertUendretBrev(genererVedtaksbrev(lagUendretScenario(scenario).getId()));
     }
 
     @DisplayName("Uendret vedtak etter at bruker ble varslet om mulig opphør pga bistandsvilkåret")
@@ -83,7 +81,7 @@ class UendretInnholdByggerTest extends AbstractAktivitetspengerVedtaksbrevInnhol
             FRITEKST
         );
 
-        assertUendretBrev(genererVedtaksbrev(lagUendretScenario(scenario).getId()), MAKSDATO);
+        assertUendretBrev(genererVedtaksbrev(lagUendretScenario(scenario).getId()));
     }
 
     @DisplayName("Uendret vedtak krever ikke fritekst fra saksbehandler")
@@ -95,7 +93,7 @@ class UendretInnholdByggerTest extends AbstractAktivitetspengerVedtaksbrevInnhol
             null
         );
 
-        assertUendretBrev(genererVedtaksbrev(lagUendretScenario(scenario).getId()), MAKSDATO);
+        assertUendretBrev(genererVedtaksbrev(lagUendretScenario(scenario).getId()));
     }
 
     @DisplayName("Maksdato er siste dag før en avkortet periode")
@@ -110,7 +108,7 @@ class UendretInnholdByggerTest extends AbstractAktivitetspengerVedtaksbrevInnhol
             avkortetFom
         );
 
-        assertUendretBrev(genererVedtaksbrev(lagUendretScenario(scenario).getId()), avkortetFom.minusDays(1));
+        assertUendretBrev(genererVedtaksbrev(lagUendretScenario(scenario).getId()));
     }
 
     @DisplayName("Maksdato er slutten av den innvilgede perioden, også når den er etter perioden til vurdering")
@@ -123,7 +121,7 @@ class UendretInnholdByggerTest extends AbstractAktivitetspengerVedtaksbrevInnhol
                 BistandsavklaringKildeType.BRUKER)
         );
 
-        assertUendretBrev(genererVedtaksbrev(lagUendretScenario(scenario).getId()), MAKSDATO);
+        assertUendretBrev(genererVedtaksbrev(lagUendretScenario(scenario).getId()));
     }
 
     @DisplayName("Maksdato er siste dag før en avkortet periode som er etter perioden til vurdering")
@@ -138,16 +136,15 @@ class UendretInnholdByggerTest extends AbstractAktivitetspengerVedtaksbrevInnhol
             avkortetFom
         );
 
-        assertUendretBrev(genererVedtaksbrev(lagUendretScenario(scenario).getId()), avkortetFom.minusDays(1));
+        assertUendretBrev(genererVedtaksbrev(lagUendretScenario(scenario).getId()));
     }
 
-    private static void assertUendretBrev(GenerertBrev generertBrev, LocalDate maksdato) {
+    private static void assertUendretBrev(GenerertBrev generertBrev) {
         assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_UENDRET);
         assertThatHtml(generertBrev.dokument().html())
             .containsHtmlSubSequenceOnce(
                 "<h1>Nav har ikke endret aktivitetspengene dine</h1>",
-                "<p>Vi har vurdert saken din, og du får fortsatt aktivitetspenger så lenge du oppfyller vilkårene, men ikke lenger enn til "
-                    + brevDatoString(maksdato) + ".</p>",
+                "<p>Vi har vurdert saken din og kommet frem til at du fyller vilkårene og fortsatt får aktivitetspenger.</p>",
                 "<span class=\"ikke-bryt\">§§ 2–8</span>.</p>",
                 "<h2>Du må melde fra om endringer</h2>"
             )

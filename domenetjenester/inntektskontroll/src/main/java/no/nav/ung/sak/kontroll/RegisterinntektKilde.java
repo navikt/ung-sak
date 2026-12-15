@@ -9,21 +9,10 @@ import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 @ApplicationScoped
 public class RegisterinntektKilde {
 
-    private boolean aktivitetspengerInntektsgrunnlagEnabled;
-
-    RegisterinntektKilde() {
-        // for CDI proxy
-    }
-
-    @Inject
-    public RegisterinntektKilde(@KonfigVerdi(value = "AKTIVITETSPENGER_INNTEKTSGRUNNLAG_ENABLED", required = false, defaultVerdi = "true") boolean aktivitetspengerInntektsgrunnlagEnabled) {
-        this.aktivitetspengerInntektsgrunnlagEnabled = aktivitetspengerInntektsgrunnlagEnabled;
-    }
-
     public InntektsKilde forYtelse(FagsakYtelseType ytelseType) {
         return switch (ytelseType) {
             case UNGDOMSYTELSE -> InntektsKilde.INNTEKT_UNGDOMSYTELSE;
-            case AKTIVITETSPENGER -> aktivitetspengerInntektsgrunnlagEnabled ? InntektsKilde.INNTEKT_AKTIVITETSPENGER : InntektsKilde.INNTEKT_UNGDOMSYTELSE;
+            case AKTIVITETSPENGER -> InntektsKilde.INNTEKT_AKTIVITETSPENGER;
             default -> throw new IllegalArgumentException("Har ikke inntektskilde for kontroll av registerinntekt for ytelseType=" + ytelseType);
         };
     }

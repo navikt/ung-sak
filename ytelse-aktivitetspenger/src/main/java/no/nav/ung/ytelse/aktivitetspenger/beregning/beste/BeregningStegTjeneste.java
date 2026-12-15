@@ -10,7 +10,7 @@ import java.time.Year;
 @ApplicationScoped
 public class BeregningStegTjeneste {
 
-    private static final BigDecimal DEKNINGSGRAD = BigDecimal.valueOf(0.66);
+    public static final BigDecimal DEKNINGSGRAD = BigDecimal.valueOf(0.66);
 
     private BeregningTjeneste beregningTjeneste;
 

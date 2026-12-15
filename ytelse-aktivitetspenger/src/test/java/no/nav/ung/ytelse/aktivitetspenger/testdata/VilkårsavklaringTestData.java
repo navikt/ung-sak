@@ -25,10 +25,6 @@ public record VilkårsavklaringTestData(
         return new VilkårsavklaringTestData(periode, Avklaringtype.AVSLAG, ikkeOppfyltÅrsak, kilde, null, null);
     }
 
-    public VilkårsavklaringTestData medKilde(AvklaringKilde nyKilde, String nyKildeFritekst) {
-        return new VilkårsavklaringTestData(periode, avklaringtype, ikkeOppfyltÅrsak, nyKilde, nyKildeFritekst, fritekstTilVarsel);
-    }
-
     public VilkårsavklaringTestData medFritekstTilVarsel(String nyFritekstTilVarsel) {
         return new VilkårsavklaringTestData(periode, avklaringtype, ikkeOppfyltÅrsak, kilde, kildeFritekst, nyFritekstTilVarsel);
     }

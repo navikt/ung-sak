@@ -13,12 +13,12 @@ import no.nav.ung.sak.behandlingslager.fagsak.FagsakRepository;
 import no.nav.ung.sak.behandlingslager.tilkjentytelse.TilkjentYtelseRepository;
 import no.nav.ung.sak.kontrakt.vilkår.VilkårUtfallSamlet;
 import no.nav.ung.sak.kontroll.RelevanteKontrollperioderUtleder;
-import no.nav.ung.sak.trigger.ProsessTriggereRepository;
 import no.nav.ung.sak.vilkår.VilkårTjeneste;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -53,53 +53,83 @@ public class FinnSakerForInntektkontroll {
 
     List<Fagsak> finnFagsaker(LocalDate fom, LocalDate tom) {
         var fagsaker = fagsakRepository.hentAlleFagsakerSomOverlapper(fom, tom, STØTTEDE_YTELSE_TYPER);
+        return fagsaker.stream()
+            .map(Fagsak::getId)
+            .map(this::hentRelevantBehandling)
+            .flatMap(Optional::stream)
+            .filter(behandling -> !erAlleredeMarkertForKontroll(behandling, fom, tom))
+            .filter(behandling -> !harIkkePeriodeSomGirInntektskontroll(behandling, fom, tom))
+            .filter(behandling -> !harIngenInnvilgetEllerIkkeVurderteVilkår(behandling, fom, tom))
+            .filter(behandling -> !harUtførtKontroll(behandling, fom, tom))
+            .map(Behandling::getFagsak)
+            .toList();
+    }
 
-        var behandlinger = fagsaker.stream().map(Fagsak::getId).map(this::hentRelevantBehandling).flatMap(Optional::stream).toList();
+    public List<IngenKontrollÅrsak> finnÅrsakerTilIngenKontroll(LocalDate fom, LocalDate tom, long fagsakId) {
+        Optional<Behandling> relevantBehandling = hentRelevantBehandling(fagsakId);
+
+        if (relevantBehandling.isEmpty()) {
+            return List.of(IngenKontrollÅrsak.INGEN_RELEVANT_BEHANDLING);
+        }
+
 
         /* Filtrere ut behandlinger som skal ha inntektskontroll:
             - Har ikke allerede opprettet trigger for inntektskontroll
-            - Har programdeltagelse og den startet ikke forrige måned. Og slutter ikke i inneværende måned
-            - Har ikke avslåtte vilkår, men kan ha vilkår som er til vurdering
+            - Har ytelsesperiode som krever inntektskontroll
+            - Har innvilget vilker eller vilkår som er til vurdering
             - Har ikke avslått uttak, men kan ha uttak som er til vurdering
             - Har ikke utført kontroll for perioden tidligere
          */
-        var behandlingerTilKontroll = behandlinger.stream()
-            .filter(behandling -> erIkkeAlleredeMarkertForKontroll(behandling, fom, tom))
-            .filter(behandling -> harPeriodeSomGirInntektskontroll(behandling, fom, tom))
-            .filter(behandling -> harIkkeAvslåtteVilkår(behandling, fom, tom))
-            .filter(behandling -> harIkkeUtførtKontroll(behandling, fom, tom))
-            .toList();
-        return behandlingerTilKontroll.stream().map(Behandling::getFagsak).toList();
+
+        List<IngenKontrollÅrsak> resultat = new ArrayList<>();
+        if (erAlleredeMarkertForKontroll(relevantBehandling.get(), fom, tom)) {
+            resultat.add(IngenKontrollÅrsak.MARKERT_FOR_KONTROLL);
+        }
+        if (harIkkePeriodeSomGirInntektskontroll(relevantBehandling.get(), fom, tom)) {
+            resultat.add(IngenKontrollÅrsak.INGEN_RELEVANT_PERIODE);
+        }
+        if (harIngenInnvilgetEllerIkkeVurderteVilkår(relevantBehandling.get(), fom, tom)) {
+            resultat.add(IngenKontrollÅrsak.AVSLÅTT_VILKÅR);
+        }
+        if (harUtførtKontroll(relevantBehandling.get(), fom, tom)) {
+            resultat.add(IngenKontrollÅrsak.GJENNOMFØRT_KONTROLL);
+        }
+
+        return resultat;
     }
 
-    private boolean harIkkeAvslåtteVilkår(Behandling behandling, LocalDate fom, LocalDate tom) {
+    private boolean harIngenInnvilgetEllerIkkeVurderteVilkår(Behandling behandling, LocalDate fom, LocalDate tom) {
         var samletResultat = vilkårTjeneste.samletVilkårsresultat(behandling.getId()).intersection(new LocalDateInterval(fom, tom));
-        var harVilkårSomIkkeErVurdert = samletResultat.segmenter().stream().anyMatch(segment -> segment.getValue().getSamletUtfall().equals(Utfall.IKKE_VURDERT));
-        if (samletResultat.isEmpty() || harVilkårSomIkkeErVurdert) {
+        if (samletResultat.isEmpty()) {
+            // Ingen vilkår har blitt vurdert, dette gir kontroll
+            return false;
+        }
+        var harMinstEttVilkårSomIkkeErVurdert = samletResultat.segmenter().stream().anyMatch(segment -> segment.getValue().getSamletUtfall().equals(Utfall.IKKE_VURDERT));
+        if (harMinstEttVilkårSomIkkeErVurdert) {
             //behandling som ikke har fått behandlet vilkår
             LOG.warn("Behandling {} for Fagsak {} har ikke vilkår vurdert i perioden, oppretter likevel kontroll av inntekt", behandling.getId(), behandling.getFagsak().getId());
-            return true;
+            return false;
         }
-        return erInnvilget(samletResultat);
+        // Sjekker avslått eller ikke-relevant
+        return !erInnvilget(samletResultat);
     }
 
     private static boolean erInnvilget(LocalDateTimeline<VilkårUtfallSamlet> samletResultat) {
-        return samletResultat.segmenter().stream().noneMatch(segment -> segment.getValue().getSamletUtfall().equals(Utfall.IKKE_OPPFYLT));
+        return samletResultat.segmenter().stream().anyMatch(segment -> segment.getValue().getSamletUtfall().equals(Utfall.OPPFYLT));
     }
 
-    // Inntektsrapportering gjelder bare fra måned nr 2 og inkluderer ikke evt. opphørsmåned
-    private boolean harPeriodeSomGirInntektskontroll(Behandling behandling, LocalDate fom, LocalDate tom) {
+    private boolean harIkkePeriodeSomGirInntektskontroll(Behandling behandling, LocalDate fom, LocalDate tom) {
         var relevantePerioderForKontroll = relevanteKontrollperioderUtleder.utledPerioderRelevantForKontrollAvInntekt(behandling.getId());
-        return !relevantePerioderForKontroll.intersection(new LocalDateInterval(fom, tom)).isEmpty();
+        return relevantePerioderForKontroll.intersection(new LocalDateInterval(fom, tom)).isEmpty();
     }
 
-    private boolean erIkkeAlleredeMarkertForKontroll(Behandling behandling, LocalDate fom, LocalDate tom) {
-        return relevanteKontrollperioderUtleder.utledPerioderForKontrollAvInntekt(behandling.getId()).intersection(new LocalDateInterval(fom, tom)).isEmpty();
+    private boolean erAlleredeMarkertForKontroll(Behandling behandling, LocalDate fom, LocalDate tom) {
+        return !relevanteKontrollperioderUtleder.utledPerioderForKontrollAvInntekt(behandling.getId()).intersection(new LocalDateInterval(fom, tom)).isEmpty();
     }
 
-    private boolean harIkkeUtførtKontroll(Behandling behandling, LocalDate fom, LocalDate tom) {
+    private boolean harUtførtKontroll(Behandling behandling, LocalDate fom, LocalDate tom) {
         var kontrollertInntektTidslinje = tilkjentYtelseRepository.hentKontrollerInntektTidslinje(behandling.getId());
-        return kontrollertInntektTidslinje.intersection(new LocalDateInterval(fom, tom)).isEmpty();
+        return !kontrollertInntektTidslinje.intersection(new LocalDateInterval(fom, tom)).isEmpty();
     }
 
     private Optional<Behandling> hentRelevantBehandling(Long fagsakId) {

@@ -1,5 +1,6 @@
 package no.nav.ung.sak.formidling.vedtak;
 
+import no.nav.ung.sak.behandlingslager.formidling.XhtmlBrevRenser;
 import no.nav.ung.sak.kontrakt.formidling.vedtaksbrev.editor.VedtaksbrevSeksjon;
 import no.nav.ung.sak.kontrakt.formidling.vedtaksbrev.editor.VedtaksbrevSeksjonType;
 import org.jsoup.Jsoup;
@@ -16,9 +17,16 @@ public class BrevXhtmlTilSeksjonKonverter {
     private static final Safelist SAFELIST = Safelist.none()
         .addTags(
             "div",
+            "br",
+            "ul",
+            "ol",
+            "strong",
+            "li",
             "p",
             "h1",
             "h2",
+            "h3",
+            "h4",
             "a",
             "span",
             "section",
@@ -28,7 +36,6 @@ public class BrevXhtmlTilSeksjonKonverter {
             "table",
             "tr",
             "td"
-
         )
         .addAttributes(":all", "class", "id")
         .addAttributes("div", "data-hidden", "data-editable")
@@ -43,7 +50,7 @@ public class BrevXhtmlTilSeksjonKonverter {
         List<VedtaksbrevSeksjon> seksjoner = new ArrayList<>();
 
         // Parse HTML med Jsoup
-        String clean = Jsoup.clean(html, "", SAFELIST);
+        String clean = Jsoup.clean(XhtmlBrevRenser.normaliserCdata(html), "", SAFELIST);
         Document doc = Jsoup.parse(clean);
         doc.outputSettings(new Document.OutputSettings()
             .syntax(Document.OutputSettings.Syntax.xml)

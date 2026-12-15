@@ -1,5 +1,7 @@
 package no.nav.ung.sak.hendelsemottak.tjenester.kabal.vedtak;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.control.ActivateRequestContext;
 import jakarta.inject.Inject;
@@ -43,8 +45,6 @@ public class KlageinstansVedtaksHendelseHåndterer {
     }
 
     void handleMessage(String key, String payload) {
-        log.info("Mottatt hendelse fra Kabal med key='{}', payload={}", key, payload);
-
         if (!payload.contains(FagsakYtelseType.UNGDOMSYTELSE.getKode())
             || (!payload.contains(Eventtyper.KLAGEBEHANDLING_AVSLUTTET)
                 && !payload.contains(Eventtyper.BEHANDLING_FEILREGISTRERT)
@@ -53,7 +53,11 @@ public class KlageinstansVedtaksHendelseHåndterer {
                 return;
         }
 
-        var kabalBehandlingEvent = JsonObjectMapper.fromJson(payload, KabalBehandlingEvent.class);
+        var json = JsonObjectMapper.readTree(payload);
+        log.info("Mottatt hendelse fra Kabal: eventId={}, type={}, kildeReferanse={}",
+            tekstfelt(json, "eventId"), tekstfelt(json, "type"), tekstfelt(json, "kildeReferanse"));
+
+        var kabalBehandlingEvent = tilKabalBehandlingEvent(json);
         var behandlingUuid = UUID.fromString(kabalBehandlingEvent.kildeReferanse());
 
         Behandling behandling = behandlingRepository.hentBehandlingHvisFinnes(behandlingUuid)
@@ -97,5 +101,18 @@ public class KlageinstansVedtaksHendelseHåndterer {
 
         taskRepository.lagre(taskData);
 
+    }
+
+    private static String tekstfelt(JsonNode json, String feltnavn) {
+        var felt = json.get(feltnavn);
+        return felt != null && felt.isTextual() ? felt.textValue() : null;
+    }
+
+    private static KabalBehandlingEvent tilKabalBehandlingEvent(JsonNode json) {
+        try {
+            return JsonObjectMapper.getMapper().treeToValue(json, KabalBehandlingEvent.class);
+        } catch (JsonProcessingException e) {
+            throw new IllegalArgumentException("Kunne ikke mappe hendelse fra Kabal til KabalBehandlingEvent", e);
+        }
     }
 }
