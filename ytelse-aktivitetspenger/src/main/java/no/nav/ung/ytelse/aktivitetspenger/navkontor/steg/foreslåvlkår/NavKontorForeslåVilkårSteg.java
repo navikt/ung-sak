@@ -52,9 +52,13 @@ public class NavKontorForeslåVilkårSteg implements BehandlingSteg {
 
         Behandling behandling = behandlingRepository.hentBehandling(kontekst.getBehandlingId());
         var totrinnAksjonspunkter = behandling.getAksjonspunkter().stream()
-            .filter(it -> it.getAksjonspunktDefinisjon().getAksjonspunktType() != null &&
-                it.getAksjonspunktDefinisjon().getAksjonspunktType().erNavKontorAksjonspunkt())
-            .filter(Aksjonspunkt::isToTrinnsBehandling).toList();
+            .filter(ap ->
+                ap.getAksjonspunktDefinisjon().getAksjonspunktType() != null &&
+                    ap.getAksjonspunktDefinisjon().getAksjonspunktType().erNavKontorAksjonspunkt()
+            )
+            .filter(Aksjonspunkt::isToTrinnsBehandling)
+            .filter(ap -> !ap.erAvbrutt())
+            .toList();
 
         if (!totrinnAksjonspunkter.isEmpty()) {
             behandlingAnsvarligRepository.setToTrinnsbehandling(behandlingId, BehandlingDel.NAV_KONTOR);
