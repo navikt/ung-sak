@@ -19,6 +19,7 @@ import no.nav.ung.sak.behandlingslager.behandling.historikk.HistorikkinnslagRepo
 import no.nav.ung.sak.behandlingslager.behandling.merknad.BehandlingMerknad;
 import no.nav.ung.sak.behandlingslager.behandling.merknad.BehandlingMerknadRepository;
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepository;
+import no.nav.ung.sak.behandlingslager.fagsak.FagsakLåsRepository;
 import no.nav.ung.sak.behandlingslager.fagsak.merknad.FagsakMerknad;
 import no.nav.ung.sak.behandlingslager.fagsak.merknad.FagsakMerknadRepository;
 import no.nav.ung.sak.domene.typer.tid.JsonObjectMapper;
@@ -39,6 +40,7 @@ import static no.nav.ung.kodeverk.hendelse.EventHendelse.ENDRET_BEHANDLINGMERKNA
 public class LosMerknadTjeneste {
 
     private final BehandlingRepository behandlingRepository;
+    private final FagsakLåsRepository fagsakLåsRepository;
     private final BehandlingMerknadRepository behandlingMerknadRepository;
     private final FagsakMerknadRepository fagsakMerknadRepository;
     private final HistorikkinnslagRepository historikkinnslagRepository;
@@ -48,6 +50,7 @@ public class LosMerknadTjeneste {
 
     @Inject
     public LosMerknadTjeneste(BehandlingRepository behandlingRepository,
+                              FagsakLåsRepository fagsakLåsRepository,
                               BehandlingMerknadRepository behandlingMerknadRepository,
                               FagsakMerknadRepository fagsakMerknadRepository,
                               HistorikkinnslagRepository historikkinnslagRepository,
@@ -55,6 +58,7 @@ public class LosMerknadTjeneste {
                               ProsessTaskTjeneste prosessTaskTjeneste,
                               @KonfigVerdi(value = "KODEVERK_SOM_STRING_TOPICS", defaultVerdi = "false") boolean kodeverkSomStringTopics) {
         this.behandlingRepository = behandlingRepository;
+        this.fagsakLåsRepository = fagsakLåsRepository;
         this.behandlingMerknadRepository = behandlingMerknadRepository;
         this.fagsakMerknadRepository = fagsakMerknadRepository;
         this.historikkinnslagRepository = historikkinnslagRepository;
@@ -79,6 +83,7 @@ public class LosMerknadTjeneste {
 
     public void fjernMerknad(UUID behandlingUuid, MerknadType merknadType) {
         Behandling behandling = behandlingRepository.hentBehandling(behandlingUuid);
+        fagsakLåsRepository.taLås(behandling.getFagsakId());
         Set<MerknadType> merknaderFør = hentAlleMerknadTyper(behandling);
         if (merknadType.getPlassering() == MerknadPlassering.BEHANDLING) {
             behandlingMerknadRepository.deaktiver(behandling.getId(), merknadType);
@@ -97,6 +102,7 @@ public class LosMerknadTjeneste {
             throw new IllegalStateException("Kan ikke sette merknad på behandling hvor saksbehandlingen er avsluttet");
         }
 
+        fagsakLåsRepository.taLås(behandling.getFagsakId());
         Set<MerknadType> merknaderFør = hentAlleMerknadTyper(behandling);
         if (merknadEndret.merknadKode().getPlassering() == MerknadPlassering.BEHANDLING) {
             behandlingMerknadRepository.registrerMerknad(behandling.getId(), merknadEndret.merknadKode(), merknadEndret.fritekst(), true);

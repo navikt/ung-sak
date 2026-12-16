@@ -12,6 +12,7 @@ import no.nav.ung.sak.behandlingslager.behandling.historikk.Historikkinnslag;
 import no.nav.ung.sak.behandlingslager.behandling.historikk.HistorikkinnslagRepository;
 import no.nav.ung.sak.behandlingslager.behandling.merknad.BehandlingMerknadRepository;
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepository;
+import no.nav.ung.sak.behandlingslager.fagsak.FagsakLåsRepository;
 import no.nav.ung.sak.behandlingslager.fagsak.merknad.FagsakMerknadRepository;
 import no.nav.ung.sak.domene.typer.tid.JsonObjectMapper;
 import no.nav.ung.sak.kontrakt.behandling.BehandlingProsessHendelse;
@@ -27,6 +28,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -37,6 +39,7 @@ import static org.mockito.Mockito.when;
 class LosMerknadTjenesteTest {
 
     private final BehandlingRepository behandlingRepository = mock(BehandlingRepository.class);
+    private final FagsakLåsRepository fagsakLåsRepository = mock(FagsakLåsRepository.class);
     private final BehandlingMerknadRepository behandlingMerknadRepository = mock(BehandlingMerknadRepository.class);
     private final FagsakMerknadRepository fagsakMerknadRepository = mock(FagsakMerknadRepository.class);
     private final HistorikkinnslagRepository historikkinnslagRepository = mock(HistorikkinnslagRepository.class);
@@ -44,7 +47,7 @@ class LosMerknadTjenesteTest {
     private final ProsessTaskTjeneste prosessTaskTjeneste = mock(ProsessTaskTjeneste.class);
 
     private final LosMerknadTjeneste tjeneste = new LosMerknadTjeneste(
-        behandlingRepository, behandlingMerknadRepository, fagsakMerknadRepository,
+        behandlingRepository, fagsakLåsRepository, behandlingMerknadRepository, fagsakMerknadRepository,
         historikkinnslagRepository, mapper, prosessTaskTjeneste, false);
 
     private Behandling behandling;
@@ -67,7 +70,11 @@ class LosMerknadTjenesteTest {
 
         tjeneste.lagreMerknad(new EndreMerknadRequest(behandling.getUuid(), MerknadType.HASTESAK, "Haster veldig"));
 
-        verify(behandlingMerknadRepository).registrerMerknad(behandling.getId(), MerknadType.HASTESAK, "Haster veldig", true);
+        var rekkefølge = inOrder(fagsakLåsRepository, behandlingMerknadRepository, fagsakMerknadRepository);
+        rekkefølge.verify(fagsakLåsRepository).taLås(behandling.getFagsakId());
+        rekkefølge.verify(behandlingMerknadRepository).hentMerknadTyper(behandling.getId());
+        rekkefølge.verify(fagsakMerknadRepository).hentMerknadTyper(behandling.getFagsakId());
+        rekkefølge.verify(behandlingMerknadRepository).registrerMerknad(behandling.getId(), MerknadType.HASTESAK, "Haster veldig", true);
         var innslag = historikkinnslag();
         assertThat(innslag.getBehandlingId()).isEqualTo(behandling.getId());
         assertThat(innslag.getFagsakId()).isEqualTo(behandling.getFagsakId());
@@ -110,7 +117,11 @@ class LosMerknadTjenesteTest {
 
         tjeneste.fjernMerknad(behandling.getUuid(), MerknadType.HASTESAK);
 
-        verify(behandlingMerknadRepository).deaktiver(behandling.getId(), MerknadType.HASTESAK);
+        var rekkefølge = inOrder(fagsakLåsRepository, behandlingMerknadRepository, fagsakMerknadRepository);
+        rekkefølge.verify(fagsakLåsRepository).taLås(behandling.getFagsakId());
+        rekkefølge.verify(behandlingMerknadRepository).hentMerknadTyper(behandling.getId());
+        rekkefølge.verify(fagsakMerknadRepository).hentMerknadTyper(behandling.getFagsakId());
+        rekkefølge.verify(behandlingMerknadRepository).deaktiver(behandling.getId(), MerknadType.HASTESAK);
         assertThat(historikkinnslag().getTekstLinjer()).containsExactly("Merknad __Hastesak__ er fjernet.");
         publisertTask();
     }
@@ -128,7 +139,7 @@ class LosMerknadTjenesteTest {
 
         assertThatThrownBy(() -> tjeneste.lagreMerknad(new EndreMerknadRequest(behandling.getUuid(), MerknadType.HASTESAK, "")))
             .isInstanceOf(IllegalStateException.class);
-        verifyNoInteractions(behandlingMerknadRepository, prosessTaskTjeneste);
+        verifyNoInteractions(fagsakLåsRepository, behandlingMerknadRepository, prosessTaskTjeneste);
     }
 
     private Historikkinnslag historikkinnslag() {

@@ -71,6 +71,7 @@
 ## Domain Notes: Merknader til LOS (hastesak m.fl.)
 - Portert fra k9-sak med samme kontrakt: `LosRestTjeneste` (`GET/POST /los/merknad`, `GET /los/merknad/fagsak`, `POST /los/merknad/slett`) og `LosMerknadTjeneste`. Endepunktene har `READ` på `FAGSAK`, slik at veileder også har tilgang (som i k9-sak).
 - `MerknadType` (`HASTESAK` på behandling; `UTENLANDSSAK` på fagsak) lagres i `behandling_merknad`/`fagsak_merknad`, én aktiv rad per type (unik partiell indeks).
+- Lagring og fjerning tar samme pessimistiske fagsakslås før merknadene leses. Låsen holdes til REST-transaksjonen som også lagrer LOS-hendelsen, er ferdig.
 - Endret sett av merknadstyper gir `ENDRET_BEHANDLINGMERKNAD` til LOS via `PubliserEventTask` (samme gruppe/sekvens som andre LOS-hendelser). `BehandlingProsessHendelse.merknader` inneholder kun typene. Friteksten sendes aldri til LOS, og endret fritekst alene gir ingen hendelse.
 
 ## Domain Notes: Vedtaksbrev-resultat
