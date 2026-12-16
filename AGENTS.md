@@ -129,6 +129,13 @@ dev/generate-openapi-ts-client.sh
 - I nye Flyway-migreringer skal SQL skrives med lowercase. Eksisterende migreringer trenger ikke omskrives kun for casing.
 - Ved endringer for forlenget periode: oppdater baade hendelser, grunnlagsmodell (`UngdomsprogramMaksPeriode`), startpunktutledning og brev/API i samme leveranse.
 
+### Lagrede kodeverdier
+- Før du fjerner en kodeverdi eller endrer lagringskoden, spor hvordan verdien lagres og leses. Sjekk særlig JPA `AttributeConverter`, inkludert `@Convert` og `@Converter(autoApply = true)`, samt `@Enumerated` og andre kodeverksoppslag.
+- Vurder eksisterende data i alle berørte tabeller og kolonner, også historiske og inaktive rader. At koden ikke lenger skriver verdien, eller at tester passerer med nye data, viser ikke at databasen er fri for den.
+- Dokumenter vurderingen i PR-beskrivelsen: gammel og eventuell ny lagringskode, berørte tabeller/kolonner, og om data må migreres. Begrunn det konkret hvis migrering ikke er nødvendig. Skill mellom omnavning av en Java-konstant og endring av verdien som faktisk lagres, for eksempel `getKode()` kontra `EnumType.STRING`.
+- Hvis eksisterende data blir uleselige eller får endret betydning, legg ved en ny Flyway-migrering eller behold eksplisitt lesestøtte for gammel kode. Vurder kompatibilitet under deployment og rollback. Verifiser lesing av gamle verdier og eventuell migrering med relevante tester.
+- Ikke fjern lesestøtten uten en dokumentert migreringsvurdering. Er datatilstanden ukjent, oppgi hva som må avklares før merge.
+
 ## Boundaries
 ### Always
 - Folg etablerte mønstre i modulen du endrer.

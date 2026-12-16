@@ -5,5 +5,6 @@ import no.nav.ung.sak.formidling.innhold.TemplateInnholdDto;
 import java.time.LocalDate;
 
 public record UendretDto(
-    LocalDate maksdato
+    LocalDate maksdato,
+    String fritekstBrev
 ) implements TemplateInnholdDto { }
