@@ -79,6 +79,39 @@ class VilkårsavklaringUtfallUtlederTest {
     }
 
     @Test
+    void skal_vente_når_etterlysning_med_annen_grunnlagsreferanse_venter() {
+        var avklaring = avklaring(VilkårType.BOSTEDSVILKÅR, AUTOMATISERBAR, BOSTED_KILDE, true);
+        var ventende = etterlysning(UUID.randomUUID(), EtterlysningStatus.VENTER, false);
+        var utleder = utleder(VilkårType.BOSTEDSVILKÅR, avklaring)
+            .medEtterlysninger(List.of(ventende, etterlysning(EtterlysningStatus.UTLØPT, false)));
+
+        assertThat(utleder.utledUtfall()).containsExactly(VilkårsavklaringUtfall.VENTER_PÅ_UTTALELSE_FRA_BRUKER);
+        assertThat(utleder.tilRegelInput().etterlysninger())
+            .extracting(VilkårsavklaringUtfallUtleder.EtterlysningRegelInput::relevans)
+            .containsExactly(VilkårsavklaringUtfallUtleder.EtterlysningRelevans.BENYTTET, VilkårsavklaringUtfallUtleder.EtterlysningRelevans.BENYTTET);
+    }
+
+    @Test
+    void skal_vente_når_etterlysning_venter_uten_avklaring() {
+        var utleder = utleder(VilkårType.BOSTEDSVILKÅR, null)
+            .medEtterlysning(etterlysning(EtterlysningStatus.OPPRETTET, false));
+
+        assertThat(utleder.utledUtfall()).containsExactly(VilkårsavklaringUtfall.VENTER_PÅ_UTTALELSE_FRA_BRUKER);
+    }
+
+    @Test
+    void skal_bruke_seneste_frist_blant_ventende_etterlysninger() {
+        var senestFrist = LocalDateTime.of(2025, 2, 10, 12, 0);
+        var utleder = utleder(VilkårType.BOSTEDSVILKÅR, null)
+            .medEtterlysninger(List.of(
+                etterlysning(EtterlysningStatus.VENTER, false),
+                etterlysning(UUID.randomUUID(), EtterlysningStatus.VENTER, senestFrist),
+                etterlysning(UUID.randomUUID(), EtterlysningStatus.UTLØPT, LocalDateTime.of(2025, 3, 1, 12, 0))));
+
+        assertThat(utleder.getFrist()).isEqualTo(senestFrist);
+    }
+
+    @Test
     void skal_vurderes_manuelt_når_bruker_har_gitt_uttalelse() {
         var utleder = utleder(VilkårType.BOSTEDSVILKÅR, avklaring(VilkårType.BOSTEDSVILKÅR, AUTOMATISERBAR, BOSTED_KILDE, true))
             .medEtterlysning(etterlysning(EtterlysningStatus.MOTTATT_SVAR, true));
@@ -326,5 +359,9 @@ class VilkårsavklaringUtfallUtlederTest {
             : null;
         return new EtterlysningData(status, LocalDateTime.of(2025, 1, 20, 12, 0), grunnlagsreferanse, PERIODE,
             LocalDateTime.of(2025, 1, 6, 12, 0), uttalelse);
+    }
+
+    private static EtterlysningData etterlysning(UUID grunnlagsreferanse, EtterlysningStatus status, LocalDateTime frist) {
+        return new EtterlysningData(status, frist, grunnlagsreferanse, PERIODE, LocalDateTime.of(2025, 1, 6, 12, 0), null);
     }
 }

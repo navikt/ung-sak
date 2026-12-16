@@ -573,7 +573,7 @@ class BistandsvilkårStegTest {
         var vilkårTjeneste = new VilkårTjeneste(behandlingRepository, vilkårResultatRepository);
         var etterlysningTjeneste = new EtterlysningTjeneste(null, null) {
             @Override
-            public List<EtterlysningData> hentGjeldendeEtterlysninger(Long behandlingId, Long fagsakId, EtterlysningType type) {
+            public List<EtterlysningData> hentGyldigeEtterlysninger(Long behandlingId, EtterlysningType type) {
                 return etterlysninger;
             }
         };

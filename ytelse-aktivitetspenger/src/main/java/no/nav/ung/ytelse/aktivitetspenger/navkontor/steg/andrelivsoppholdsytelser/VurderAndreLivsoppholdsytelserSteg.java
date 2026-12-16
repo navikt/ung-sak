@@ -116,11 +116,7 @@ public class VurderAndreLivsoppholdsytelserSteg extends VilkårVurderingSteg {
             return BehandleStegResultat.utførtUtenAksjonspunkter();
         }
 
-        var etterlysningTidslinje = LocalDateTimeline.buildGroupOverlappingSegments(
-            etterlysningTjeneste.hentGjeldendeEtterlysninger(behandlingId, kontekst.getFagsakId(), ETTERLYSNING_TYPE)
-                .stream()
-                .map(e -> new LocalDateSegment<>(e.periode().getFomDato(), e.periode().getTomDato(), e))
-                .toList());
+        var etterlysningTidslinje = etterlysningTjeneste.hentGyldigeEtterlysningTidslinje(behandlingId, ETTERLYSNING_TYPE);
 
         HistorikkinnslagInput historikkinnslagInput = vilkårsvurderingHistorikkinnslagTjeneste.hentInitielleVerdier(behandlingId, getAktuellVilkårType());
 

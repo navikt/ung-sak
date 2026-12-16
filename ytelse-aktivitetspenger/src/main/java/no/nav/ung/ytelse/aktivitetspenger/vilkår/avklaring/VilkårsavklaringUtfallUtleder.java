@@ -9,6 +9,7 @@ import no.nav.ung.sak.behandlingslager.vilkårsavklaring.VilkårPeriodeAvklaring
 import no.nav.ung.sak.etterlysning.EtterlysningData;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
@@ -82,7 +83,12 @@ public class VilkårsavklaringUtfallUtleder {
     }
 
     public LocalDateTime getFrist() {
-        return etterlysningTilhørendeAvklaring != null ? etterlysningTilhørendeAvklaring.frist() : null;
+        return etterlysninger.stream()
+            .filter(VilkårsavklaringUtfallUtleder::erVentende)
+            .map(EtterlysningData::frist)
+            .filter(Objects::nonNull)
+            .max(Comparator.naturalOrder())
+            .orElse(null);
     }
 
     public VilkårPeriodeAvklaring getForeslåttAvklaring() {
@@ -90,7 +96,7 @@ public class VilkårsavklaringUtfallUtleder {
     }
 
     public String utledBegrunnelse() {
-        if (!erUtløptEllerBesvartUtenUttalelse()) {
+        if (etterlysningHindrerAutomatiskUtledning()) {
             throw new IllegalStateException("Begrunnelse krever utløpt etterlysning eller svar uten uttalelse");
         }
         var årsakssetning = etterlysningTilhørendeAvklaring.status() == EtterlysningStatus.UTLØPT
@@ -100,7 +106,7 @@ public class VilkårsavklaringUtfallUtleder {
     }
 
     private boolean kanAvslåsAutomatisk() {
-        if (!foreslåttAvklaring.skalSendeVarsel() || !erUtløptEllerBesvartUtenUttalelse()) {
+        if (!foreslåttAvklaring.skalSendeVarsel() || etterlysningHindrerAutomatiskUtledning()) {
             return false;
         }
         var ikkeOppfyltÅrsak = IkkeOppfyltDetaljertÅrsak.fraKode(vilkårType, foreslåttAvklaring.getIkkeOppfyltÅrsakKode());
@@ -110,19 +116,22 @@ public class VilkårsavklaringUtfallUtleder {
     }
 
     private boolean erVentende() {
-        return etterlysningTilhørendeAvklaring != null
-            && (etterlysningTilhørendeAvklaring.status() == EtterlysningStatus.OPPRETTET
-            || etterlysningTilhørendeAvklaring.status() == EtterlysningStatus.VENTER);
+        return etterlysninger.stream().anyMatch(VilkårsavklaringUtfallUtleder::erVentende);
     }
 
-    private boolean erUtløptEllerBesvartUtenUttalelse() {
+    private static boolean erVentende(EtterlysningData etterlysning) {
+        return etterlysning.status() == EtterlysningStatus.OPPRETTET
+            || etterlysning.status() == EtterlysningStatus.VENTER;
+    }
+
+    private boolean etterlysningHindrerAutomatiskUtledning() {
         if (etterlysningTilhørendeAvklaring == null) {
-            return false;
+            return true;
         }
         return switch (etterlysningTilhørendeAvklaring.status()) {
-            case UTLØPT -> true;
-            case MOTTATT_SVAR -> etterlysningTilhørendeAvklaring.uttalelseData() == null || !etterlysningTilhørendeAvklaring.uttalelseData().harUttalelse();
-            default -> false;
+            case UTLØPT -> false;
+            case MOTTATT_SVAR -> etterlysningTilhørendeAvklaring.uttalelseData() != null && etterlysningTilhørendeAvklaring.uttalelseData().harUttalelse();
+            default -> true;
         };
     }
 
@@ -159,7 +168,7 @@ public class VilkårsavklaringUtfallUtleder {
     }
 
     private EtterlysningRegelInput tilEtterlysningRegelInput(EtterlysningData etterlysning) {
-        var relevans = (etterlysning == etterlysningTilhørendeAvklaring) ? EtterlysningRelevans.BENYTTET : EtterlysningRelevans.IGNORERT;
+        var relevans = (etterlysning == etterlysningTilhørendeAvklaring || erVentende(etterlysning)) ? EtterlysningRelevans.BENYTTET : EtterlysningRelevans.IGNORERT;
         var uttalelse = etterlysning.uttalelseData();
         return new EtterlysningRegelInput(
             etterlysning.grunnlagsreferanse(),

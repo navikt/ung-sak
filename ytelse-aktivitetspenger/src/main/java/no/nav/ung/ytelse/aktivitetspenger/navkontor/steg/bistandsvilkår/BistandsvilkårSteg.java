@@ -115,11 +115,7 @@ public class BistandsvilkårSteg extends VilkårVurderingSteg {
             return BehandleStegResultat.utførtUtenAksjonspunkter();
         }
 
-        var etterlysningTidslinje = LocalDateTimeline.buildGroupOverlappingSegments(
-            etterlysningTjeneste.hentGjeldendeEtterlysninger(behandlingId, kontekst.getFagsakId(), EtterlysningType.UTTALELSE_BISTAND)
-                .stream()
-                .map(e -> new LocalDateSegment<>(e.periode().getFomDato(), e.periode().getTomDato(), e))
-                .toList());
+        var etterlysningTidslinje = etterlysningTjeneste.hentGyldigeEtterlysningTidslinje(behandlingId, EtterlysningType.UTTALELSE_BISTAND);
 
         HistorikkinnslagInput historikkinnslagInput = vilkårsvurderingHistorikkinnslagTjeneste.hentInitielleVerdier(behandlingId, getAktuellVilkårType());
 

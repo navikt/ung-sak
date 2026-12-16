@@ -120,11 +120,7 @@ public class VurderBostedVilkårSteg extends VilkårVurderingSteg {
             return BehandleStegResultat.utførtUtenAksjonspunkter();
         }
 
-        var etterlysningTidslinje = LocalDateTimeline.buildGroupOverlappingSegments(
-            etterlysningTjeneste.hentGjeldendeEtterlysninger(behandlingId, kontekst.getFagsakId(), EtterlysningType.UTTALELSE_BOSTED)
-                .stream()
-                .map(e -> new LocalDateSegment<>(e.periode().getFomDato(), e.periode().getTomDato(), e))
-                .toList());
+        var etterlysningTidslinje = etterlysningTjeneste.hentGyldigeEtterlysningTidslinje(behandlingId, EtterlysningType.UTTALELSE_BOSTED);
 
         var foreslåtteAvklaringer = vilkårsavklaringGrunnlagRepository
             .hentGrunnlagHvisEksisterer(behandlingId, getAktuellVilkårType())

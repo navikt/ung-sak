@@ -129,11 +129,7 @@ public class VurderAktivitetsvilkårSteg extends VilkårVurderingSteg {
             return BehandleStegResultat.utførtUtenAksjonspunkter();
         }
 
-        var etterlysningTidslinje = LocalDateTimeline.buildGroupOverlappingSegments(
-            etterlysningTjeneste.hentGjeldendeEtterlysninger(behandlingId, kontekst.getFagsakId(), EtterlysningType.UTTALELSE_AKTIVITET)
-                .stream()
-                .map(e -> new LocalDateSegment<>(e.periode().getFomDato(), e.periode().getTomDato(), e))
-                .toList());
+        var etterlysningTidslinje = etterlysningTjeneste.hentGyldigeEtterlysningTidslinje(behandlingId, EtterlysningType.UTTALELSE_AKTIVITET);
 
         var nyeSøknadsperioder = aktivitetspengerVilkårsPerioderTilVurderingTjeneste.utledPerÅrsak(behandlingId, getAktuellVilkårType())
             .getOrDefault(BehandlingÅrsakType.NY_SØKT_PERIODE, LocalDateTimeline.empty())
