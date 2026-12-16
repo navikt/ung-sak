@@ -161,7 +161,7 @@ class VurderAndreLivsoppholdsytelserStegTest {
         var input = json.readValue(regelsporing.input(), VilkårsavklaringUtfallUtleder.RegelInput.class);
         var evaluering = json.readValue(regelsporing.evaluering(), VilkårsavklaringUtfallUtleder.RegelEvaluering.class);
         assertThat(input.avklaringReferanse()).isEqualTo(avklaring.getReferanse());
-        assertThat(input.etterlysninger()).filteredOn(e -> e.bruk() == VilkårsavklaringUtfallUtleder.EtterlysningRelevans.BENYTTET)
+        assertThat(input.etterlysninger()).filteredOn(e -> e.relevans() == VilkårsavklaringUtfallUtleder.EtterlysningRelevans.BENYTTET)
             .singleElement()
             .satisfies(e -> {
                 assertThat(e.status()).isEqualTo(EtterlysningStatus.MOTTATT_SVAR);

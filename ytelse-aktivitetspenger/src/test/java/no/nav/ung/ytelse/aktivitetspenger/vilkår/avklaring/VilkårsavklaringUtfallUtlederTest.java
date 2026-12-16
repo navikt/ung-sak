@@ -183,7 +183,7 @@ class VilkårsavklaringUtfallUtlederTest {
         assertThat(input.etterlysninger()).singleElement().satisfies(e -> {
             assertThat(e.status()).isEqualTo(EtterlysningStatus.UTLØPT);
             assertThat(e.harUttalelse()).isNull();
-            assertThat(e.bruk()).isEqualTo(VilkårsavklaringUtfallUtleder.EtterlysningRelevans.BENYTTET);
+            assertThat(e.relevans()).isEqualTo(VilkårsavklaringUtfallUtleder.EtterlysningRelevans.BENYTTET);
         });
     }
 
@@ -197,7 +197,7 @@ class VilkårsavklaringUtfallUtlederTest {
         assertThat(input.etterlysninger()).singleElement().satisfies(e -> {
             assertThat(e.status()).isEqualTo(EtterlysningStatus.MOTTATT_SVAR);
             assertThat(e.harUttalelse()).isFalse();
-            assertThat(e.bruk()).isEqualTo(VilkårsavklaringUtfallUtleder.EtterlysningRelevans.BENYTTET);
+            assertThat(e.relevans()).isEqualTo(VilkårsavklaringUtfallUtleder.EtterlysningRelevans.BENYTTET);
         });
     }
 
@@ -228,7 +228,7 @@ class VilkårsavklaringUtfallUtlederTest {
             .extracting(VilkårsavklaringUtfallUtleder.EtterlysningRegelInput::grunnlagsreferanse)
             .containsExactly(utdatert.grunnlagsreferanse(), aktiv.grunnlagsreferanse());
         assertThat(input.etterlysninger())
-            .extracting(VilkårsavklaringUtfallUtleder.EtterlysningRegelInput::bruk)
+            .extracting(VilkårsavklaringUtfallUtleder.EtterlysningRegelInput::relevans)
             .containsExactly(VilkårsavklaringUtfallUtleder.EtterlysningRelevans.IGNORERT, VilkårsavklaringUtfallUtleder.EtterlysningRelevans.BENYTTET);
         assertThat(utleder.utledUtfall()).containsExactly(VilkårsavklaringUtfall.AVSLÅS_AUTOMATISK);
     }
@@ -243,7 +243,7 @@ class VilkårsavklaringUtfallUtlederTest {
         var input = utleder.tilRegelInput();
 
         assertThat(input.etterlysninger()).singleElement()
-            .extracting(VilkårsavklaringUtfallUtleder.EtterlysningRegelInput::bruk)
+            .extracting(VilkårsavklaringUtfallUtleder.EtterlysningRegelInput::relevans)
             .isEqualTo(VilkårsavklaringUtfallUtleder.EtterlysningRelevans.IGNORERT);
         assertThat(utleder.utledUtfall()).containsExactly(VilkårsavklaringUtfall.VURDERES_MANUELT_ETTER_AVKLARING);
     }
