@@ -1126,6 +1126,24 @@
         "required" : [ "kilde", "kode", "kodeverk", "navn" ],
         "type" : "object"
       },
+      "ung.kodeverk.KodeverdiSomObjektUng.kodeverk.produksjonsstyring.MerknadType" : {
+        "properties" : {
+          "kilde" : {
+            "$ref" : "#/components/schemas/ung.kodeverk.produksjonsstyring.MerknadType"
+          },
+          "kode" : {
+            "type" : "string"
+          },
+          "kodeverk" : {
+            "type" : "string"
+          },
+          "navn" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "kilde", "kode", "kodeverk", "navn" ],
+        "type" : "object"
+      },
       "ung.kodeverk.KodeverdiSomObjektUng.kodeverk.produksjonsstyring.OppgaveÅrsak" : {
         "properties" : {
           "kilde" : {
@@ -1383,6 +1401,11 @@
         "enum" : [ "K", "M", "-" ],
         "type" : "string",
         "x-enum-varnames" : [ "KVINNE", "MANN", "UDEFINERT" ]
+      },
+      "ung.kodeverk.produksjonsstyring.MerknadType" : {
+        "enum" : [ "HASTESAK", "UTENLANDSSAK" ],
+        "type" : "string",
+        "x-enum-varnames" : [ "HASTESAK", "UTENLANDSSAK" ]
       },
       "ung.kodeverk.produksjonsstyring.OppgaveÅrsak" : {
         "enum" : [ "BEH_SAK", "RV", "GOD_VED", "REG_SOK", "VUR_KONS_YTE", "VUR", "FEILUTBET", "INNH_DOK", "SETTVENT", "-" ],
@@ -6972,6 +6995,15 @@
             },
             "type" : "object"
           },
+          "behandlingMerknadTyper" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ung.kodeverk.KodeverdiSomObjektUng.kodeverk.produksjonsstyring.MerknadType"
+            },
+            "maxItems" : 1000,
+            "minItems" : 1,
+            "type" : "array",
+            "uniqueItems" : true
+          },
           "behandlingResultatTyper" : {
             "items" : {
               "$ref" : "#/components/schemas/ung.kodeverk.KodeverdiSomObjektUng.kodeverk.behandling.BehandlingResultatType"
@@ -7171,7 +7203,7 @@
             "uniqueItems" : true
           }
         },
-        "required" : [ "arbeidTyper", "avslagsårsaker", "avslagårsakerPrVilkårTypeKode", "behandlingResultatTyper", "behandlingStatuser", "behandlingTyper", "behandlingÅrsakTyper", "fagsakStatuser", "fagsakYtelseTyper", "fagsystemer", "historikkAktører", "klageAvvistÅrsaker", "klageMedholdÅrsak", "klagevurderingType", "oppgaveÅrsaker", "overordnetInntektYtelseType", "revurderingVarslingÅrsaker", "skjermlenkeTyper", "språkkoder", "tilbakekrevingVidereBehandlinger", "vedtakResultatTyper", "venteårsaker", "vilkårTyper", "vurderingsÅrsaker", "årsakerTilVurdering" ],
+        "required" : [ "arbeidTyper", "avslagsårsaker", "avslagårsakerPrVilkårTypeKode", "behandlingMerknadTyper", "behandlingResultatTyper", "behandlingStatuser", "behandlingTyper", "behandlingÅrsakTyper", "fagsakStatuser", "fagsakYtelseTyper", "fagsystemer", "historikkAktører", "klageAvvistÅrsaker", "klageMedholdÅrsak", "klagevurderingType", "oppgaveÅrsaker", "overordnetInntektYtelseType", "revurderingVarslingÅrsaker", "skjermlenkeTyper", "språkkoder", "tilbakekrevingVidereBehandlinger", "vedtakResultatTyper", "venteårsaker", "vilkårTyper", "vurderingsÅrsaker", "årsakerTilVurdering" ],
         "type" : "object"
       },
       "ung.sak.web.app.tjenester.kodeverk.dto.VenteårsakSomObjekt" : {
@@ -7200,6 +7232,63 @@
           }
         },
         "required" : [ "kanVelges", "kilde", "kode", "kodeverk", "navn", "ytelseTyper" ],
+        "type" : "object"
+      },
+      "ung.sak.web.app.tjenester.los.dto.EndreMerknadRequest" : {
+        "properties" : {
+          "behandlingUuid" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "fritekst" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "pattern" : "^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Space}]*$",
+            "type" : "string"
+          },
+          "merknadKode" : {
+            "$ref" : "#/components/schemas/ung.kodeverk.produksjonsstyring.MerknadType"
+          }
+        },
+        "required" : [ "behandlingUuid", "fritekst", "merknadKode" ],
+        "type" : "object"
+      },
+      "ung.sak.web.app.tjenester.los.dto.MerknadResponse" : {
+        "properties" : {
+          "hastesak" : {
+            "$ref" : "#/components/schemas/ung.sak.web.app.tjenester.los.dto.MerknadResponse.MerknadRecord"
+          },
+          "utenlandssak" : {
+            "$ref" : "#/components/schemas/ung.sak.web.app.tjenester.los.dto.MerknadResponse.MerknadRecord"
+          }
+        },
+        "required" : [ "hastesak", "utenlandssak" ],
+        "type" : "object"
+      },
+      "ung.sak.web.app.tjenester.los.dto.MerknadResponse.MerknadRecord" : {
+        "properties" : {
+          "aktiv" : {
+            "type" : "boolean"
+          },
+          "fritekst" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ung.sak.web.app.tjenester.los.dto.SlettMerknadRequest" : {
+        "properties" : {
+          "behandlingUuid" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "merknadKode" : {
+            "$ref" : "#/components/schemas/ung.kodeverk.produksjonsstyring.MerknadType"
+          }
+        },
+        "required" : [ "behandlingUuid", "merknadKode" ],
         "type" : "object"
       },
       "ung.sak.web.app.tjenester.microsoftgraph.ForvaltningTestRestTjeneste.SaksbehandlerIdentDto" : {
@@ -10472,6 +10561,111 @@
             "description" : "default response"
           }
         }
+      }
+    },
+    "/api/los/merknad" : {
+      "get" : {
+        "description" : "Henter merknader på behandling",
+        "operationId" : "getMerknad",
+        "parameters" : [ {
+          "description" : "behandlingUUID",
+          "in" : "query",
+          "name" : "behandlingUuid",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "default" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ung.sak.web.app.tjenester.los.dto.MerknadResponse"
+                }
+              }
+            },
+            "description" : "default response"
+          }
+        },
+        "tags" : [ "los" ]
+      },
+      "post" : {
+        "description" : "Lagrer merknad på behandling",
+        "operationId" : "postMerknad",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ung.sak.web.app.tjenester.los.dto.EndreMerknadRequest"
+              }
+            }
+          },
+          "description" : "behandlingUUID"
+        },
+        "responses" : {
+          "default" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "default response"
+          }
+        },
+        "tags" : [ "los" ]
+      }
+    },
+    "/api/los/merknad/fagsak" : {
+      "get" : {
+        "description" : "Henter merknader på fagsak",
+        "operationId" : "getFagsakMerknad",
+        "parameters" : [ {
+          "description" : "SAKSNUMMER",
+          "in" : "query",
+          "name" : "saksnummer",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/ung.sak.kontrakt.behandling.SaksnummerDto"
+          }
+        } ],
+        "responses" : {
+          "default" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ung.sak.web.app.tjenester.los.dto.MerknadResponse"
+                }
+              }
+            },
+            "description" : "default response"
+          }
+        },
+        "tags" : [ "los" ]
+      }
+    },
+    "/api/los/merknad/slett" : {
+      "post" : {
+        "description" : "Fjerner merknad på behandling",
+        "operationId" : "deleteMerknad",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ung.sak.web.app.tjenester.los.dto.SlettMerknadRequest"
+              }
+            }
+          },
+          "description" : "behandlingUUID"
+        },
+        "responses" : {
+          "default" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "default response"
+          }
+        },
+        "tags" : [ "los" ]
       }
     },
     "/api/modia/lenke" : {

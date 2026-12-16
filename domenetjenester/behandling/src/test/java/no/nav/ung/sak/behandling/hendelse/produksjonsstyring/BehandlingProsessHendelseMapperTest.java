@@ -4,9 +4,12 @@ import jakarta.enterprise.inject.Instance;
 import no.nav.ung.kodeverk.behandling.BehandlingStegType;
 import no.nav.ung.kodeverk.behandling.BehandlingType;
 import no.nav.ung.kodeverk.hendelse.EventHendelse;
+import no.nav.ung.kodeverk.produksjonsstyring.MerknadType;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.behandling.klage.KlageRepository;
 import no.nav.ung.sak.behandlingslager.behandling.klage.KlageUtredningEntitet;
+import no.nav.ung.sak.behandlingslager.behandling.merknad.BehandlingMerknadRepository;
+import no.nav.ung.sak.behandlingslager.fagsak.merknad.FagsakMerknadRepository;
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingAnsvarligRepository;
 import no.nav.ung.sak.domene.typer.tid.JsonObjectMapper;
 import no.nav.ung.sak.søknadsfrist.VurderSøknadsfristTjeneste;
@@ -21,6 +24,7 @@ import org.mockito.quality.Strictness;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -40,6 +44,10 @@ class BehandlingProsessHendelseMapperTest {
     private BehandlingAnsvarligRepository behandlingAnsvarligRepository;
     @Mock
     private KlageRepository klageRepository;
+    @Mock
+    private BehandlingMerknadRepository behandlingMerknadRepository;
+    @Mock
+    private FagsakMerknadRepository fagsakMerknadRepository;
 
     private BehandlingProsessHendelseMapper mapper;
     private Behandling behandling;
@@ -47,7 +55,7 @@ class BehandlingProsessHendelseMapperTest {
     @BeforeEach
     void setUp() {
         when(søknadsfristTjenester.select(any(java.lang.annotation.Annotation[].class))).thenReturn(søknadsfristTjenester);
-        mapper = new BehandlingProsessHendelseMapper(søknadsfristTjenester, behandlingAnsvarligRepository, klageRepository);
+        mapper = new BehandlingProsessHendelseMapper(søknadsfristTjenester, behandlingAnsvarligRepository, klageRepository, behandlingMerknadRepository, fagsakMerknadRepository);
         behandling = spy(TestScenarioBuilder.builderMedSøknad().lagMocked());
     }
 
@@ -107,5 +115,24 @@ class BehandlingProsessHendelseMapperTest {
         var dto = mapper.getProduksjonstyringEventDto(EVENT_TID, EventHendelse.BEHANDLINGSKONTROLL_EVENT, behandling, null);
 
         assertThat(dto.getBehandlingSteg()).isNull();
+    }
+
+    @Test
+    void inkludererMerknaderFraBehandlingOgFagsakUtenFritekst() {
+        when(behandlingMerknadRepository.hentMerknadTyper(behandling.getId())).thenReturn(Set.of(MerknadType.HASTESAK));
+        when(fagsakMerknadRepository.hentMerknadTyper(behandling.getFagsak().getId())).thenReturn(Set.of(MerknadType.UTENLANDSSAK));
+
+        var dto = mapper.getProduksjonstyringEventDto(EVENT_TID, EventHendelse.ENDRET_BEHANDLINGMERKNAD, behandling, null);
+
+        assertThat(dto.getMerknader()).containsExactly(MerknadType.HASTESAK, MerknadType.UTENLANDSSAK);
+        var json = JsonObjectMapper.getMapper().valueToTree(dto);
+        assertThat(json.path("merknader").toString()).isEqualTo("[\"HASTESAK\",\"UTENLANDSSAK\"]");
+    }
+
+    @Test
+    void senderTomListeNårDetIkkeFinnesMerknader() {
+        var dto = mapper.getProduksjonstyringEventDto(EVENT_TID, EventHendelse.BEHANDLINGSKONTROLL_EVENT, behandling, null);
+
+        assertThat(dto.getMerknader()).isEmpty();
     }
 }
