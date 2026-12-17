@@ -51,6 +51,11 @@ public class FagsakTjeneste {
         return fagsakRepository.hentForBruker(aktørId);
     }
 
+    public List<Fagsak> finnFagsakerForAktør(AktørId aktørId, List<FagsakYtelseType> ytelseTyper) {
+        return fagsakRepository.hentForBruker(aktørId, ytelseTyper);
+    }
+
+
     public Optional<Fagsak> finnesEnFagsakSomOverlapper(FagsakYtelseType ytelseType, AktørId bruker, LocalDate fom, LocalDate tom) {
         var potensielleFagsaker = fagsakRepository.finnFagsakRelatertTil(ytelseType, bruker, fom, tom);
         if (potensielleFagsaker.isEmpty()) {
