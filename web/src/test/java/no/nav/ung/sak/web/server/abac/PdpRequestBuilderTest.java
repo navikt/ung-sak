@@ -17,7 +17,6 @@ import no.nav.ung.sak.typer.AktørId;
 import no.nav.ung.sak.typer.JournalpostId;
 import no.nav.ung.sak.typer.Saksnummer;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
@@ -134,7 +133,6 @@ public class PdpRequestBuilderTest {
         assertThat(request.getFødselsnumre()).containsOnly(new Fnr(PERSON_0));
     }
 
-    @Disabled("Rød sone (B1): fnr skal med i auditloggen")
     @Test
     public void skal_ta_med_fnr_i_auditloggen() {
         AbacAttributtSamling attributter = byggAbacAttributtSamling();
