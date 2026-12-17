@@ -15,6 +15,7 @@ import no.nav.k9.felles.exception.VLException;
 import no.nav.k9.felles.jpa.TomtResultatException;
 import no.nav.ung.sak.web.app.tjenester.behandling.aksjonspunkt.BehandlingEndretKonfliktException;
 import no.nav.ung.sak.web.server.abac.UkjentAbacVerdiException;
+import no.nav.ung.ytelse.aktivitetspenger.papirsøknad.PapirsøknadAvvistException;
 
 public class KnownExceptionMappers {
 
@@ -33,6 +34,7 @@ public class KnownExceptionMappers {
         register(UnsupportedOperationException.class, new UnsupportedOperationExceptionMapper());
         register(VLException.class, new VLExceptionMapper());
         register(UkjentAbacVerdiException.class, new UkjentAbacVerdiExceptionMapper());
+        register(PapirsøknadAvvistException.class, new PapirsøknadAvvistExceptionMapper());
         register(Throwable.class, new ThrowableExceptionMapper());
     }
 
