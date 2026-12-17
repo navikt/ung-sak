@@ -95,9 +95,9 @@ public class AktivitetspengerPapirSøknadRestTjeneste {
         tags = TAG)
     @BeskyttetRessurs(action = BeskyttetRessursActionType.CREATE, resource = BeskyttetRessursResourceType.DRIFT)
     public RegistrertPapirsøknadDto registrerSøknad(
-        @NotNull @QueryParam("erBosattITrondheim") @Parameter(description = "Bor søkeren i Trondheim kommune?") Boolean erBosattITrondheim,
-        @NotNull @QueryParam("harBoddINorge") @Parameter(description = "Har søkeren bodd sammenhengende i Norge de siste 5 årene?") Boolean harBoddINorge,
-        @NotNull @QueryParam("harJobbetUtenforNorge") @Parameter(description = "Har søkeren jobbet utenfor Norge de siste 5 årene?") Boolean harJobbetUtenforNorge,
+        @NotNull @Valid @QueryParam("erBosattITrondheim") @Parameter(description = "Bor søkeren i Trondheim kommune?") Boolean erBosattITrondheim,
+        @NotNull @Valid @QueryParam("harBoddINorge") @Parameter(description = "Har søkeren bodd sammenhengende i Norge de siste 5 årene?") Boolean harBoddINorge,
+        @NotNull @Valid @QueryParam("harJobbetUtenforNorge") @Parameter(description = "Har søkeren jobbet utenfor Norge de siste 5 årene?") Boolean harJobbetUtenforNorge,
         @NotNull @Valid @TilpassetAbacAttributt(supplierClass = AbacAttributtSupplier.class) RegistrerAktivitetspengerPapirsøknadDto dto) {
         sjekkAtRegistreringErSlåttPå();
         var papirsøknad = new AktivitetspengerPapirsøknad(
