@@ -76,7 +76,8 @@ public class AktivitetspengerPapirSøknadRestTjeneste {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(summary = "Kall 1: journalfører papirsøknaden mot saken",
-        description = "Finner eller oppretter en sak for ikke-digital bruker og journalfører den skannede papirsøknaden mot saken. Du kan trygt kjøre kallet på nytt.",
+        description = "Finner eller oppretter en sak for ikke-digital bruker og journalfører den skannede papirsøknaden mot saken. Du kan trygt kjøre kallet på nytt. "
+            + "Oppgaven i Gosys for papirsøknaden må lukkes manuelt.",
         tags = TAG)
     @BeskyttetRessurs(action = BeskyttetRessursActionType.CREATE, resource = BeskyttetRessursResourceType.DRIFT)
     public SaksnummerDto journalførOriginal(@NotNull @Valid @TilpassetAbacAttributt(supplierClass = AbacAttributtSupplier.class) JournalførAktivitetspengerPapirsøknadDto dto) {

@@ -6,17 +6,12 @@ import no.nav.ung.domenetjenester.arkiv.JournalpostInfo;
 import no.nav.ung.kodeverk.Fagsystem;
 import no.nav.ung.sak.typer.AktørId;
 import no.nav.ung.sak.typer.Saksnummer;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Rød sone: fjern {@code @Disabled} når {@link PapirsøknadJournalpostKontroll} er implementert.
- */
-@Disabled("Rød sone: PapirsøknadJournalpostKontroll er ikke implementert")
 class PapirsøknadJournalpostKontrollTest {
 
     private static final AktørId SØKER = AktørId.dummy();
@@ -51,8 +46,10 @@ class PapirsøknadJournalpostKontrollTest {
     }
 
     @Test
-    void erAlleredeJournalførtMotSaken_gir_konflikt_når_originalen_er_journalført_mot_en_annen_sak() {
-        assertKonflikt(journalpost(SØKER, Journalstatus.JOURNALFOERT, new Saksnummer("ANNEN1")));
+    void erAlleredeJournalførtMotSaken_gir_konflikt_med_saksnummeret_når_originalen_er_journalført_mot_en_annen_sak() {
+        assertThatThrownBy(() -> kontroll.erAlleredeJournalførtMotSaken(journalpost(SØKER, Journalstatus.JOURNALFOERT, new Saksnummer("ANNEN1")), SAKSNUMMER))
+            .isInstanceOfSatisfying(PapirsøknadAvvistException.class, e -> assertThat(e.getÅrsak()).isEqualTo(PapirsøknadAvvistException.Årsak.KONFLIKT))
+            .hasMessageContaining("ANNEN1");
     }
 
     @Test

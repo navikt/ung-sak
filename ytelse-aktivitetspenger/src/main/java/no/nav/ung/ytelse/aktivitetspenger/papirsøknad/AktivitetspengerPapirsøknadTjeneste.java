@@ -62,7 +62,7 @@ public class AktivitetspengerPapirsøknadTjeneste {
 
     static final String PDF_MAL = "punsjet_papirsøknad_aktivitetspenger";
     static final String PDF_MAL_MAPPE = "soknad";
-    static final String KANAL = Kanal.INNSENDT_NAV_ANSATT.name();
+    static final String KANAL = Kanal.NAV_NO.name();
 
     private ArkivTjeneste arkivTjeneste;
     private DokumentArkivTjeneste dokumentArkivTjeneste;

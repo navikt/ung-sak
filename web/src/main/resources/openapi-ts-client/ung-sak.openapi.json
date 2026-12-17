@@ -10950,7 +10950,7 @@
     },
     "/api/papir/aktivitetspenger/journalfor-original" : {
       "post" : {
-        "description" : "Finner eller oppretter en sak for ikke-digital bruker og journalfører den skannede papirsøknaden mot saken. Du kan trygt kjøre kallet på nytt.",
+        "description" : "Finner eller oppretter en sak for ikke-digital bruker og journalfører den skannede papirsøknaden mot saken. Du kan trygt kjøre kallet på nytt. Oppgaven i Gosys for papirsøknaden må lukkes manuelt.",
         "operationId" : "journalførOriginal",
         "requestBody" : {
           "content" : {
