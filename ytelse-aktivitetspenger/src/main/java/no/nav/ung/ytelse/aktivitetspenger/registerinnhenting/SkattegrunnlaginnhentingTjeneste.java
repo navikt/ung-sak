@@ -40,9 +40,11 @@ public class SkattegrunnlaginnhentingTjeneste {
     }
 
     private static int finnSisteÅr(LocalDate førsteSkjæringstidspunkt, LocalDate dagensDato) {
-        var åretFørFørsteSkjæringstidspunkt = førsteSkjæringstidspunkt.getYear() - 1;
+        var skjæringsår = førsteSkjæringstidspunkt.getYear();
+        // Ta med skjæringsåret 2025 for å erstatte 2022 i treårsperioden.
+        var senesteÅr = skjæringsår == 2025 ? skjæringsår : skjæringsår - 1;
         int sisteTilgjengeligeÅr = finnSisteTilgjengeligeÅr(dagensDato);
-        return Math.min(åretFørFørsteSkjæringstidspunkt, sisteTilgjengeligeÅr);
+        return Math.min(senesteÅr, sisteTilgjengeligeÅr);
     }
 
     private static int finnSisteTilgjengeligeÅr(LocalDate dagensDato) {
