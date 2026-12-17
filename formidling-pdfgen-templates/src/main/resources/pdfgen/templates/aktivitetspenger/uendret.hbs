@@ -5,6 +5,10 @@
 
         <p>Vi har vurdert saken din og kommet frem til at du fyller vilkårene og fortsatt får aktivitetspenger.</p>
 
+        {{#if fritekstBrev}}
+            {{safe fritekstBrev}}
+        {{/if}}
+
         {{> aktivitetspenger/footer/hjemmel paragrafer="2–8"}}
 
     {{/felles/seksjon/hoved}}

@@ -66,8 +66,9 @@ class EndringAvslagOpphørTest extends AbstractAktivitetspengerVedtaksbrevInnhol
             .containsHtmlSubSequenceOnce(
                 "<h1>Du får ikke lenger aktivitetspenger</h1>",
                 "Fra " + brevDatoString(scenario.bostedsAvklaringer().getFirst().periode().getFom()) + " får du ikke lenger aktivitetspenger",
-                "For å ha rett til aktivitetspenger må du bo i Trondheim kommune. "
-                    + "Fordi studie- eller arbeidsstedet ditt ligger utenfor Trondheim kommune, får du ikke lenger aktivitetspenger."
+                "For å ha rett til aktivitetspenger må du bo og oppholde deg mesteparten av tiden i Trondheim kommune. "
+                    + "Du har studie- eller arbeidssted utenfor Trondheim kommune, og du oppholder deg ikke i kommunen mesteparten av tiden. "
+                    + "Derfor får du ikke lenger aktivitetspenger."
             );
     }
 
@@ -161,8 +162,9 @@ class EndringAvslagOpphørTest extends AbstractAktivitetspengerVedtaksbrevInnhol
                 "Du får ikke aktivitetspenger i perioden fra "
                     + brevDatoString(scenario.bostedsAvklaringer().getFirst().periode().getFom()) + " til "
                     + brevDatoString(scenario.bostedsAvklaringer().getFirst().periode().getTom()),
-                "For å ha rett til aktivitetspenger må du bo i Trondheim kommune. "
-                    + "Fordi studie- eller arbeidsstedet ditt ligger utenfor Trondheim kommune i denne perioden, får du ikke aktivitetspenger."
+                "For å ha rett til aktivitetspenger må du bo og oppholde deg mesteparten av tiden i Trondheim kommune. "
+                    + "Du har studie- eller arbeidssted utenfor Trondheim kommune, og du oppholder deg ikke i kommunen mesteparten av tiden. "
+                    + "Derfor får du ikke aktivitetspenger i denne perioden."
             );
     }
 
