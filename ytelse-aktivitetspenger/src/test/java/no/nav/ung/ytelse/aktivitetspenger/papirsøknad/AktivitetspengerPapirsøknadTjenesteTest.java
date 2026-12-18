@@ -181,6 +181,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
         OpprettJournalpostRequest request = captor.getValue();
         assertThat(request.tema()).isEqualTo("AVP");
         assertThat(request.kanal()).isEqualTo("NAV_NO");
+        assertThat(request.datoMottatt()).isEqualTo(SØKNADSDATO.atStartOfDay());
         assertThat(request.eksternReferanseId()).isEqualTo("ABC-123-999");
         assertThat(request.journalfoerendeEnhet()).isEqualTo("4863");
         assertThat(request.bruker().id()).isEqualTo(FNR);

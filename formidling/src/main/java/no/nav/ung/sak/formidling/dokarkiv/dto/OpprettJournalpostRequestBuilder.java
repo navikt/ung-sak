@@ -3,6 +3,7 @@ package no.nav.ung.sak.formidling.dokarkiv.dto;
 import no.nav.ung.kodeverk.behandling.BehandlingTema;
 import no.nav.ung.sak.formidling.bestilling.JournalpostType;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public class OpprettJournalpostRequestBuilder {
@@ -13,6 +14,7 @@ public class OpprettJournalpostRequestBuilder {
     private BehandlingTema behandlingstema;
     private String tittel;
     private String kanal;
+    private LocalDateTime datoMottatt;
     private String journalfoerendeEnhet;
     private String eksternReferanseId;
     private List<OpprettJournalpostRequest.Tilleggsopplysning> tilleggsopplysninger;
@@ -54,6 +56,11 @@ public class OpprettJournalpostRequestBuilder {
         return this;
     }
 
+    public OpprettJournalpostRequestBuilder datoMottatt(LocalDateTime datoMottatt) {
+        this.datoMottatt = datoMottatt;
+        return this;
+    }
+
     public OpprettJournalpostRequestBuilder journalfoerendeEnhet(String journalfoerendeEnhet) {
         this.journalfoerendeEnhet = journalfoerendeEnhet;
         return this;
@@ -81,6 +88,6 @@ public class OpprettJournalpostRequestBuilder {
 
     public OpprettJournalpostRequest build() {
         String offisiellKode = behandlingstema != null ? behandlingstema.getOffisiellKode() : null;
-        return new OpprettJournalpostRequest(journalpostType.name(), avsenderMottaker, bruker, tema, offisiellKode, tittel, kanal, journalfoerendeEnhet, eksternReferanseId, tilleggsopplysninger, sak, dokumenter);
+        return new OpprettJournalpostRequest(journalpostType.name(), avsenderMottaker, bruker, tema, offisiellKode, tittel, kanal, datoMottatt, journalfoerendeEnhet, eksternReferanseId, tilleggsopplysninger, sak, dokumenter);
     }
 }

@@ -226,6 +226,7 @@ public class AktivitetspengerPapirsøknadTjeneste {
             .tema(Tema.AVP.name())
             .tittel(tittel)
             .kanal(KANAL)
+            .datoMottatt(papirsøknad.søknadsdato().atStartOfDay())
             .journalfoerendeEnhet(journalførendeEnhet.getEnhetId())
             .eksternReferanseId(eksternReferanseId(papirsøknad))
             .dokumenter(List.of(new OpprettJournalpostRequest.Dokument(
