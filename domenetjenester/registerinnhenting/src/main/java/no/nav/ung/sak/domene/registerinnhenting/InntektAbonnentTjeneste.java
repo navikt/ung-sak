@@ -2,6 +2,8 @@ package no.nav.ung.sak.domene.registerinnhenting;
 
 import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Inject;
+import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
+import no.nav.ung.kodeverk.inntekt.InntektskomponentenInntektsfilter;
 import no.nav.ung.sak.behandling.FagsakTjeneste;
 import no.nav.ung.sak.behandlingslager.fagsak.Fagsak;
 import no.nav.ung.sak.behandlingslager.tilkjentytelse.InntektAbonnement;
@@ -21,8 +23,6 @@ import java.util.Optional;
 @Dependent
 public class InntektAbonnentTjeneste {
 
-    private static final String UNG_INNTEKT_FORMAAL = "Ung";
-    private static final String UNG_INNTEKT_FILTER = "Ung";
     private static final Logger log = LoggerFactory.getLogger(InntektAbonnentTjeneste.class);
 
     private InntektAbonnementRepository inntektAbonnementRepository;
@@ -46,6 +46,14 @@ public class InntektAbonnentTjeneste {
     }
 
     public void opprettAbonnement(AktørId aktørId, Periode periode) {
+        var åpneFagsaker = fagsakTjeneste.finnFagsakerForAktør(aktørId).stream()
+            .filter(Fagsak::erÅpen)
+            .limit(2)
+            .toList();
+        if (åpneFagsaker.size() > 1) {
+            throw new IllegalStateException("Fant flere åpne fagsaker for aktør");
+        }
+
         var eksisterendeAbonnement = inntektAbonnementRepository.hentAbonnementForAktør(aktørId).orElse(null);
         if (eksisterendeAbonnement != null) {
             if (eksisterendeAbonnement.getPeriode().tilPeriode().equals(periode)) {
@@ -58,11 +66,11 @@ public class InntektAbonnentTjeneste {
             }
         }
 
-        var tomFagsakPeriode = fagsakTjeneste.finnFagsakerForAktør(aktørId).stream()
-            .filter(Fagsak::erÅpen)
-            .map(fagsak -> fagsak.getPeriode().getTomDato())
+        Fagsak åpenFagsak = åpneFagsaker.stream()
             .findFirst()
-            .orElseThrow(() -> new IllegalStateException("Fant ingen åpen fagsak med gyldig periode"));
+            .orElseThrow(() -> new IllegalStateException("Fant ingen åpen fagsak"));
+
+        var tomFagsakPeriode = åpenFagsak.getPeriode().getTomDato();
 
         var personIdent = tpsTjeneste.hentFnr(aktørId).orElseThrow();
 
@@ -70,14 +78,30 @@ public class InntektAbonnentTjeneste {
         int bevarlingtidIMåneder = (int) ChronoUnit.MONTHS.between(YearMonth.from(periode.getFom()), YearMonth.now()) + 2;
         long abonnementId = inntektAbonnentKlient.opprettAbonnement(
             personIdent,
-            UNG_INNTEKT_FORMAAL,
-            List.of(UNG_INNTEKT_FILTER),
+            velgRiktigFormål(åpenFagsak.getYtelseType()),
+            velgRiktigFilter(åpenFagsak.getYtelseType()),
             YearMonth.from(periode.getFom()),
             YearMonth.from(periode.getTom()),
             YearMonth.from(tomFagsakPeriode).atEndOfMonth().plusMonths(1), // Lytter på hendelser en måned etter fagsakens tom dato for å fange opp sene inntektsrapporeringer.
             bevarlingtidIMåneder
         );
         inntektAbonnementRepository.lagre(new InntektAbonnement(String.valueOf(abonnementId), aktørId, periode, tomFagsakPeriode));
+    }
+
+    private static List<String> velgRiktigFilter(FagsakYtelseType ytelseType) {
+        return switch (ytelseType) {
+            case UNGDOMSYTELSE -> List.of(InntektskomponentenInntektsfilter.UNG.getOffisiellKode());
+            case AKTIVITETSPENGER -> List.of(InntektskomponentenInntektsfilter.AKTIVITETSPENGER.getOffisiellKode());
+            default -> throw new IllegalArgumentException("Hadde ikke inntektsfilter for ytelse " + ytelseType);
+        };
+    }
+
+    private static String velgRiktigFormål(FagsakYtelseType ytelseType) {
+        return switch (ytelseType) {
+            case UNGDOMSYTELSE -> InntektskomponentenInntektsfilter.UNG.getFormål();
+            case AKTIVITETSPENGER -> InntektskomponentenInntektsfilter.AKTIVITETSPENGER.getFormål();
+            default -> throw new IllegalArgumentException("Hadde ikke inntektsfilter for ytelse " + ytelseType);
+        };
     }
 
     public Optional<Long> hentFørsteSekvensnummer() {
@@ -89,7 +113,11 @@ public class InntektAbonnentTjeneste {
     public List<InntektHendelse> hentNyeInntektHendelser(long startSekvensnummer) {
         log.info("Henter inntektshendelser fra sekvensnummer={}", startSekvensnummer);
 
-        return inntektAbonnentKlient.hentAbonnentHendelser(startSekvensnummer, List.of(UNG_INNTEKT_FILTER)).stream()
+        return inntektAbonnentKlient.hentAbonnentHendelser(startSekvensnummer,
+                List.of(
+                    InntektskomponentenInntektsfilter.UNG.getOffisiellKode(),
+                    InntektskomponentenInntektsfilter.AKTIVITETSPENGER.getOffisiellKode())
+            ).stream()
             .map(InntektHendelseMapper::tilDomene)
             .toList();
     }
@@ -105,7 +133,8 @@ public class InntektAbonnentTjeneste {
         log.info("Avsluttet abonnement med id={}", abonnement.getAbonnementId());
     }
 
-    public record InntektHendelse(Long sekvensnummer, AktørId aktørId, Periode periode) {
+    public record InntektHendelse(Long sekvensnummer, AktørId aktørId, Periode periode,
+                                  List<InntektskomponentenInntektsfilter> påvirketFilter) {
     }
 
     private static class InntektHendelseMapper {
@@ -113,7 +142,8 @@ public class InntektAbonnentTjeneste {
             return new InntektHendelse(
                 hendelse.sekvensnummer(),
                 new AktørId(hendelse.norskident()),
-                new Periode(hendelse.maaned())
+                new Periode(hendelse.maaned()),
+                hendelse.filter().stream().map(InntektskomponentenInntektsfilter::fraOffisiellKode).toList()
             );
         }
     }

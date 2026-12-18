@@ -5,9 +5,11 @@ import jakarta.inject.Inject;
 import no.nav.k9.felles.konfigurasjon.env.Environment;
 import no.nav.k9.felles.konfigurasjon.konfig.KonfigVerdi;
 import no.nav.k9.prosesstask.api.*;
+import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.kodeverk.behandling.aksjonspunkt.AksjonspunktDefinisjon;
 import no.nav.ung.kodeverk.behandling.aksjonspunkt.AksjonspunktStatus;
 import no.nav.ung.kodeverk.behandling.aksjonspunkt.Venteårsak;
+import no.nav.ung.kodeverk.inntekt.InntektskomponentenInntektsfilter;
 import no.nav.ung.sak.behandling.FagsakTjeneste;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepository;
@@ -110,13 +112,21 @@ public class HentInntektHendelserTask implements ProsessTaskHandler {
 
     private List<Behandling> finnRelevanteBehandlinger(List<InntektAbonnentTjeneste.InntektHendelse> nyeInntektHendelser) {
         return nyeInntektHendelser.stream()
-            .flatMap(hendelse -> fagsakTjeneste.finnFagsakerForAktør(hendelse.aktørId()).stream()
+            .flatMap(hendelse -> fagsakTjeneste.finnFagsakerForAktør(hendelse.aktørId(), mapTilYtelseType(hendelse.påvirketFilter())).stream()
                 .filter(Fagsak::erÅpen)
                 .filter(fagsak -> fagsak.getPeriode().overlapper(hendelse.periode().getFom(), hendelse.periode().getTom())))
             .flatMap(fagsak -> behandlingRepository.hentSisteYtelsesBehandlingForFagsakId(fagsak.getId()).stream())
             .filter(this::venterPåInntektUttalelse)
             .distinct()
             .toList();
+    }
+
+    private List<FagsakYtelseType> mapTilYtelseType(List<InntektskomponentenInntektsfilter> påvirketFilter) {
+        return påvirketFilter.stream()
+            .map(filter -> switch (filter) {
+                case UNG -> FagsakYtelseType.UNGDOMSYTELSE;
+                case AKTIVITETSPENGER -> FagsakYtelseType.AKTIVITETSPENGER;
+            }).toList();
     }
 
 
