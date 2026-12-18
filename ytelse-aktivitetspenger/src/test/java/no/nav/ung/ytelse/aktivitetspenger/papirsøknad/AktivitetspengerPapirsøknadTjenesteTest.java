@@ -2,14 +2,11 @@ package no.nav.ung.ytelse.aktivitetspenger.papirsøknad;
 
 import jakarta.enterprise.inject.Instance;
 import no.nav.k9.felles.exception.HttpStatuskodeException;
-import no.nav.k9.felles.exception.ManglerTilgangException;
-import no.nav.k9.felles.integrasjon.saf.Journalstatus;
 import no.nav.k9.søknad.JsonUtils;
 import no.nav.k9.søknad.Søknad;
 import no.nav.ung.domenetjenester.arkiv.ArkivTjeneste;
 import no.nav.ung.domenetjenester.arkiv.JournalpostInfo;
 import no.nav.ung.domenetjenester.arkiv.journal.TilJournalføringTjeneste;
-import no.nav.ung.kodeverk.Fagsystem;
 import no.nav.ung.kodeverk.behandling.BehandlingDel;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.kodeverk.produksjonsstyring.OmrådeTema;
@@ -48,7 +45,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -66,7 +63,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
     private final ArkivTjeneste arkivTjeneste = mock(ArkivTjeneste.class);
     private final DokumentArkivTjeneste dokumentArkivTjeneste = mock(DokumentArkivTjeneste.class);
     private final TilJournalføringTjeneste journalføringTjeneste = mock(TilJournalføringTjeneste.class);
-    private final PapirsøknadJournalpostKontroll journalpostKontroll = new PapirsøknadJournalpostKontroll();
+    private final PapirsøknadJournalpostKontroll journalpostKontroll = mock(PapirsøknadJournalpostKontroll.class);
     private final PersoninfoAdapter personinfoAdapter = mock(PersoninfoAdapter.class);
     private final TpsTjeneste tpsTjeneste = mock(TpsTjeneste.class);
     private final FagsakTjeneste fagsakTjeneste = mock(FagsakTjeneste.class);
@@ -84,9 +81,8 @@ class AktivitetspengerPapirsøknadTjenesteTest {
     void setUp() {
         Instance<SøknadMottakTjeneste> mottakere = mock(Instance.class);
         when(mottakere.get()).thenReturn(søknadMottaker);
-        var papirsøknadFagsakTjeneste = new PapirsøknadFagsakTjeneste(fagsakTjeneste, søknadMottaker, journalpostKontroll, behandlendeEnhetTjeneste);
         tjeneste = new AktivitetspengerPapirsøknadTjeneste(arkivTjeneste, dokumentArkivTjeneste, journalføringTjeneste,
-            journalpostKontroll, personinfoAdapter, tpsTjeneste, papirsøknadFagsakTjeneste, mottakere,
+            journalpostKontroll, personinfoAdapter, tpsTjeneste, fagsakTjeneste, mottakere, behandlendeEnhetTjeneste,
             pdfGenKlient, dokArkivKlient);
 
         when(personinfoAdapter.hentAktørIdForPersonIdent(PersonIdent.fra(FNR))).thenReturn(Optional.of(AKTØR_ID));
@@ -97,10 +93,6 @@ class AktivitetspengerPapirsøknadTjenesteTest {
             .medFødselsdato(LocalDate.of(2000, 1, 1))
             .build()));
         when(arkivTjeneste.hentJournalpostInfo(ORIGINAL)).thenReturn(original);
-        original.setJournalpostId(ORIGINAL.getVerdi());
-        original.setType("I");
-        original.setJournalstatus(Journalstatus.MOTTATT);
-        original.setIdent(AKTØR_ID);
         when(fagsak.getSaksnummer()).thenReturn(SAKSNUMMER);
         when(søknadMottaker.finnEllerOpprettFagsakForIkkeDigitalBruker(FagsakYtelseType.AKTIVITETSPENGER, AKTØR_ID, SØKNADSDATO, null)).thenReturn(fagsak);
         when(fagsakTjeneste.finnesEnFagsakSomOverlapper(eq(FagsakYtelseType.AKTIVITETSPENGER), eq(AKTØR_ID), any(), any())).thenReturn(Optional.of(fagsak));
@@ -111,6 +103,8 @@ class AktivitetspengerPapirsøknadTjenesteTest {
 
     @Test
     void journalførOriginal_oppretter_sak_for_ikke_digital_bruker_og_journalfører_originalen_mot_den() {
+        when(journalpostKontroll.erAlleredeJournalførtMotSaken(original, SAKSNUMMER)).thenReturn(false);
+
         Saksnummer saksnummer = tjeneste.journalførOriginal(PersonIdent.fra(FNR), ORIGINAL, SØKNADSDATO);
 
         assertThat(saksnummer).isEqualTo(SAKSNUMMER);
@@ -120,7 +114,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
 
     @Test
     void journalførOriginal_returnerer_saksnummeret_uten_å_journalføre_på_nytt() {
-        journalførtMot(SAKSNUMMER);
+        when(journalpostKontroll.erAlleredeJournalførtMotSaken(original, SAKSNUMMER)).thenReturn(true);
 
         Saksnummer saksnummer = tjeneste.journalførOriginal(PersonIdent.fra(FNR), ORIGINAL, SØKNADSDATO);
 
@@ -130,18 +124,18 @@ class AktivitetspengerPapirsøknadTjenesteTest {
 
     @Test
     void journalførOriginal_oppretter_ikke_sak_når_originalen_tilhører_en_annen() {
-        original.setIdent(AktørId.dummy());
+        doThrow(new IllegalStateException("annen eier")).when(journalpostKontroll).verifiserEier(original, AKTØR_ID);
 
         assertThatThrownBy(() -> tjeneste.journalførOriginal(PersonIdent.fra(FNR), ORIGINAL, SØKNADSDATO))
-            .isInstanceOf(ManglerTilgangException.class);
+            .hasMessage("annen eier");
         verifyNoInteractions(søknadMottaker, journalføringTjeneste);
     }
 
     @Test
     void hentOriginal_henter_ikke_dokumentet_når_originalen_tilhører_en_annen() {
-        original.setIdent(AktørId.dummy());
+        doThrow(new IllegalStateException("annen eier")).when(journalpostKontroll).verifiserEier(original, AKTØR_ID);
 
-        assertThatThrownBy(() -> tjeneste.hentOriginal(PersonIdent.fra(FNR), ORIGINAL)).isInstanceOf(ManglerTilgangException.class);
+        assertThatThrownBy(() -> tjeneste.hentOriginal(PersonIdent.fra(FNR), ORIGINAL)).hasMessage("annen eier");
         verifyNoInteractions(dokumentArkivTjeneste);
     }
 
@@ -150,7 +144,6 @@ class AktivitetspengerPapirsøknadTjenesteTest {
         var respons = tjeneste.registrerSøknad(papirsøknad(true, false));
 
         assertThat(respons.journalpostId()).isEqualTo("1001");
-        verifyNoInteractions(søknadMottaker, journalføringTjeneste);
         ArgumentCaptor<OpprettJournalpostRequest> captor = ArgumentCaptor.forClass(OpprettJournalpostRequest.class);
         verify(dokArkivKlient).opprettJournalpost(captor.capture());
         OpprettJournalpostRequest request = captor.getValue();
@@ -177,32 +170,20 @@ class AktivitetspengerPapirsøknadTjenesteTest {
     }
 
     @Test
-    void registrerSøknad_oppretter_sak_for_ikke_digital_bruker_før_originalen_er_journalført() {
+    void registrerSøknad_avviser_når_saken_ikke_finnes() {
         when(fagsakTjeneste.finnesEnFagsakSomOverlapper(eq(FagsakYtelseType.AKTIVITETSPENGER), eq(AKTØR_ID), any(), any())).thenReturn(Optional.empty());
 
-        assertThat(tjeneste.registrerSøknad(papirsøknad(true, false)).journalpostId()).isEqualTo("1001");
-
-        var rekkefølge = inOrder(søknadMottaker, dokArkivKlient);
-        rekkefølge.verify(søknadMottaker).finnEllerOpprettFagsakForIkkeDigitalBruker(FagsakYtelseType.AKTIVITETSPENGER, AKTØR_ID, SØKNADSDATO, null);
-        rekkefølge.verify(dokArkivKlient).opprettJournalpost(any());
-        verifyNoInteractions(journalføringTjeneste);
-    }
-
-    @Test
-    void registrerSøknad_avviser_original_som_er_journalført_mot_en_annen_sak() {
-        journalførtMot(new Saksnummer("ANNEN1"));
-
         assertThatThrownBy(() -> tjeneste.registrerSøknad(papirsøknad(true, false)))
-            .isInstanceOfSatisfying(PapirsøknadAvvistException.class, e -> assertThat(e.getÅrsak()).isEqualTo(PapirsøknadAvvistException.Årsak.KONFLIKT));
-        verifyNoInteractions(søknadMottaker, dokArkivKlient);
+            .isInstanceOfSatisfying(PapirsøknadAvvistException.class, e -> assertThat(e.getÅrsak()).isEqualTo(PapirsøknadAvvistException.Årsak.UGYLDIG));
+        verifyNoInteractions(dokArkivKlient);
     }
 
     @Test
-    void registrerSøknad_avviser_original_med_en_annen_eier() {
-        original.setIdent(AktørId.dummy());
+    void registrerSøknad_oppretter_ikke_journalpost_når_originalen_ikke_er_journalført_mot_saken() {
+        doThrow(new IllegalStateException("ikke journalført")).when(journalpostKontroll).verifiserJournalførtMotSaken(original, SAKSNUMMER);
 
-        assertThatThrownBy(() -> tjeneste.registrerSøknad(papirsøknad(true, false))).isInstanceOf(ManglerTilgangException.class);
-        verifyNoInteractions(søknadMottaker, dokArkivKlient);
+        assertThatThrownBy(() -> tjeneste.registrerSøknad(papirsøknad(true, false))).hasMessage("ikke journalført");
+        verifyNoInteractions(dokArkivKlient);
     }
 
     @Test
@@ -211,12 +192,6 @@ class AktivitetspengerPapirsøknadTjenesteTest {
 
         assertThatThrownBy(() -> tjeneste.registrerSøknad(papirsøknad(true, false)))
             .isInstanceOfSatisfying(PapirsøknadAvvistException.class, e -> assertThat(e.getÅrsak()).isEqualTo(PapirsøknadAvvistException.Årsak.KONFLIKT));
-    }
-
-    private void journalførtMot(Saksnummer saksnummer) {
-        original.setJournalstatus(Journalstatus.JOURNALFOERT);
-        original.setFagsakSystem(Fagsystem.UNG_SAK.getOffisiellKode());
-        original.setFagsakId(saksnummer.getVerdi());
     }
 
     private static AktivitetspengerPapirsøknad papirsøknad(boolean harBoddINorge, boolean harJobbetUtenforNorge) {

@@ -6,6 +6,7 @@ import jakarta.inject.Inject;
 import no.nav.k9.felles.exception.HttpStatuskodeException;
 import no.nav.k9.felles.integrasjon.saf.Kanal;
 import no.nav.k9.felles.integrasjon.saf.Tema;
+import no.nav.k9.felles.konfigurasjon.konfig.Tid;
 import no.nav.k9.søknad.JsonUtils;
 import no.nav.k9.søknad.Søknad;
 import no.nav.k9.søknad.felles.Feil;
@@ -13,11 +14,13 @@ import no.nav.k9.søknad.ytelse.aktivitetspenger.v1.AktivitetspengerSøknadValid
 import no.nav.ung.domenetjenester.arkiv.ArkivTjeneste;
 import no.nav.ung.domenetjenester.arkiv.JournalpostInfo;
 import no.nav.ung.domenetjenester.arkiv.journal.TilJournalføringTjeneste;
+import no.nav.ung.kodeverk.behandling.BehandlingDel;
 import no.nav.ung.kodeverk.dokument.ArkivFilType;
 import no.nav.ung.kodeverk.dokument.Brevkode;
 import no.nav.ung.kodeverk.dokument.VariantFormat;
 import no.nav.ung.kodeverk.produksjonsstyring.OmrådeTema;
 import no.nav.ung.kodeverk.produksjonsstyring.OrganisasjonsEnhet;
+import no.nav.ung.sak.behandling.FagsakTjeneste;
 import no.nav.ung.sak.behandlingskontroll.FagsakYtelseTypeRef;
 import no.nav.ung.sak.behandlingslager.aktør.Personinfo;
 import no.nav.ung.sak.behandlingslager.fagsak.Fagsak;
@@ -31,6 +34,7 @@ import no.nav.ung.sak.formidling.dokarkiv.dto.OpprettJournalpostRequestBuilder;
 import no.nav.ung.sak.formidling.dokarkiv.dto.OpprettJournalpostResponse;
 import no.nav.ung.sak.formidling.pdfgen.PdfGenKlient;
 import no.nav.ung.sak.mottak.SøknadMottakTjeneste;
+import no.nav.ung.sak.produksjonsstyring.behandlingenhet.BehandlendeEnhetTjeneste;
 import no.nav.ung.sak.typer.AktørId;
 import no.nav.ung.sak.typer.JournalpostId;
 import no.nav.ung.sak.typer.PersonIdent;
@@ -66,8 +70,9 @@ public class AktivitetspengerPapirsøknadTjeneste {
     private PapirsøknadJournalpostKontroll journalpostKontroll;
     private PersoninfoAdapter personinfoAdapter;
     private TpsTjeneste tpsTjeneste;
-    private PapirsøknadFagsakTjeneste papirsøknadFagsakTjeneste;
+    private FagsakTjeneste fagsakTjeneste;
     private SøknadMottakTjeneste søknadMottaker;
+    private BehandlendeEnhetTjeneste behandlendeEnhetTjeneste;
     private PdfGenKlient pdfGenKlient;
     private DokArkivKlient dokArkivKlient;
 
@@ -82,8 +87,9 @@ public class AktivitetspengerPapirsøknadTjeneste {
                                                PapirsøknadJournalpostKontroll journalpostKontroll,
                                                PersoninfoAdapter personinfoAdapter,
                                                TpsTjeneste tpsTjeneste,
-                                               PapirsøknadFagsakTjeneste papirsøknadFagsakTjeneste,
+                                               FagsakTjeneste fagsakTjeneste,
                                                @FagsakYtelseTypeRef(AKTIVITETSPENGER) Instance<SøknadMottakTjeneste> søknadMottaker,
+                                               BehandlendeEnhetTjeneste behandlendeEnhetTjeneste,
                                                PdfGenKlient pdfGenKlient,
                                                DokArkivKlient dokArkivKlient) {
         this.arkivTjeneste = arkivTjeneste;
@@ -92,8 +98,9 @@ public class AktivitetspengerPapirsøknadTjeneste {
         this.journalpostKontroll = journalpostKontroll;
         this.personinfoAdapter = personinfoAdapter;
         this.tpsTjeneste = tpsTjeneste;
-        this.papirsøknadFagsakTjeneste = papirsøknadFagsakTjeneste;
+        this.fagsakTjeneste = fagsakTjeneste;
         this.søknadMottaker = søknadMottaker.get();
+        this.behandlendeEnhetTjeneste = behandlendeEnhetTjeneste;
         this.pdfGenKlient = pdfGenKlient;
         this.dokArkivKlient = dokArkivKlient;
     }
@@ -121,7 +128,7 @@ public class AktivitetspengerPapirsøknadTjeneste {
         Fagsak fagsak = søknadMottaker.finnEllerOpprettFagsakForIkkeDigitalBruker(AKTIVITETSPENGER, aktørId, søknadsdato, null);
         Saksnummer saksnummer = fagsak.getSaksnummer();
 
-        if (journalpostKontroll.erAlleredeJournalførtMotSaken(original, Optional.of(saksnummer))) {
+        if (journalpostKontroll.erAlleredeJournalførtMotSaken(original, saksnummer)) {
             LOG.info("Papirsøknad AVP: originalen er allerede journalført mot saken. saksnummer={}, journalpostId={}", saksnummer, journalpostId.getVerdi());
             return saksnummer;
         }
@@ -138,16 +145,18 @@ public class AktivitetspengerPapirsøknadTjeneste {
 
         Personinfo personinfo = tpsTjeneste.hentBrukerForFnr(papirsøknad.søker(), AKTIVITETSPENGER)
             .orElseThrow(() -> new PapirsøknadAvvistException(UGYLDIG, "Finner ikke personen i PDL."));
-        AktørId aktørId = personinfo.getAktørId();
+        Fagsak fagsak = fagsakTjeneste.finnesEnFagsakSomOverlapper(AKTIVITETSPENGER, personinfo.getAktørId(), Tid.TIDENES_BEGYNNELSE, Tid.TIDENES_ENDE)
+            .orElseThrow(() -> new PapirsøknadAvvistException(UGYLDIG, "Finner ingen sak om aktivitetspenger. Journalfør papirsøknaden først."));
         JournalpostInfo original = arkivTjeneste.hentJournalpostInfo(papirsøknad.originalJournalpostId());
-        journalpostKontroll.verifiserEier(original, aktørId);
+        journalpostKontroll.verifiserJournalførtMotSaken(original, fagsak.getSaksnummer());
+
+        OrganisasjonsEnhet journalførendeEnhet = behandlendeEnhetTjeneste.finnBehandlendeEnhetFor(fagsak, BehandlingDel.SENTRAL);
         byte[] pdf = lagPdf(papirsøknad, personinfo.getNavn());
         byte[] json = JsonUtils.toString(søknad).getBytes(StandardCharsets.UTF_8);
-        var saksopplysninger = papirsøknadFagsakTjeneste.klargjørForRegistrering(aktørId, papirsøknad.søknadsdato(), original);
 
-        OpprettJournalpostResponse respons = opprettJournalpost(papirsøknad, personinfo.getNavn(), saksopplysninger.journalførendeEnhet(), pdf, json, saksopplysninger.saksnummer());
+        OpprettJournalpostResponse respons = opprettJournalpost(papirsøknad, personinfo.getNavn(), journalførendeEnhet, pdf, json, fagsak.getSaksnummer());
         LOG.info("Papirsøknad AVP registrert. saksnummer={}, originalJournalpostId={}, nyJournalpostId={}, porten={}",
-            saksopplysninger.saksnummer(), papirsøknad.originalJournalpostId().getVerdi(), respons.journalpostId(), papirsøknad.portenReferanse());
+            fagsak.getSaksnummer(), papirsøknad.originalJournalpostId().getVerdi(), respons.journalpostId(), papirsøknad.portenReferanse());
         return respons;
     }
 

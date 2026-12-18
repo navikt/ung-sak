@@ -12,6 +12,7 @@ import no.nav.ung.sak.typer.Saksnummer;
 import java.util.Optional;
 
 import static no.nav.ung.ytelse.aktivitetspenger.papirsøknad.PapirsøknadAvvistException.Årsak.KONFLIKT;
+import static no.nav.ung.ytelse.aktivitetspenger.papirsøknad.PapirsøknadAvvistException.Årsak.UGYLDIG;
 
 /**
  * Kontroller av den skannede papirsøknaden før den vises, journalføres eller kobles til en registrert søknad.
@@ -34,26 +35,37 @@ public class PapirsøknadJournalpostKontroll {
      * allerede er journalført mot den samme saken. Alt annet gir konflikt, siden {@code TilJournalføringTjeneste}
      * ellers ville overskrevet bruker og sak på journalposten.
      */
-    public boolean erAlleredeJournalførtMotSaken(JournalpostInfo original, Optional<Saksnummer> saksnummer) {
+    public boolean erAlleredeJournalførtMotSaken(JournalpostInfo original, Saksnummer saksnummer) {
         if (!Journalposttype.I.name().equals(original.getType())) {
             throw new PapirsøknadAvvistException(KONFLIKT, "Journalpost " + original.getJournalpostId() + " er ikke inngående.");
         }
         if (original.getJournalstatus() == Journalstatus.MOTTATT) {
             return false;
         }
-        if (original.getJournalstatus() == Journalstatus.JOURNALFOERT
-            && erJournalførtIUngSak(original)
-            && saksnummer.map(Saksnummer::getVerdi).equals(original.getFagsakId())) {
+        if (erJournalførtMotSaken(original, saksnummer)) {
             return true;
         }
         String melding = "Journalpost " + original.getJournalpostId() + " har status " + original.getJournalstatus()
-            + " og kan ikke brukes i denne papirsøknaden.";
+            + " og kan ikke journalføres mot sak " + saksnummer.getVerdi() + ".";
         if (erJournalførtIUngSak(original)) {
             melding += " Den er journalført mot sak " + original.getFagsakId().orElseThrow() + ".";
         } else if (original.getFagsakId().isPresent()) {
             melding += " Den er journalført mot en sak i et annet fagsystem.";
         }
         throw new PapirsøknadAvvistException(KONFLIKT, melding);
+    }
+
+    public void verifiserJournalførtMotSaken(JournalpostInfo original, Saksnummer saksnummer) {
+        if (!erJournalførtMotSaken(original, saksnummer)) {
+            throw new PapirsøknadAvvistException(UGYLDIG, "Papirsøknaden i journalpost " + original.getJournalpostId()
+                + " er ikke journalført mot sak " + saksnummer.getVerdi() + ". Journalfør papirsøknaden først.");
+        }
+    }
+
+    private static boolean erJournalførtMotSaken(JournalpostInfo journalpost, Saksnummer saksnummer) {
+        return journalpost.getJournalstatus() == Journalstatus.JOURNALFOERT
+            && erJournalførtIUngSak(journalpost)
+            && journalpost.getFagsakId().filter(saksnummer.getVerdi()::equals).isPresent();
     }
 
     private static boolean erJournalførtIUngSak(JournalpostInfo journalpost) {
