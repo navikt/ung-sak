@@ -68,6 +68,12 @@
 - Toggle `AKTIVITETSPENGER_MIKROFRONTEND_ENABLED` (default av). På i `dev-gcp` og prod; av i `app-vtp.properties` til en verdikjedetest finnes.
 - Ingen automatisk deaktivering — deaktivering skjer kun manuelt via forvaltning i ung-brukerdialog-api (`POST /forvaltning/sak/mikrofrontend/aktivitetspenger/{aktiver,deaktiver}` med fnr og begrunnelse, DRIFT-tilgang; fnr slås opp til aktørId i PDL og lagres ikke). Samme endepunkt brukes til etterfylling av eksisterende fagsaker. Endret aktørId støttes ikke foreløpig.
 
+## Domain Notes: Merknader til LOS (hastesak m.fl.)
+- Portert fra k9-sak med samme kontrakt: `LosRestTjeneste` (`GET/POST /los/merknad`, `GET /los/merknad/fagsak`, `POST /los/merknad/slett`) og `LosMerknadTjeneste`. Endepunktene har `READ` på `FAGSAK`, slik at veileder også har tilgang (som i k9-sak).
+- `MerknadType` (`HASTESAK` på behandling; `UTENLANDSSAK` på fagsak) lagres i `behandling_merknad`/`fagsak_merknad`, én aktiv rad per type (unik partiell indeks).
+- Lagring og fjerning tar samme pessimistiske fagsakslås før merknadene leses. Låsen holdes til REST-transaksjonen som også lagrer LOS-hendelsen, er ferdig.
+- Endret sett av merknadstyper gir `ENDRET_BEHANDLINGMERKNAD` til LOS via `PubliserEventTask` (samme gruppe/sekvens som andre LOS-hendelser). `BehandlingProsessHendelse.merknader` inneholder kun typene. Friteksten sendes aldri til LOS, og endret fritekst alene gir ingen hendelse.
+
 ## Domain Notes: Vedtaksbrev-resultat
 - Brev-genereringen har ingen resultatklassifisering (tidligere `DetaljertResultatType`). `DefaultDetaljertResultatTidslinjeUtleder` (felles for begge ytelser) produserer kun en tynn grunnlagstidslinje av `DetaljertResultat` (behandlingsårsaker, avslåtte/ikke-vurderte vilkår, tilkjent ytelse, `vurderesIBehandlingen`), og hver brev-strategi utleder selv om den er relevant.
 - Grunnlaget krysses (`CROSS_JOIN`) med hele vilkårstidslinjen, så perioder utenfor vurdering er også med — med tomt årsaks-sett og `tilVurdering=false`. Typen `DetaljertResultatTidslinje` gjør skillet eksplisitt: `tilVurdering()` er normalen, `heleBildet()` brukes **kun** av avslagsstrategiene (som må kunne skille fullt avslag fra delvis). `harÅrsak(...)` spør alltid periodene til vurdering.
