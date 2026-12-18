@@ -24,16 +24,12 @@ public class AktivitetspengerPapirsøknadMapper {
     }
 
     public static Søknad tilSøknad(AktivitetspengerPapirsøknad papirsøknad) {
-        return tilSøknad(papirsøknad, SøknadId.of(UUID.randomUUID().toString()));
-    }
-
-    static Søknad tilSøknad(AktivitetspengerPapirsøknad papirsøknad, SøknadId søknadId) {
         return new Søknad()
             .medVersjon(Versjon.of("1.0.0"))
             .medMottattDato(papirsøknad.søknadsdato().atStartOfDay(NORSK_TIDSSONE))
             .medSpråk(Språk.NORSK_BOKMÅL)
             .medKildesystem(Kildesystem.PUNSJ)
-            .medSøknadId(søknadId)
+            .medSøknadId(SøknadId.of(UUID.randomUUID().toString()))
             .medSøker(new Søker(NorskIdentitetsnummer.of(papirsøknad.søker().getIdent())))
             .medJournalpost(new Journalpost()
                 .medJournalpostId(papirsøknad.originalJournalpostId().getVerdi())

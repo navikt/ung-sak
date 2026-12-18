@@ -14,12 +14,10 @@ import no.nav.k9.søknad.felles.Feil;
 import no.nav.k9.søknad.ytelse.aktivitetspenger.v1.AktivitetspengerSøknadValidator;
 import no.nav.ung.domenetjenester.arkiv.ArkivTjeneste;
 import no.nav.ung.domenetjenester.arkiv.JournalpostInfo;
-import no.nav.ung.domenetjenester.arkiv.dok.DokTjeneste;
 import no.nav.ung.domenetjenester.arkiv.journal.TilJournalføringTjeneste;
 import no.nav.ung.kodeverk.behandling.BehandlingDel;
 import no.nav.ung.kodeverk.dokument.ArkivFilType;
 import no.nav.ung.kodeverk.dokument.Brevkode;
-import no.nav.ung.kodeverk.dokument.DokumentStatus;
 import no.nav.ung.kodeverk.dokument.VariantFormat;
 import no.nav.ung.kodeverk.produksjonsstyring.OmrådeTema;
 import no.nav.ung.kodeverk.produksjonsstyring.OrganisasjonsEnhet;
@@ -27,8 +25,6 @@ import no.nav.ung.sak.behandling.FagsakTjeneste;
 import no.nav.ung.sak.behandlingskontroll.FagsakYtelseTypeRef;
 import no.nav.ung.sak.behandlingslager.aktør.Personinfo;
 import no.nav.ung.sak.behandlingslager.fagsak.Fagsak;
-import no.nav.ung.sak.behandlingslager.fagsak.FagsakLåsRepository;
-import no.nav.ung.sak.behandlingslager.behandling.motattdokument.MottatteDokumentRepository;
 import no.nav.ung.sak.dokument.arkiv.DokumentArkivTjeneste;
 import no.nav.ung.sak.domene.person.pdl.PersoninfoAdapter;
 import no.nav.ung.sak.domene.person.tps.TpsTjeneste;
@@ -39,8 +35,6 @@ import no.nav.ung.sak.formidling.dokarkiv.dto.OpprettJournalpostRequestBuilder;
 import no.nav.ung.sak.formidling.dokarkiv.dto.OpprettJournalpostResponse;
 import no.nav.ung.sak.formidling.pdfgen.PdfGenKlient;
 import no.nav.ung.sak.mottak.SøknadMottakTjeneste;
-import no.nav.ung.sak.mottak.dokumentmottak.InngåendeSaksdokument;
-import no.nav.ung.sak.mottak.dokumentmottak.SaksbehandlingDokumentmottakTjeneste;
 import no.nav.ung.sak.produksjonsstyring.behandlingenhet.BehandlendeEnhetTjeneste;
 import no.nav.ung.sak.typer.AktørId;
 import no.nav.ung.sak.typer.JournalpostId;
@@ -57,7 +51,6 @@ import java.util.stream.Collectors;
 
 import static no.nav.ung.kodeverk.behandling.FagsakYtelseType.AKTIVITETSPENGER;
 import static no.nav.ung.ytelse.aktivitetspenger.papirsøknad.PapirsøknadAvvistException.Årsak.KONFLIKT;
-import static no.nav.ung.ytelse.aktivitetspenger.papirsøknad.PapirsøknadAvvistException.Årsak.REGISTRERING_FEILET;
 import static no.nav.ung.ytelse.aktivitetspenger.papirsøknad.PapirsøknadAvvistException.Årsak.UGYLDIG;
 
 /**
@@ -83,9 +76,6 @@ public class AktivitetspengerPapirsøknadTjeneste {
     private BehandlendeEnhetTjeneste behandlendeEnhetTjeneste;
     private PdfGenKlient pdfGenKlient;
     private DokArkivKlient dokArkivKlient;
-    private SaksbehandlingDokumentmottakTjeneste dokumentmottakTjeneste;
-    private MottatteDokumentRepository mottatteDokumentRepository;
-    private FagsakLåsRepository fagsakLåsRepository;
 
     public AktivitetspengerPapirsøknadTjeneste() {
         // CDI
@@ -102,10 +92,7 @@ public class AktivitetspengerPapirsøknadTjeneste {
                                                @FagsakYtelseTypeRef(AKTIVITETSPENGER) Instance<SøknadMottakTjeneste> søknadMottaker,
                                                BehandlendeEnhetTjeneste behandlendeEnhetTjeneste,
                                                PdfGenKlient pdfGenKlient,
-                                               DokArkivKlient dokArkivKlient,
-                                               SaksbehandlingDokumentmottakTjeneste dokumentmottakTjeneste,
-                                               MottatteDokumentRepository mottatteDokumentRepository,
-                                               FagsakLåsRepository fagsakLåsRepository) {
+                                               DokArkivKlient dokArkivKlient) {
         this.arkivTjeneste = arkivTjeneste;
         this.dokumentArkivTjeneste = dokumentArkivTjeneste;
         this.journalføringTjeneste = journalføringTjeneste;
@@ -117,9 +104,6 @@ public class AktivitetspengerPapirsøknadTjeneste {
         this.behandlendeEnhetTjeneste = behandlendeEnhetTjeneste;
         this.pdfGenKlient = pdfGenKlient;
         this.dokArkivKlient = dokArkivKlient;
-        this.dokumentmottakTjeneste = dokumentmottakTjeneste;
-        this.mottatteDokumentRepository = mottatteDokumentRepository;
-        this.fagsakLåsRepository = fagsakLåsRepository;
     }
 
     public PapirsøknadDokument hentOriginal(PersonIdent søker, JournalpostId journalpostId) {
@@ -167,91 +151,25 @@ public class AktivitetspengerPapirsøknadTjeneste {
     }
 
     public OpprettJournalpostResponse registrerSøknad(AktivitetspengerPapirsøknad papirsøknad) {
-        return registrerSøknad(papirsøknad, null);
-    }
-
-    public OpprettJournalpostResponse registrerSøknad(AktivitetspengerPapirsøknad papirsøknad, JournalpostId strukturertJournalpostId) {
         validerStøttetKombinasjon(papirsøknad);
+        Søknad søknad = AktivitetspengerPapirsøknadMapper.tilSøknad(papirsøknad);
+        validerSøknad(søknad);
 
         Personinfo personinfo = tpsTjeneste.hentBrukerForFnr(papirsøknad.søker(), AKTIVITETSPENGER)
             .orElseThrow(() -> new PapirsøknadAvvistException(UGYLDIG, "Finner ikke personen i PDL."));
         Fagsak fagsak = fagsakTjeneste.finnesEnFagsakSomOverlapper(AKTIVITETSPENGER, personinfo.getAktørId(), Tid.TIDENES_BEGYNNELSE, Tid.TIDENES_ENDE)
             .orElseThrow(() -> new PapirsøknadAvvistException(UGYLDIG, "Finner ingen sak om aktivitetspenger. Journalfør papirsøknaden først."));
         JournalpostInfo original = arkivTjeneste.hentJournalpostInfo(papirsøknad.originalJournalpostId());
-        journalpostKontroll.verifiserEier(original, personinfo.getAktørId());
         journalpostKontroll.verifiserJournalførtMotSaken(original, fagsak.getSaksnummer());
 
-        if (strukturertJournalpostId != null) {
-            return gjenoppta(papirsøknad, strukturertJournalpostId, fagsak, personinfo.getAktørId());
-        }
-
-        Søknad søknad = AktivitetspengerPapirsøknadMapper.tilSøknad(papirsøknad);
-        validerSøknad(søknad);
+        OrganisasjonsEnhet journalførendeEnhet = behandlendeEnhetTjeneste.finnBehandlendeEnhetFor(fagsak, BehandlingDel.SENTRAL);
         byte[] pdf = lagPdf(papirsøknad, personinfo.getNavn());
-        String json = JsonUtils.toString(søknad);
+        byte[] json = JsonUtils.toString(søknad).getBytes(StandardCharsets.UTF_8);
 
-        OpprettJournalpostResponse respons = opprettJournalpost(papirsøknad, personinfo.getNavn(), pdf,
-            json.getBytes(StandardCharsets.UTF_8), fagsak.getSaksnummer());
-        if (respons == null || respons.journalpostId() == null || !JournalpostId.erGyldig(respons.journalpostId())) {
-            throw new PapirsøknadAvvistException(REGISTRERING_FEILET,
-                "Dokarkiv returnerte ingen gyldig journalpostId. Finn journalposten i arkivet før du gjenopptar registreringen.");
-        }
-        JournalpostId journalpostId = new JournalpostId(respons.journalpostId());
-        if (!respons.journalpostferdigstilt()) {
-            throw registreringFeilet(journalpostId);
-        }
-        mottaSøknad(fagsak, journalpostId, json, papirsøknad.søknadsdato());
+        OpprettJournalpostResponse respons = opprettJournalpost(papirsøknad, personinfo.getNavn(), journalførendeEnhet, pdf, json, fagsak.getSaksnummer());
         LOG.info("Papirsøknad AVP registrert. saksnummer={}, originalJournalpostId={}, nyJournalpostId={}, porten={}",
             fagsak.getSaksnummer(), papirsøknad.originalJournalpostId().getVerdi(), respons.journalpostId(), papirsøknad.portenReferanse());
         return respons;
-    }
-
-    private OpprettJournalpostResponse gjenoppta(AktivitetspengerPapirsøknad papirsøknad, JournalpostId journalpostId,
-                                                 Fagsak fagsak, AktørId aktørId) {
-        var journalpost = arkivTjeneste.hentJournalpostInfo(journalpostId);
-        journalpostKontroll.verifiserStrukturertSøknad(journalpost, aktørId, fagsak.getSaksnummer(), papirsøknad);
-        if (journalpost.getJournalstatus() == Journalstatus.MOTTATT) {
-            try {
-                journalføringTjeneste.tilJournalføring(journalpostId, Optional.of(fagsak.getSaksnummer().getVerdi()), OmrådeTema.AVP, aktørId.getAktørId());
-                journalpostKontroll.verifiserJournalførtMotSaken(arkivTjeneste.hentJournalpostInfo(journalpostId), fagsak.getSaksnummer());
-            } catch (RuntimeException e) {
-                throw registreringFeilet(journalpostId);
-            }
-        }
-        mottaSøknad(fagsak, journalpostId, journalpost.getStrukturertPayload(), papirsøknad.søknadsdato());
-        return new OpprettJournalpostResponse(journalpostId.getVerdi(), List.of(), true, null);
-    }
-
-    private void mottaSøknad(Fagsak fagsak, JournalpostId journalpostId, String json, LocalDate mottattDato) {
-        try {
-            var eksisterende = mottatteDokumentRepository.hentMottatteDokument(fagsak.getId(), List.of(journalpostId), DokumentStatus.values());
-            if (eksisterende.stream().anyMatch(d -> d.getType() != Brevkode.AKTIVITETSPENGER_SOKNAD
-                || d.getStatus() == DokumentStatus.UGYLDIG || d.getStatus() == DokumentStatus.HENLAGT)) {
-                throw new PapirsøknadAvvistException(KONFLIKT, "Journalpost " + journalpostId.getVerdi()
-                    + " er allerede registrert med en annen dokumenttype, som ugyldig eller henlagt. Den må følges opp manuelt.");
-            }
-            if (eksisterende.isEmpty()) {
-                dokumentmottakTjeneste.dokumenterAnkommet(List.of(InngåendeSaksdokument.builder()
-                    .medFagsak(fagsak.getId(), AKTIVITETSPENGER)
-                    .medType(Brevkode.AKTIVITETSPENGER_SOKNAD)
-                    .medJournalpostId(journalpostId)
-                    .medElektroniskSøknad(true)
-                    .medPayload(json)
-                    .medForsendelseMottatt(mottattDato)
-                    .medForsendelseMottatt(mottattDato.atStartOfDay())
-                    .build()));
-            }
-        } catch (PapirsøknadAvvistException e) {
-            throw e;
-        } catch (RuntimeException e) {
-            throw registreringFeilet(journalpostId);
-        }
-    }
-
-    private static PapirsøknadAvvistException registreringFeilet(JournalpostId journalpostId) {
-        return new PapirsøknadAvvistException(REGISTRERING_FEILET, "Registreringen av journalpost " + journalpostId.getVerdi()
-            + " er ikke fullført. Gjenoppta med strukturertJournalpostId=" + journalpostId.getVerdi()
-            + ". Ikke opprett en ny journalpost.");
     }
 
     static String eksternReferanseId(AktivitetspengerPapirsøknad papirsøknad) {
@@ -293,6 +211,7 @@ public class AktivitetspengerPapirsøknadTjeneste {
 
     private OpprettJournalpostResponse opprettJournalpost(AktivitetspengerPapirsøknad papirsøknad,
                                                           String søkerNavn,
+                                                          OrganisasjonsEnhet journalførendeEnhet,
                                                           byte[] pdf,
                                                           byte[] json,
                                                           Saksnummer saksnummer) {
@@ -308,8 +227,7 @@ public class AktivitetspengerPapirsøknadTjeneste {
             .tittel(tittel)
             .kanal(KANAL)
             .datoMottatt(papirsøknad.søknadsdato().atStartOfDay())
-            .journalfoerendeEnhet(DokTjeneste.MASKINELL_JOURNALFØRENDE_ENHET)
-            .sak(OpprettJournalpostRequest.Sak.forSaksnummer(saksnummer.getVerdi()))
+            .journalfoerendeEnhet(journalførendeEnhet.getEnhetId())
             .eksternReferanseId(eksternReferanseId(papirsøknad))
             .dokumenter(List.of(new OpprettJournalpostRequest.Dokument(
                 tittel,
@@ -322,14 +240,13 @@ public class AktivitetspengerPapirsøknadTjeneste {
             .build();
 
         try {
-            return dokArkivKlient.opprettJournalpostOgFerdigstill(request);
+            return dokArkivKlient.opprettJournalpost(request);
         } catch (HttpStatuskodeException e) {
             if (e.getHttpStatuskode() == 409) {
                 LOG.warn("Papirsøknad AVP er allerede registrert. saksnummer={}, originalJournalpostId={}, porten={}",
                     saksnummer, papirsøknad.originalJournalpostId().getVerdi(), papirsøknad.portenReferanse());
                 throw new PapirsøknadAvvistException(KONFLIKT, "Papirsøknaden i journalpost " + papirsøknad.originalJournalpostId().getVerdi()
-                    + " er allerede opprettet for Porten-sak " + papirsøknad.portenReferanse()
-                    + ". Det betyr ikke at søknaden er mottatt i ung-sak. Finn den strukturerte journalposten i arkivet og gjenoppta med strukturertJournalpostId.");
+                    + " er allerede registrert for Porten-sak " + papirsøknad.portenReferanse() + ".");
             }
             throw e;
         }

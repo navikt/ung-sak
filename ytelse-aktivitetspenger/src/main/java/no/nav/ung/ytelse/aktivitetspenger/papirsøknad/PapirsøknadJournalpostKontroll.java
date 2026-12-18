@@ -4,13 +4,8 @@ import jakarta.enterprise.context.Dependent;
 import no.nav.k9.felles.exception.ManglerTilgangException;
 import no.nav.k9.felles.integrasjon.saf.Journalposttype;
 import no.nav.k9.felles.integrasjon.saf.Journalstatus;
-import no.nav.k9.felles.integrasjon.saf.Tema;
-import no.nav.k9.søknad.JsonUtils;
-import no.nav.k9.søknad.Søknad;
-import no.nav.k9.søknad.ytelse.aktivitetspenger.v1.AktivitetspengerSøknadValidator;
 import no.nav.ung.domenetjenester.arkiv.JournalpostInfo;
 import no.nav.ung.kodeverk.Fagsystem;
-import no.nav.ung.kodeverk.dokument.Brevkode;
 import no.nav.ung.sak.typer.AktørId;
 import no.nav.ung.sak.typer.Saksnummer;
 
@@ -68,32 +63,6 @@ public class PapirsøknadJournalpostKontroll {
         if (!erJournalførtMotSaken(original, saksnummer)) {
             throw new PapirsøknadAvvistException(UGYLDIG, "Papirsøknaden i journalpost " + original.getJournalpostId()
                 + " er ikke journalført mot sak " + saksnummer.getVerdi() + ". Journalfør papirsøknaden først.");
-        }
-    }
-
-    public void verifiserStrukturertSøknad(JournalpostInfo journalpost, AktørId søker, Saksnummer saksnummer,
-                                          AktivitetspengerPapirsøknad papirsøknad) {
-        if (journalpost.getAktørId().filter(søker::equals).isEmpty()
-            || !erJournalførtIUngSak(journalpost)
-            || journalpost.getFagsakId().filter(saksnummer.getVerdi()::equals).isEmpty()
-            || !Journalposttype.I.name().equals(journalpost.getType())
-            || journalpost.getTema() != Tema.AVP
-            || !Brevkode.AKTIVITETSPENGER_SOKNAD.getOffisiellKode().equals(journalpost.getBrevkode())
-            || (journalpost.getJournalstatus() != Journalstatus.MOTTATT && journalpost.getJournalstatus() != Journalstatus.JOURNALFOERT)) {
-            throw new PapirsøknadAvvistException(KONFLIKT, "Journalposten kan ikke brukes til å gjenoppta denne papirsøknaden. Kontroller eier, sak og journalstatus.");
-        }
-
-        try {
-            Søknad arkivert = JsonUtils.fromString(journalpost.getStrukturertPayload(), Søknad.class);
-            var forventet = AktivitetspengerPapirsøknadMapper.tilSøknad(papirsøknad, arkivert.getSøknadId());
-            if (arkivert.getSøknadId() == null
-                || !new AktivitetspengerSøknadValidator().valider(arkivert).isEmpty()
-                || !JsonUtils.toString(forventet).equals(JsonUtils.toString(arkivert))) {
-                throw new IllegalArgumentException("Avvik i arkivert søknad");
-            }
-        } catch (RuntimeException e) {
-            // Parserfeil kan inneholde personopplysninger. Ikke viderefør dem til svar eller logger.
-            throw new PapirsøknadAvvistException(KONFLIKT, "Arkivert søknad mangler, er ugyldig eller avviker fra opplysningene i forespørselen.");
         }
     }
 
