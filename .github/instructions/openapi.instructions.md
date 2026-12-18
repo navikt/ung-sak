@@ -11,4 +11,4 @@ applyTo: "web/src/main/java/no/nav/ung/sak/web/**/*"
 Use Optional for singular response type when response might be null/empty (and it is not an error for it to be null/empty).
 
 ## Testing
-Do not add tests that only verifies that the openapi specification becomes what's expected based on hardcoded annotations/typing.
+Do not add tests that only verify that the openapi specification becomes what's expected based on hardcoded annotations/typing.
