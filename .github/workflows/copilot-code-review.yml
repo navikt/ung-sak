@@ -1,0 +1,18 @@
+# Keep code review independent of the authenticated Maven build used by Copilot cloud agent.
+name: Copilot Code Review Setup
+
+on: workflow_dispatch
+
+jobs:
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6.0.0
+        with:
+          distribution: 'temurin'
+          java-version: '25'
