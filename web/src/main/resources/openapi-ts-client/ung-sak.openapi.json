@@ -6639,6 +6639,82 @@
         },
         "type" : "object"
       },
+      "ung.sak.web.app.tjenester.fordeling.aktivitetspenger.HentAktivitetspengerPapirsøknadDto" : {
+        "properties" : {
+          "deltakerIdent" : {
+            "pattern" : "^\\d{11}$",
+            "type" : "string"
+          },
+          "journalpostId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "deltakerIdent", "journalpostId" ],
+        "type" : "object"
+      },
+      "ung.sak.web.app.tjenester.fordeling.aktivitetspenger.JournalførAktivitetspengerPapirsøknadDto" : {
+        "properties" : {
+          "deltakerIdent" : {
+            "pattern" : "^\\d{11}$",
+            "type" : "string"
+          },
+          "journalpostId" : {
+            "type" : "string"
+          },
+          "søknadsdato" : {
+            "description" : "Søknadsdato (dd.mm.åååå). Brukes som startdato for saken.",
+            "example" : "01.12.2026",
+            "type" : "string"
+          }
+        },
+        "required" : [ "deltakerIdent", "journalpostId", "søknadsdato" ],
+        "type" : "object"
+      },
+      "ung.sak.web.app.tjenester.fordeling.aktivitetspenger.JournalførtPapirsøknadDto" : {
+        "properties" : {
+          "journalpostId" : {
+            "type" : "string"
+          },
+          "saksnummer" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ung.sak.web.app.tjenester.fordeling.aktivitetspenger.RegistrerAktivitetspengerPapirsøknadDto" : {
+        "properties" : {
+          "deltakerIdent" : {
+            "pattern" : "^\\d{11}$",
+            "type" : "string"
+          },
+          "journalpostIdForPapirsøknad" : {
+            "type" : "string"
+          },
+          "portenReferanse" : {
+            "description" : "Saksnummeret i Porten. Sammen med journalpostId for originalen hindrer det dobbel registrering.",
+            "example" : "ABC-12345",
+            "maxLength" : 50,
+            "minLength" : 0,
+            "pattern" : "^[A-Z][A-Z0-9_]+-\\d+$",
+            "type" : "string"
+          },
+          "søknadsdato" : {
+            "description" : "Søknadsdato (dd.mm.åååå). Brukes både som startdato og mottatt dato.",
+            "example" : "01.12.2026",
+            "type" : "string"
+          }
+        },
+        "required" : [ "deltakerIdent", "journalpostIdForPapirsøknad", "portenReferanse", "søknadsdato" ],
+        "type" : "object"
+      },
+      "ung.sak.web.app.tjenester.fordeling.aktivitetspenger.RegistrertPapirsøknadDto" : {
+        "properties" : {
+          "journalpostId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ung.sak.web.app.tjenester.forvaltning.ForvaltningFagsakProsessTaskRestTjeneste.FjernFagsakProsessTaskKoblingerRequest" : {
         "properties" : {
           "begrunnelse" : {
@@ -10855,6 +10931,117 @@
         },
         "summary" : "KUN FOR TEST: Starter inntektskontroll for sak",
         "tags" : [ "oppgave" ]
+      }
+    },
+    "/api/papir/aktivitetspenger/hent-original-pdf" : {
+      "post" : {
+        "description" : "Viser papirsøknaden fra arkivet. Slett den nedlastede fila når du er ferdig.",
+        "operationId" : "hentOriginal",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ung.sak.web.app.tjenester.fordeling.aktivitetspenger.HentAktivitetspengerPapirsøknadDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "default" : {
+            "content" : {
+              "application/pdf" : { }
+            },
+            "description" : "default response"
+          }
+        },
+        "summary" : "Henter den skannede papirsøknaden",
+        "tags" : [ "papirsøknad-aktivitetspenger" ]
+      }
+    },
+    "/api/papir/aktivitetspenger/journalfor-original" : {
+      "post" : {
+        "description" : "Finner eller oppretter en sak for ikke-digital bruker og journalfører den skannede papirsøknaden mot saken. Er dokumentet allerede journalført et annet sted, knyttes en kopi til saken. Bruk journalpostId fra svaret i kall 2 og ved gjentatte kall. Oppgaven i Gosys for papirsøknaden må lukkes manuelt.",
+        "operationId" : "journalførOriginal",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ung.sak.web.app.tjenester.fordeling.aktivitetspenger.JournalførAktivitetspengerPapirsøknadDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "default" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ung.sak.web.app.tjenester.fordeling.aktivitetspenger.JournalførtPapirsøknadDto"
+                }
+              }
+            },
+            "description" : "default response"
+          }
+        },
+        "summary" : "Kall 1: journalfører papirsøknaden mot saken",
+        "tags" : [ "papirsøknad-aktivitetspenger" ]
+      }
+    },
+    "/api/papir/aktivitetspenger/registrer-soknad" : {
+      "post" : {
+        "description" : "Lager PDF og JSON i k9-format, og oppretter en journalpost som behandles som en søknad om aktivitetspenger. Støtter bare søkere som har bodd sammenhengende i Norge og ikke har jobbet utenfor Norge de siste 5 årene.",
+        "operationId" : "registrerSøknad",
+        "parameters" : [ {
+          "description" : "Bor søkeren i Trondheim kommune?",
+          "in" : "query",
+          "name" : "erBosattITrondheim",
+          "required" : true,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "description" : "Har søkeren bodd sammenhengende i Norge de siste 5 årene?",
+          "in" : "query",
+          "name" : "harBoddINorge",
+          "required" : true,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "description" : "Har søkeren jobbet utenfor Norge de siste 5 årene?",
+          "in" : "query",
+          "name" : "harJobbetUtenforNorge",
+          "required" : true,
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ung.sak.web.app.tjenester.fordeling.aktivitetspenger.RegistrerAktivitetspengerPapirsøknadDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "default" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ung.sak.web.app.tjenester.fordeling.aktivitetspenger.RegistrertPapirsøknadDto"
+                }
+              }
+            },
+            "description" : "default response"
+          }
+        },
+        "summary" : "Kall 2: registrerer søknadsopplysningene",
+        "tags" : [ "papirsøknad-aktivitetspenger" ]
       }
     },
     "/api/papir/steg-1/hent-søknad-pdf" : {

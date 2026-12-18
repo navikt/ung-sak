@@ -1,5 +1,6 @@
 package no.nav.ung.sak.formidling.dokarkiv.dto;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
@@ -13,6 +14,7 @@ public record OpprettJournalpostRequest(
         String behandlingstema,
         String tittel,
         String kanal,
+        LocalDateTime datoMottatt,
         String journalfoerendeEnhet,
         String eksternReferanseId,
         List<Tilleggsopplysning> tilleggsopplysninger,
@@ -35,6 +37,7 @@ public record OpprettJournalpostRequest(
                 ", kanal=" + kanal +
                 ", tema=" + tema +
                 ", behandlingstema=" + behandlingstema +
+                ", datoMottatt=" + datoMottatt +
                 ", journalfoerendeEnhet=" + journalfoerendeEnhet +
                 ", eksternReferanseId=" + eksternReferanseId +
                 ", tilleggsopplysninger=" + tilleggsopplysninger +
