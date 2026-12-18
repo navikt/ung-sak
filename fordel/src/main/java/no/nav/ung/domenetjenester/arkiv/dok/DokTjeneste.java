@@ -88,7 +88,7 @@ public class DokTjeneste {
         var httpPut = new HttpPut(String.format(knyttTilAnnenSakEndpoint, journalpostId.getVerdi()));
         try {
             var string = JsonUtils.toString(request);
-            LOG.debug("KnyttTilAnnenSak journalpost request=\n{}", string);
+            LOG.debug("KnyttTilAnnenSak journalpostId={}", journalpostId.getVerdi());
             httpPut.setEntity(new StringEntity(string));
         } catch (UnsupportedEncodingException e) {
             throw new DokarkivException("Serialisering av request feilet", e);
