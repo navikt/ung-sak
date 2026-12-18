@@ -44,7 +44,14 @@ public record RegistrerAktivitetspengerPapirsøknadDto(
     @NotNull
     @Size(max = 50)
     @Pattern(regexp = "^[A-Z][A-Z0-9_]+-\\d+$", message = "portenReferanse må være et saksnummer fra Porten, for eksempel ABC-12345")
-    String portenReferanse
+    String portenReferanse,
+
+    @JsonProperty("strukturertJournalpostId")
+    @Schema(description = "JournalpostId for en allerede opprettet strukturert søknad. Brukes til å gjenoppta uten ny journalpost. "
+        + "Oppgi samme søknadsopplysninger som ved opprettelsen. Ved ukjent utfall fra dokarkiv må journalposten finnes i arkivet først.")
+    @Valid
+    @StandardAbacAttributt(StandardAbacAttributtType.JOURNALPOST_ID)
+    JournalpostId strukturertJournalpostId
 ) {
 
     @JsonIgnore

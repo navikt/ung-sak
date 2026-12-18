@@ -18,6 +18,8 @@ import org.apache.commons.io.IOUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -109,6 +111,21 @@ public class HentDataFraJoarkAktivitetspengerTaskTest {
         verifyBlittVurdertAv(strukturertJournalpost);
         verifyNoInteractions(uhåndtertJournalpost);
         verifyLagretIJournalpostRepository();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = JournalføringHendelsetype.class, names = {"MOTTATT", "ENDELING_JOURNALFØRT"})
+    void ferdigstilt_papirsøknad_skal_ikke_sendes_til_mottaket_på_nytt(JournalføringHendelsetype hendelse) {
+        var melding = mottattMeldingFraNavNo("aktivitetspenger/gyldigSøknad");
+        melding.setTema(OmrådeTema.AVP);
+        melding.setBrevkode(Brevkode.AKTIVITETSPENGER_SOKNAD.getOffisiellKode());
+        melding.setJournalføringHendelsetype(hendelse);
+        var task = initTask(melding, Journalstatus.JOURNALFOERT);
+
+        assertThat(task.doTask(melding)).isNull();
+
+        verifyIkkeLagretIJournalpostRepository();
+        verifyNoInteractions(prosessTaskTjeneste);
     }
 
     private JournalpostInfo journalpostInfoFraMelding(MottattMelding melding, Journalstatus journalstatus) {

@@ -8,6 +8,7 @@ public class PapirsøknadAvvistException extends RuntimeException {
     public enum Årsak {
         UGYLDIG,
         KONFLIKT,
+        REGISTRERING_FEILET,
         IKKE_TILGJENGELIG
     }
 

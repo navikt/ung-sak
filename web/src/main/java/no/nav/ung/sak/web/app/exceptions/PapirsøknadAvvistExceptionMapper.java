@@ -13,6 +13,7 @@ public class PapirsøknadAvvistExceptionMapper implements ExceptionMapper<Papirs
         Response.Status status = switch (exception.getÅrsak()) {
             case UGYLDIG -> Response.Status.BAD_REQUEST;
             case KONFLIKT -> Response.Status.CONFLICT;
+            case REGISTRERING_FEILET -> Response.Status.INTERNAL_SERVER_ERROR;
             case IKKE_TILGJENGELIG -> Response.Status.NOT_FOUND;
         };
         return Response.status(status)
