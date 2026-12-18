@@ -10,6 +10,7 @@ import no.nav.fpsak.tidsserie.StandardCombinators;
 import no.nav.ung.kodeverk.Fagsystem;
 import no.nav.ung.kodeverk.behandling.BehandlingDel;
 import no.nav.ung.kodeverk.behandling.BehandlingStegDel;
+import no.nav.ung.kodeverk.behandling.BehandlingType;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.kodeverk.hendelse.EventHendelse;
 import no.nav.ung.sak.behandling.BehandlingReferanse;
@@ -17,6 +18,8 @@ import no.nav.ung.sak.behandlingskontroll.FagsakYtelseTypeRef;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.behandling.BehandlingAnsvarlig;
 import no.nav.ung.sak.behandlingslager.behandling.aksjonspunkt.Aksjonspunkt;
+import no.nav.ung.sak.behandlingslager.behandling.klage.KlageRepository;
+import no.nav.ung.sak.behandlingslager.behandling.klage.KlageUtredningEntitet;
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingAnsvarligRepository;
 import no.nav.ung.sak.behandlingslager.behandling.startdato.VurdertSøktPeriode;
 import no.nav.ung.sak.behandlingslager.behandling.startdato.VurdertSøktPeriode.SøktPeriodeData;
@@ -39,12 +42,15 @@ public class BehandlingProsessHendelseMapper {
     private static final Logger logger = LoggerFactory.getLogger(BehandlingProsessHendelseMapper.class);
     private final Instance<VurderSøknadsfristTjeneste<?>> søknadsfristTjenester;
     private final BehandlingAnsvarligRepository behandlingAnsvarligRepository;
+    private final KlageRepository klageRepository;
 
     @Inject
     public BehandlingProsessHendelseMapper(@Any Instance<VurderSøknadsfristTjeneste<?>> søknadsfristTjenester,
-                                           BehandlingAnsvarligRepository behandlingAnsvarligRepository) {
+                                           BehandlingAnsvarligRepository behandlingAnsvarligRepository,
+                                           KlageRepository klageRepository) {
         this.søknadsfristTjenester = søknadsfristTjenester;
         this.behandlingAnsvarligRepository = behandlingAnsvarligRepository;
+        this.klageRepository = klageRepository;
     }
 
     public BehandlingProsessHendelse getProduksjonstyringEventDto(LocalDateTime eventTid, EventHendelse eventHendelse, Behandling behandling, LocalDate vedtaksdato) {
@@ -55,6 +61,7 @@ public class BehandlingProsessHendelseMapper {
 
         Optional<BehandlingAnsvarlig> behandlingAnsvarlig = behandlingAnsvarligRepository.hentBehandlingAnsvarlig(behandling.getId(), BehandlingDel.SENTRAL);
         Optional<BehandlingAnsvarlig> behandlingAnsvarligNavKontor = behandlingAnsvarligRepository.hentBehandlingAnsvarlig(behandling.getId(), BehandlingDel.NAV_KONTOR);
+
 
         return BehandlingProsessHendelse.builder()
             .medEksternId(behandling.getUuid())
@@ -70,6 +77,7 @@ public class BehandlingProsessHendelseMapper {
             .medBehandlingenErHosNavKontor(uledOmBaehandlingErHosNavKontor(behandling))
             .medYtelseTypeKode(behandling.getFagsakYtelseType().getKode())
             .medBehandlingTypeKode(behandling.getType().getKode())
+            .medPåklagdBehandlingTypeKode(finnPåklagdBehandlingTypeKode(behandling))
             .medOpprettetBehandling(behandling.getOpprettetDato())
             .medEldsteDatoMedEndringFraSøker(finnEldsteMottattdato(behandling))
             .medBehandlingResultat(behandling.getBehandlingResultatType())
@@ -84,6 +92,16 @@ public class BehandlingProsessHendelseMapper {
             .medNyeKrav(nyeKrav)
             .medBehandlingsårsaker(behandling.getBehandlingÅrsaker().stream().map(årsak -> årsak.getBehandlingÅrsakType().getKode()).distinct().toList())
             .build();
+    }
+
+    private String finnPåklagdBehandlingTypeKode(Behandling behandling) {
+        if (!BehandlingType.KLAGE.equals(behandling.getType())) {
+            return null;
+        }
+        return klageRepository.finnKlageUtredning(behandling.getId())
+            .flatMap(KlageUtredningEntitet::getpåklagdBehandlingType)
+            .map(BehandlingType::getKode)
+            .orElse(null);
     }
 
     private Boolean uledOmBaehandlingErHosNavKontor(Behandling behandling) {
