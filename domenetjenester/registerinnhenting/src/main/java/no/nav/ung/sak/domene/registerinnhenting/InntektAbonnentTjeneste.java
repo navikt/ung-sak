@@ -46,6 +46,14 @@ public class InntektAbonnentTjeneste {
     }
 
     public void opprettAbonnement(AktørId aktørId, Periode periode) {
+        var åpneFagsaker = fagsakTjeneste.finnFagsakerForAktør(aktørId).stream()
+            .filter(Fagsak::erÅpen)
+            .limit(2)
+            .toList();
+        if (åpneFagsaker.size() > 1) {
+            throw new IllegalStateException("Fant flere åpne fagsaker for aktør");
+        }
+
         var eksisterendeAbonnement = inntektAbonnementRepository.hentAbonnementForAktør(aktørId).orElse(null);
         if (eksisterendeAbonnement != null) {
             if (eksisterendeAbonnement.getPeriode().tilPeriode().equals(periode)) {
@@ -58,8 +66,7 @@ public class InntektAbonnentTjeneste {
             }
         }
 
-        Fagsak åpenFagsak = fagsakTjeneste.finnFagsakerForAktør(aktørId).stream()
-            .filter(Fagsak::erÅpen)
+        Fagsak åpenFagsak = åpneFagsaker.stream()
             .findFirst()
             .orElseThrow(() -> new IllegalStateException("Fant ingen åpen fagsak"));
 

@@ -2,6 +2,7 @@ package no.nav.ung.sak.domene.registerinnhenting;
 
 import no.nav.ung.kodeverk.inntekt.InntektskomponentenInntektsfilter;
 import no.nav.ung.sak.behandling.FagsakTjeneste;
+import no.nav.ung.sak.behandlingslager.fagsak.Fagsak;
 import no.nav.ung.sak.behandlingslager.tilkjentytelse.InntektAbonnement;
 import no.nav.ung.sak.behandlingslager.tilkjentytelse.InntektAbonnementRepository;
 import no.nav.ung.sak.domene.person.tps.TpsTjeneste;
@@ -69,6 +70,9 @@ class InntektAbonnentTjenesteTest {
     void opprettelse_av_abonnement_skal_returnene_tidlig_dersom_det_finnes_et_abonnement_for_aktøren_i_samme_periode() {
         // Arrange
         var eksisterendeAbonnement = new InntektAbonnement("12345", aktørId, periode, LocalDate.now().plusMonths(1));
+        var åpenFagsak = mock(Fagsak.class);
+        when(åpenFagsak.erÅpen()).thenReturn(true);
+        when(fagsakTjeneste.finnFagsakerForAktør(aktørId)).thenReturn(List.of(åpenFagsak));
         when(inntektAbonnementRepository.hentAbonnementForAktør(aktørId))
             .thenReturn(Optional.of(eksisterendeAbonnement));
 
@@ -78,6 +82,23 @@ class InntektAbonnentTjenesteTest {
         // Assert
         verify(inntektAbonnentKlient, never()).opprettAbonnement(any(), any(), any(), any(), any(), any(), anyInt());
         verify(inntektAbonnementRepository, never()).lagre(any());
+    }
+
+    @Test
+    void opprettelse_av_abonnement_skal_feile_når_aktøren_har_flere_åpne_fagsaker() {
+        var førsteÅpneFagsak = mock(Fagsak.class);
+        var andreÅpneFagsak = mock(Fagsak.class);
+        when(førsteÅpneFagsak.erÅpen()).thenReturn(true);
+        when(andreÅpneFagsak.erÅpen()).thenReturn(true);
+        when(fagsakTjeneste.finnFagsakerForAktør(aktørId))
+            .thenReturn(List.of(førsteÅpneFagsak, andreÅpneFagsak));
+
+        assertThatThrownBy(() -> inntektAbonnenentTjeneste.opprettAbonnement(aktørId, periode))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("Fant flere åpne fagsaker");
+
+        verify(inntektAbonnementRepository, never()).hentAbonnementForAktør(aktørId);
+        verify(inntektAbonnentKlient, never()).opprettAbonnement(any(), any(), any(), any(), any(), any(), anyInt());
     }
 
 
