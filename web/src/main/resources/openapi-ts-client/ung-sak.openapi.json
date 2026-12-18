@@ -10974,13 +10974,13 @@
             "description" : "default response"
           }
         },
-        "summary" : "Kall 1: journalfører papirsøknaden mot saken",
+        "summary" : "Kall 2: journalfører den skannede papirsøknaden",
         "tags" : [ "papirsøknad-aktivitetspenger" ]
       }
     },
     "/api/papir/aktivitetspenger/registrer-soknad" : {
       "post" : {
-        "description" : "Lager PDF og JSON i k9-format, og oppretter en journalpost som behandles som en søknad om aktivitetspenger. Støtter bare søkere som har bodd sammenhengende i Norge og ikke har jobbet utenfor Norge de siste 5 årene.",
+        "description" : "Du kan registrere søknaden før du journalfører den skannede originalen. Hvis søkeren ikke har en sak om aktivitetspenger, opprettes en sak for ikke-digital bruker. Lager PDF og JSON i k9-format, og oppretter en journalpost som behandles som en søknad om aktivitetspenger. Støtter bare søkere som har bodd sammenhengende i Norge og ikke har jobbet utenfor Norge de siste 5 årene.",
         "operationId" : "registrerSøknad",
         "parameters" : [ {
           "description" : "Bor søkeren i Trondheim kommune?",
@@ -11029,7 +11029,7 @@
             "description" : "default response"
           }
         },
-        "summary" : "Kall 2: registrerer søknadsopplysningene",
+        "summary" : "Kall 1: registrerer søknadsopplysningene",
         "tags" : [ "papirsøknad-aktivitetspenger" ]
       }
     },

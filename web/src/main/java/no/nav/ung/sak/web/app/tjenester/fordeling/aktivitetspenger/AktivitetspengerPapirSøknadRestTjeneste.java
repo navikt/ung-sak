@@ -35,7 +35,6 @@ import static no.nav.ung.sak.web.app.tjenester.fordeling.aktivitetspenger.Aktivi
  */
 @Path(BASE_PATH)
 @ApplicationScoped
-@Transactional
 public class AktivitetspengerPapirSøknadRestTjeneste {
 
     static final String BASE_PATH = "/papir/aktivitetspenger";
@@ -58,6 +57,7 @@ public class AktivitetspengerPapirSøknadRestTjeneste {
 
     @POST
     @Path("/hent-original-pdf")
+    @Transactional
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces("application/pdf")
     @Operation(summary = "Henter den skannede papirsøknaden",
@@ -73,9 +73,10 @@ public class AktivitetspengerPapirSøknadRestTjeneste {
 
     @POST
     @Path("/journalfor-original")
+    @Transactional
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Kall 1: journalfører papirsøknaden mot saken",
+    @Operation(summary = "Kall 2: journalfører den skannede papirsøknaden",
         description = "Finner eller oppretter en sak for ikke-digital bruker og journalfører den skannede papirsøknaden mot saken. Du kan trygt kjøre kallet på nytt. "
             + "Oppgaven i Gosys for papirsøknaden må lukkes manuelt.",
         tags = TAG)
@@ -89,8 +90,9 @@ public class AktivitetspengerPapirSøknadRestTjeneste {
     @Path("/registrer-soknad")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Kall 2: registrerer søknadsopplysningene",
-        description = "Lager PDF og JSON i k9-format, og oppretter en journalpost som behandles som en søknad om aktivitetspenger. "
+    @Operation(summary = "Kall 1: registrerer søknadsopplysningene",
+        description = "Du kan registrere søknaden før du journalfører den skannede originalen. Hvis søkeren ikke har en sak om aktivitetspenger, opprettes en sak for ikke-digital bruker. "
+            + "Lager PDF og JSON i k9-format, og oppretter en journalpost som behandles som en søknad om aktivitetspenger. "
             + "Støtter bare søkere som har bodd sammenhengende i Norge og ikke har jobbet utenfor Norge de siste 5 årene.",
         tags = TAG)
     @BeskyttetRessurs(action = BeskyttetRessursActionType.CREATE, resource = BeskyttetRessursResourceType.DRIFT)

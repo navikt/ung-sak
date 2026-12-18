@@ -8,6 +8,8 @@ import no.nav.ung.sak.typer.AktørId;
 import no.nav.ung.sak.typer.Saksnummer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Optional;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -37,17 +39,17 @@ class PapirsøknadJournalpostKontrollTest {
 
     @Test
     void erAlleredeJournalførtMotSaken_er_false_for_mottatt_inngående_journalpost() {
-        assertThat(kontroll.erAlleredeJournalførtMotSaken(journalpost(SØKER, Journalstatus.MOTTATT, null), SAKSNUMMER)).isFalse();
+        assertThat(kontroll.erAlleredeJournalførtMotSaken(journalpost(SØKER, Journalstatus.MOTTATT, null), Optional.empty())).isFalse();
     }
 
     @Test
     void erAlleredeJournalførtMotSaken_er_true_når_originalen_er_journalført_mot_saken() {
-        assertThat(kontroll.erAlleredeJournalførtMotSaken(journalpost(SØKER, Journalstatus.JOURNALFOERT, SAKSNUMMER), SAKSNUMMER)).isTrue();
+        assertThat(kontroll.erAlleredeJournalførtMotSaken(journalpost(SØKER, Journalstatus.JOURNALFOERT, SAKSNUMMER), Optional.of(SAKSNUMMER))).isTrue();
     }
 
     @Test
     void erAlleredeJournalførtMotSaken_gir_konflikt_med_saksnummeret_når_originalen_er_journalført_mot_en_annen_sak() {
-        assertThatThrownBy(() -> kontroll.erAlleredeJournalførtMotSaken(journalpost(SØKER, Journalstatus.JOURNALFOERT, new Saksnummer("ANNEN1")), SAKSNUMMER))
+        assertThatThrownBy(() -> kontroll.erAlleredeJournalførtMotSaken(journalpost(SØKER, Journalstatus.JOURNALFOERT, new Saksnummer("ANNEN1")), Optional.of(SAKSNUMMER)))
             .isInstanceOfSatisfying(PapirsøknadAvvistException.class, e -> assertThat(e.getÅrsak()).isEqualTo(PapirsøknadAvvistException.Årsak.KONFLIKT))
             .hasMessageContaining("ANNEN1");
     }
@@ -65,19 +67,13 @@ class PapirsøknadJournalpostKontrollTest {
     }
 
     @Test
-    void verifiserJournalførtMotSaken_godtar_original_som_er_journalført_mot_saken() {
-        assertThatCode(() -> kontroll.verifiserJournalførtMotSaken(journalpost(SØKER, Journalstatus.JOURNALFOERT, SAKSNUMMER), SAKSNUMMER))
-            .doesNotThrowAnyException();
-    }
-
-    @Test
-    void verifiserJournalførtMotSaken_avviser_original_som_ikke_er_journalført() {
-        assertThatThrownBy(() -> kontroll.verifiserJournalførtMotSaken(journalpost(SØKER, Journalstatus.MOTTATT, null), SAKSNUMMER))
-            .isInstanceOfSatisfying(PapirsøknadAvvistException.class, e -> assertThat(e.getÅrsak()).isEqualTo(PapirsøknadAvvistException.Årsak.UGYLDIG));
+    void erAlleredeJournalførtMotSaken_gir_konflikt_for_journalført_original_når_søkeren_ikke_har_en_sak() {
+        assertThatThrownBy(() -> kontroll.erAlleredeJournalførtMotSaken(journalpost(SØKER, Journalstatus.JOURNALFOERT, SAKSNUMMER), Optional.empty()))
+            .isInstanceOfSatisfying(PapirsøknadAvvistException.class, e -> assertThat(e.getÅrsak()).isEqualTo(PapirsøknadAvvistException.Årsak.KONFLIKT));
     }
 
     private void assertKonflikt(JournalpostInfo original) {
-        assertThatThrownBy(() -> kontroll.erAlleredeJournalførtMotSaken(original, SAKSNUMMER))
+        assertThatThrownBy(() -> kontroll.erAlleredeJournalførtMotSaken(original, Optional.of(SAKSNUMMER)))
             .isInstanceOfSatisfying(PapirsøknadAvvistException.class, e -> assertThat(e.getÅrsak()).isEqualTo(PapirsøknadAvvistException.Årsak.KONFLIKT));
     }
 
