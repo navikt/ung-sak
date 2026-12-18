@@ -34,8 +34,9 @@ public class SkattegrunnlaginnhentingTjeneste {
     }
 
     private static int finnFørsteÅr(LocalDate førsteSkjæringstidspunkt) {
-        var stpÅr = førsteSkjæringstidspunkt.getYear();
-        return stpÅr - ANTALL_FERDIGLIGNEDE_ÅR;
+        var førsteÅr = førsteSkjæringstidspunkt.getYear() - ANTALL_FERDIGLIGNEDE_ÅR;
+        // Oppslaget feiler når 2022 er startåret.
+        return førsteÅr == 2022 ? 2023 : førsteÅr;
     }
 
     private static int finnSisteÅr(LocalDate førsteSkjæringstidspunkt, LocalDate dagensDato) {

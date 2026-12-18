@@ -23,6 +23,7 @@ import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårResultatReposit
 import no.nav.ung.sak.behandlingslager.fagsak.Fagsak;
 import no.nav.ung.sak.behandlingslager.perioder.UngdomsprogramPeriodeRepository;
 import no.nav.ung.sak.domene.registerinnhenting.InformasjonselementerUtleder;
+import no.nav.ung.sak.etterlysning.VilkårsavklaringPåVentTjeneste;
 import no.nav.ung.sak.kontrakt.AsyncPollingStatus;
 import no.nav.ung.sak.kontrakt.ResourceLink;
 import no.nav.ung.sak.kontrakt.behandling.*;
@@ -69,6 +70,7 @@ public class BehandlingDtoTjeneste {
     private final VilkårResultatRepository vilkårResultatRepository;
     private final TotrinnTjeneste totrinnTjeneste;
     private final UngdomsprogramPeriodeRepository ungdomsprogramPeriodeRepository;
+    private final VilkårsavklaringPåVentTjeneste vilkårsavklaringPåVentTjeneste;
 
     private final Instance<InformasjonselementerUtleder> informasjonselementer;
 
@@ -81,6 +83,7 @@ public class BehandlingDtoTjeneste {
                                  VilkårResultatRepository vilkårResultatRepository,
                                  TotrinnTjeneste totrinnTjeneste,
                                  UngdomsprogramPeriodeRepository ungdomsprogramPeriodeRepository,
+                                 VilkårsavklaringPåVentTjeneste vilkårsavklaringPåVentTjeneste,
                                  @Any Instance<InformasjonselementerUtleder> informasjonselementer) {
         this.behandlingAnsvarligRepository = behandlingAnsvarligRepository;
 
@@ -91,6 +94,7 @@ public class BehandlingDtoTjeneste {
         this.behandlingVedtakRepository = behandlingVedtakRepository;
         this.totrinnTjeneste = totrinnTjeneste;
         this.ungdomsprogramPeriodeRepository = ungdomsprogramPeriodeRepository;
+        this.vilkårsavklaringPåVentTjeneste = vilkårsavklaringPåVentTjeneste;
         this.informasjonselementer = informasjonselementer;
     }
 
@@ -384,6 +388,7 @@ public class BehandlingDtoTjeneste {
                 .medKanSettesPaVent(!b.isBehandlingPåVent())
                 .medKanGjenopptas(b.isBehandlingPåVent())
                 .medKanOpnesForEndringer(kanÅpnesForEndring)
+                .medKanApneVilkarsavklaring(vilkårsavklaringPåVentTjeneste.kanÅpnes(b))
                 .medKanSendeMelding(!b.isBehandlingPåVent())
                 .build();
         }
