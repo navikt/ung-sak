@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import no.nav.k9.felles.exception.HttpStatuskodeException;
+import no.nav.k9.felles.integrasjon.saf.Journalstatus;
 import no.nav.k9.felles.integrasjon.saf.Kanal;
 import no.nav.k9.felles.integrasjon.saf.Tema;
 import no.nav.k9.felles.konfigurasjon.konfig.Tid;
@@ -118,9 +119,9 @@ public class AktivitetspengerPapirsøknadTjeneste {
 
     /**
      * Finner eller oppretter en sak for ikke-digital bruker og journalfører originalen mot den.
-     * Kan kjøres på nytt: er originalen allerede journalført mot saken, returneres saksnummeret.
+     * Returnerer journalposten som er knyttet til saken. Bruk denne ved registrering av søknaden og ved gjentatte kall.
      */
-    public Saksnummer journalførOriginal(PersonIdent søker, JournalpostId journalpostId, LocalDate søknadsdato) {
+    public JournalførtOriginal journalførOriginal(PersonIdent søker, JournalpostId journalpostId, LocalDate søknadsdato) {
         AktørId aktørId = finnAktørId(søker);
         JournalpostInfo original = arkivTjeneste.hentJournalpostInfo(journalpostId);
         journalpostKontroll.verifiserEier(original, aktørId);
@@ -130,12 +131,23 @@ public class AktivitetspengerPapirsøknadTjeneste {
 
         if (journalpostKontroll.erAlleredeJournalførtMotSaken(original, saksnummer)) {
             LOG.info("Papirsøknad AVP: originalen er allerede journalført mot saken. saksnummer={}, journalpostId={}", saksnummer, journalpostId.getVerdi());
-            return saksnummer;
+            return new JournalførtOriginal(saksnummer, journalpostId);
         }
 
-        journalføringTjeneste.tilJournalføring(journalpostId, Optional.of(saksnummer.getVerdi()), OmrådeTema.AVP, aktørId.getAktørId());
-        LOG.info("Papirsøknad AVP: originalen er journalført mot saken. saksnummer={}, journalpostId={}", saksnummer, journalpostId.getVerdi());
-        return saksnummer;
+        journalpostKontroll.validerIkkeJournalførMotAnnenSak(original, saksnummer);
+
+        JournalpostId journalførtJournalpostId;
+        if (original.getJournalstatus() == Journalstatus.JOURNALFOERT) {
+            journalførtJournalpostId = journalføringTjeneste.knyttTilSak(journalpostId, saksnummer, OmrådeTema.AVP, aktørId.getAktørId());
+        } else {
+            journalføringTjeneste.tilJournalføring(journalpostId, Optional.of(saksnummer.getVerdi()), OmrådeTema.AVP, aktørId.getAktørId());
+            journalførtJournalpostId = journalpostId;
+        }
+        LOG.info("Papirsøknad AVP: originalen er journalført mot saken. saksnummer={}, journalpostId={}", saksnummer, journalførtJournalpostId.getVerdi());
+        return new JournalførtOriginal(saksnummer, journalførtJournalpostId);
+    }
+
+    public record JournalførtOriginal(Saksnummer saksnummer, JournalpostId journalpostId) {
     }
 
     public OpprettJournalpostResponse registrerSøknad(AktivitetspengerPapirsøknad papirsøknad) {

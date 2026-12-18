@@ -2,6 +2,7 @@ package no.nav.ung.ytelse.aktivitetspenger.papirsøknad;
 
 import jakarta.enterprise.inject.Instance;
 import no.nav.k9.felles.exception.HttpStatuskodeException;
+import no.nav.k9.felles.integrasjon.saf.Journalstatus;
 import no.nav.k9.søknad.JsonUtils;
 import no.nav.k9.søknad.Søknad;
 import no.nav.ung.domenetjenester.arkiv.ArkivTjeneste;
@@ -99,15 +100,18 @@ class AktivitetspengerPapirsøknadTjenesteTest {
         when(behandlendeEnhetTjeneste.finnBehandlendeEnhetFor(fagsak, BehandlingDel.SENTRAL)).thenReturn(new OrganisasjonsEnhet("4863", "Nav"));
         when(pdfGenKlient.lagDokument(anyString(), anyString(), any(), anyBoolean())).thenReturn(new PdfGenDokument(new byte[]{1}, "<html/>"));
         when(dokArkivKlient.opprettJournalpost(any())).thenReturn(new OpprettJournalpostResponse("1001", List.of(), false, null));
+        original.setType("I");
+        original.setJournalstatus(Journalstatus.MOTTATT);
     }
 
     @Test
     void journalførOriginal_oppretter_sak_for_ikke_digital_bruker_og_journalfører_originalen_mot_den() {
         when(journalpostKontroll.erAlleredeJournalførtMotSaken(original, SAKSNUMMER)).thenReturn(false);
 
-        Saksnummer saksnummer = tjeneste.journalførOriginal(PersonIdent.fra(FNR), ORIGINAL, SØKNADSDATO);
+        var journalført = tjeneste.journalførOriginal(PersonIdent.fra(FNR), ORIGINAL, SØKNADSDATO);
 
-        assertThat(saksnummer).isEqualTo(SAKSNUMMER);
+        assertThat(journalført.saksnummer()).isEqualTo(SAKSNUMMER);
+        assertThat(journalført.journalpostId()).isEqualTo(ORIGINAL);
         verify(søknadMottaker).finnEllerOpprettFagsakForIkkeDigitalBruker(FagsakYtelseType.AKTIVITETSPENGER, AKTØR_ID, SØKNADSDATO, null);
         verify(journalføringTjeneste).tilJournalføring(ORIGINAL, Optional.of(SAKSNUMMER.getVerdi()), OmrådeTema.AVP, AKTØR_ID.getAktørId());
     }
@@ -116,10 +120,38 @@ class AktivitetspengerPapirsøknadTjenesteTest {
     void journalførOriginal_returnerer_saksnummeret_uten_å_journalføre_på_nytt() {
         when(journalpostKontroll.erAlleredeJournalførtMotSaken(original, SAKSNUMMER)).thenReturn(true);
 
-        Saksnummer saksnummer = tjeneste.journalførOriginal(PersonIdent.fra(FNR), ORIGINAL, SØKNADSDATO);
+        var journalført = tjeneste.journalførOriginal(PersonIdent.fra(FNR), ORIGINAL, SØKNADSDATO);
 
-        assertThat(saksnummer).isEqualTo(SAKSNUMMER);
+        assertThat(journalført.saksnummer()).isEqualTo(SAKSNUMMER);
+        assertThat(journalført.journalpostId()).isEqualTo(ORIGINAL);
+        verifyNoInteractions(journalføringTjeneste);
+    }
+
+    @Test
+    void journalførOriginal_knytter_allerede_journalført_original_til_saken_og_returnerer_ny_journalpostId() {
+        original.setJournalstatus(Journalstatus.JOURNALFOERT);
+        var nyJournalpostId = new JournalpostId("1000");
+        when(journalføringTjeneste.knyttTilSak(ORIGINAL, SAKSNUMMER, OmrådeTema.AVP, AKTØR_ID.getAktørId())).thenReturn(nyJournalpostId);
+
+        var journalført = tjeneste.journalførOriginal(PersonIdent.fra(FNR), ORIGINAL, SØKNADSDATO);
+
+        assertThat(journalført.saksnummer()).isEqualTo(SAKSNUMMER);
+        assertThat(journalført.journalpostId()).isEqualTo(nyJournalpostId);
+        verify(journalpostKontroll).verifiserEier(original, AKTØR_ID);
+        verify(journalpostKontroll).validerIkkeJournalførMotAnnenSak(original, SAKSNUMMER);
+        verify(journalføringTjeneste).knyttTilSak(ORIGINAL, SAKSNUMMER, OmrådeTema.AVP, AKTØR_ID.getAktørId());
         verify(journalføringTjeneste, never()).tilJournalføring(any(), any(), any(), any());
+    }
+
+    @Test
+    void journalførOriginal_knytter_ikke_originalen_til_en_annen_ung_sak() {
+        original.setJournalstatus(Journalstatus.JOURNALFOERT);
+        doThrow(new PapirsøknadAvvistException(PapirsøknadAvvistException.Årsak.KONFLIKT, "annen sak"))
+            .when(journalpostKontroll).validerIkkeJournalførMotAnnenSak(original, SAKSNUMMER);
+
+        assertThatThrownBy(() -> tjeneste.journalførOriginal(PersonIdent.fra(FNR), ORIGINAL, SØKNADSDATO))
+            .hasMessage("annen sak");
+        verifyNoInteractions(journalføringTjeneste);
     }
 
     @Test

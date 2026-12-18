@@ -19,7 +19,6 @@ import no.nav.k9.felles.sikkerhet.abac.BeskyttetRessurs;
 import no.nav.k9.felles.sikkerhet.abac.BeskyttetRessursActionType;
 import no.nav.k9.felles.sikkerhet.abac.BeskyttetRessursResourceType;
 import no.nav.k9.felles.sikkerhet.abac.TilpassetAbacAttributt;
-import no.nav.ung.sak.kontrakt.behandling.SaksnummerDto;
 import no.nav.ung.sak.typer.PersonIdent;
 import no.nav.ung.sak.web.server.abac.AbacAttributtSupplier;
 import no.nav.ung.ytelse.aktivitetspenger.papirsøknad.AktivitetspengerPapirsøknad;
@@ -76,13 +75,16 @@ public class AktivitetspengerPapirSøknadRestTjeneste {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(summary = "Kall 1: journalfører papirsøknaden mot saken",
-        description = "Finner eller oppretter en sak for ikke-digital bruker og journalfører den skannede papirsøknaden mot saken. Du kan trygt kjøre kallet på nytt. "
+        description = "Finner eller oppretter en sak for ikke-digital bruker og journalfører den skannede papirsøknaden mot saken. "
+            + "Er dokumentet allerede journalført et annet sted, knyttes en kopi til saken. "
+            + "Bruk journalpostId fra svaret i kall 2 og ved gjentatte kall. "
             + "Oppgaven i Gosys for papirsøknaden må lukkes manuelt.",
         tags = TAG)
     @BeskyttetRessurs(action = BeskyttetRessursActionType.CREATE, resource = BeskyttetRessursResourceType.DRIFT)
-    public SaksnummerDto journalførOriginal(@NotNull @Valid @TilpassetAbacAttributt(supplierClass = AbacAttributtSupplier.class) JournalførAktivitetspengerPapirsøknadDto dto) {
+    public JournalførtPapirsøknadDto journalførOriginal(@NotNull @Valid @TilpassetAbacAttributt(supplierClass = AbacAttributtSupplier.class) JournalførAktivitetspengerPapirsøknadDto dto) {
         sjekkAtRegistreringErSlåttPå();
-        return new SaksnummerDto(papirsøknadTjeneste.journalførOriginal(PersonIdent.fra(dto.deltakerIdent()), dto.journalpostId(), dto.søknadsdato()));
+        var journalført = papirsøknadTjeneste.journalførOriginal(PersonIdent.fra(dto.deltakerIdent()), dto.journalpostId(), dto.søknadsdato());
+        return new JournalførtPapirsøknadDto(journalført.saksnummer().getVerdi(), journalført.journalpostId().getVerdi());
     }
 
     @POST

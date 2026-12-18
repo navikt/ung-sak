@@ -32,8 +32,8 @@ public class PapirsøknadJournalpostKontroll {
 
     /**
      * @return {@code false} hvis papirsøknaden er inngående og har status {@code MOTTATT}, og {@code true} hvis den
-     * allerede er journalført mot den samme saken. Alt annet gir konflikt, siden {@code TilJournalføringTjeneste}
-     * ellers ville overskrevet bruker og sak på journalposten.
+     * allerede er journalført mot den samme saken. Journalposter som er journalført et annet sted, kontrolleres
+     * av {@link #validerIkkeJournalførMotAnnenSak} før de knyttes til saken.
      */
     public boolean erAlleredeJournalførtMotSaken(JournalpostInfo original, Saksnummer saksnummer) {
         if (!Journalposttype.I.name().equals(original.getType())) {
@@ -42,17 +42,21 @@ public class PapirsøknadJournalpostKontroll {
         if (original.getJournalstatus() == Journalstatus.MOTTATT) {
             return false;
         }
-        if (erJournalførtMotSaken(original, saksnummer)) {
-            return true;
+        if (original.getJournalstatus() != Journalstatus.JOURNALFOERT) {
+            throw new PapirsøknadAvvistException(KONFLIKT, "Journalpost " + original.getJournalpostId()
+                + " har status " + original.getJournalstatus() + " og kan ikke journalføres mot sak " + saksnummer.getVerdi() + ".");
         }
-        String melding = "Journalpost " + original.getJournalpostId() + " har status " + original.getJournalstatus()
-            + " og kan ikke journalføres mot sak " + saksnummer.getVerdi() + ".";
-        if (erJournalførtIUngSak(original)) {
-            melding += " Den er journalført mot sak " + original.getFagsakId().orElseThrow() + ".";
-        } else if (original.getFagsakId().isPresent()) {
-            melding += " Den er journalført mot en sak i et annet fagsystem.";
+        return erJournalførtMotSaken(original, saksnummer);
+    }
+
+
+    public void validerIkkeJournalførMotAnnenSak(JournalpostInfo original, Saksnummer saksnummer) {
+        if (erJournalførtMotAnnenUngSak(original, saksnummer)) {
+            String melding = "Journalpost " + original.getJournalpostId() + " har status " + original.getJournalstatus()
+                + " og kan ikke journalføres mot sak " + saksnummer.getVerdi() + "."
+                + " Den er journalført mot sak " + original.getFagsakId().orElseThrow() + ".";
+            throw new PapirsøknadAvvistException(KONFLIKT, melding);
         }
-        throw new PapirsøknadAvvistException(KONFLIKT, melding);
     }
 
     public void verifiserJournalførtMotSaken(JournalpostInfo original, Saksnummer saksnummer) {
@@ -68,8 +72,18 @@ public class PapirsøknadJournalpostKontroll {
             && journalpost.getFagsakId().filter(saksnummer.getVerdi()::equals).isPresent();
     }
 
+
+    private static boolean erJournalførtMotAnnenUngSak(JournalpostInfo journalpost, Saksnummer saksnummer) {
+        return journalpost.getJournalstatus() == Journalstatus.JOURNALFOERT
+            && erJournalførtIUngSak(journalpost)
+            && journalpost.getFagsakId().filter(it -> !it.equals(saksnummer.getVerdi())).isPresent();
+    }
+
+
     private static boolean erJournalførtIUngSak(JournalpostInfo journalpost) {
         return journalpost.getFagsakSystem().filter(Fagsystem.UNG_SAK.getOffisiellKode()::equals).isPresent()
             && journalpost.getFagsakId().isPresent();
     }
+
+
 }

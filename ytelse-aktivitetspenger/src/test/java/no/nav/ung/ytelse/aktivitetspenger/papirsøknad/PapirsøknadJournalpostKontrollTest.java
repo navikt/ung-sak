@@ -46,10 +46,19 @@ class PapirsøknadJournalpostKontrollTest {
     }
 
     @Test
-    void erAlleredeJournalførtMotSaken_gir_konflikt_med_saksnummeret_når_originalen_er_journalført_mot_en_annen_sak() {
-        assertThatThrownBy(() -> kontroll.erAlleredeJournalførtMotSaken(journalpost(SØKER, Journalstatus.JOURNALFOERT, new Saksnummer("ANNEN1")), SAKSNUMMER))
+    void validerIkkeJournalførMotAnnenSak_gir_konflikt_når_originalen_er_journalført_mot_en_annen_ung_sak() {
+        assertThatThrownBy(() -> kontroll.validerIkkeJournalførMotAnnenSak(journalpost(SØKER, Journalstatus.JOURNALFOERT, new Saksnummer("ANNEN1")), SAKSNUMMER))
             .isInstanceOfSatisfying(PapirsøknadAvvistException.class, e -> assertThat(e.getÅrsak()).isEqualTo(PapirsøknadAvvistException.Årsak.KONFLIKT))
             .hasMessageContaining("ANNEN1");
+    }
+
+    @Test
+    void godtar_kobling_av_original_som_er_journalført_i_et_annet_fagsystem() {
+        var original = journalpost(SØKER, Journalstatus.JOURNALFOERT, new Saksnummer("ANNEN1"));
+        original.setFagsakSystem("FS22");
+
+        assertThat(kontroll.erAlleredeJournalførtMotSaken(original, SAKSNUMMER)).isFalse();
+        assertThatCode(() -> kontroll.validerIkkeJournalførMotAnnenSak(original, SAKSNUMMER)).doesNotThrowAnyException();
     }
 
     @Test
