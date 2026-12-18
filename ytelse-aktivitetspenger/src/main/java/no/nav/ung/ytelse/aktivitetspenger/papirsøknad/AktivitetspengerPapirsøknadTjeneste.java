@@ -143,7 +143,7 @@ public class AktivitetspengerPapirsøknadTjeneste {
         journalpostKontroll.verifiserEier(original, aktørId);
         byte[] pdf = lagPdf(papirsøknad, personinfo.getNavn());
         byte[] json = JsonUtils.toString(søknad).getBytes(StandardCharsets.UTF_8);
-        var saksopplysninger = papirsøknadFagsakTjeneste.klargjørForRegistrering(aktørId, papirsøknad.søknadsdato(), original);
+        var saksopplysninger = papirsøknadFagsakTjeneste.klargjørForRegistrering(aktørId, papirsøknad.søknadsdato());
 
         OpprettJournalpostResponse respons = opprettJournalpost(papirsøknad, personinfo.getNavn(), saksopplysninger.journalførendeEnhet(), pdf, json, saksopplysninger.saksnummer());
         LOG.info("Papirsøknad AVP registrert. saksnummer={}, originalJournalpostId={}, nyJournalpostId={}, porten={}",
