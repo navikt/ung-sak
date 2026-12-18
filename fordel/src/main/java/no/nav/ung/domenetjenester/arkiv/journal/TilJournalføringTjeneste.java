@@ -58,7 +58,9 @@ public class TilJournalføringTjeneste {
         var request = new KnyttTilAnnenSakRequest(Sakstype.FAGSAK, saksnummer.getVerdi(),
             Fagsystem.UNG_SAK.getOffisiellKode(), tema.getOffisiellKode(), new Bruker(aktørId, BrukerIdType.AKTOERID),
             DokTjeneste.MASKINELL_JOURNALFØRENDE_ENHET);
-        return dokTjeneste.knyttTilAnnenSak(journalpostId, request);
+        JournalpostId nyJournalpostId = dokTjeneste.knyttTilAnnenSak(journalpostId, request);
+        dokTjeneste.ferdigstillJournalpost(nyJournalpostId);
+        return nyJournalpostId;
     }
 
     public boolean erAlleredeJournalført(JournalpostId journalpostId) {
