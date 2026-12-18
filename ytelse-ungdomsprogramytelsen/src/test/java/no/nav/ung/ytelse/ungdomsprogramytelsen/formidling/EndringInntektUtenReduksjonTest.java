@@ -29,7 +29,7 @@ class EndringInntektUtenReduksjonTest extends AbstractUngdomsytelseVedtaksbrevIn
         var forventet = VedtaksbrevVerifikasjon.medHeaderOgFooterManuell(fnr,
             "Vi har ikke endret ungdomsprogramytelsen din " +
                 "Du har gitt oss beskjed om at du hadde inntekt i perioden fra 1. september 2025 til 30. september 2025. " +
-                "Vi har sjekket inntekten din i A-ordningen, men arbeidsgiveren din har ikke registrert at du hadde inntekt i perioden. " +
+                "Vi har sjekket inntekten din i A-ordningen, men det er ikke registrert at du hadde en inntekt i perioden. " +
                 "Vi har derfor kommet frem til at du får full ungdomsprogramytelse for perioden. " +
                 "Pengene får du utbetalt innen fire dager. " +
                 "Vedtaket er gjort etter arbeidsmarkedsloven §§ 12 tredje ledd og 13 fjerde ledd og forskrift om forsøk med ungdomsprogram og ungdomsprogramytelse § 11. ");
