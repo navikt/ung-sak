@@ -224,6 +224,7 @@ public class AktivitetspengerPapirsøknadTjeneste {
 
     private void mottaSøknad(Fagsak fagsak, JournalpostId journalpostId, String json, LocalDate mottattDato) {
         try {
+            fagsakLåsRepository.taLås(fagsak.getId());
             var eksisterende = mottatteDokumentRepository.hentMottatteDokument(fagsak.getId(), List.of(journalpostId), DokumentStatus.values());
             if (eksisterende.stream().anyMatch(d -> d.getType() != Brevkode.AKTIVITETSPENGER_SOKNAD
                 || d.getStatus() == DokumentStatus.UGYLDIG || d.getStatus() == DokumentStatus.HENLAGT)) {
