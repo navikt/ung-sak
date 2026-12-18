@@ -173,7 +173,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
         assertThat(request.kanal()).isEqualTo("NAV_NO");
         assertThat(request.datoMottatt()).isEqualTo(SØKNADSDATO.atStartOfDay());
         assertThat(request.eksternReferanseId()).isEqualTo("ABC-123-999");
-        assertThat(request.journalfoerendeEnhet()).isEqualTo("4863");
+        assertThat(request.journalfoerendeEnhet()).isEqualTo("9999");
         assertThat(request.bruker().id()).isEqualTo(FNR);
 
         OpprettJournalpostRequest.Dokument dokument = request.dokumenter().getFirst();
