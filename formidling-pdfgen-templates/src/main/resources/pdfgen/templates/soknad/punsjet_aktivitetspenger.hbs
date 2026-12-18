@@ -1,0 +1,30 @@
+<!DOCTYPE html PUBLIC
+        "-//OPENHTMLTOPDF//DOC XHTML Character Entities Only 1.0//EN" "">
+<html lang="no">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Registrert papirsøknad om aktivitetspenger</title>
+    {{> felles/style }}
+</head>
+<body>
+<header>
+    <div id="nav_logo_container">
+        <img id="nav_logo" src="{{ image "Navlogo.png" }}" alt="Nav"/>
+    </div>
+</header>
+<section>
+    <h1>Registrert papirsøknad om aktivitetspenger</h1>
+    <p>Navn: {{navn}}</p>
+    <p>Fødselsnummer: {{ident}}</p>
+    <p>Søknaden ble mottatt av Nav: {{mottattDato}}</p>
+    <p>Opplysningene ble registrert: {{registrertDato}}</p>
+    {{#each felter}}
+        <h2>{{navn}}</h2>
+        <p style="white-space: pre-wrap">{{verdi}}</p>
+    {{/each}}
+</section>
+<footer style="position: running(footer)">
+    <span class="sidetall">side <span id="pagenumber"></span> av <span id="pagecount"></span></span>
+</footer>
+</body>
+</html>

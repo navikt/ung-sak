@@ -1,6 +1,5 @@
 package no.nav.ung.domenetjenester.arkiv;
 
-
 import no.nav.k9.felles.exception.TekniskException;
 import no.nav.k9.felles.integrasjon.saf.Journalstatus;
 import no.nav.k9.prosesstask.api.ProsessTaskData;
@@ -60,6 +59,9 @@ public class HentDataFraJoarkTaskTest {
     @Mock
     private ArkivTjeneste arkivTjeneste;
 
+    @Mock
+    private PapirinnsendingVurderer papirinnsendingVurderer;
+
     static String hent(String prefix, String navn, String suffix) {
         InputStream inputStream = HentDataFraJoarkTaskTest.class.getClassLoader().getResourceAsStream(String.format("%s/%s.%s", prefix, navn, suffix));
         if (inputStream == null)
@@ -75,6 +77,7 @@ public class HentDataFraJoarkTaskTest {
     public void beforeEach() {
         fordelProsessTaskTjeneste = new FordelProsessTaskTjeneste(prosessTaskTjeneste, meldingTjeneste);
         reset(ignorertJournalpost, alleredeMottattJournalpost, strukturertJournalpost, uhåndtertJournalpost, journalpostRepository, arkivTjeneste);
+        when(papirinnsendingVurderer.vurder(any(), any())).thenReturn(VurdertJournalpost.ikkeHåndtert());
     }
 
     @Test
@@ -165,14 +168,14 @@ public class HentDataFraJoarkTaskTest {
     private HentDataFraJoarkTask initTask(JournalpostInfo journalpostInfo) {
         when(arkivTjeneste.hentJournalpostInfo(any())).thenReturn(journalpostInfo);
         var task = new HentDataFraJoarkTask(fordelProsessTaskTjeneste, arkivTjeneste, journalpostRepository,
-                strukturertJournalpost, alleredeMottattJournalpost, ignorertJournalpost, uhåndtertJournalpost);
+                strukturertJournalpost, alleredeMottattJournalpost, ignorertJournalpost, uhåndtertJournalpost, papirinnsendingVurderer);
         return task;
     }
 
     private HentDataFraJoarkTask initTask(TekniskException tekniskException) {
         when(arkivTjeneste.hentJournalpostInfo(any())).thenThrow(tekniskException);
         var task = new HentDataFraJoarkTask(fordelProsessTaskTjeneste, arkivTjeneste, journalpostRepository,
-                strukturertJournalpost, alleredeMottattJournalpost, ignorertJournalpost, uhåndtertJournalpost);
+                strukturertJournalpost, alleredeMottattJournalpost, ignorertJournalpost, uhåndtertJournalpost, papirinnsendingVurderer);
         return task;
     }
 

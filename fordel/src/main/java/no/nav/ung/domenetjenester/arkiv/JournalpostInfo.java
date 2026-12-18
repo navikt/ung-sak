@@ -4,10 +4,29 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 import no.nav.k9.felles.integrasjon.saf.Journalstatus;
+import no.nav.k9.felles.integrasjon.saf.Kanal;
 import no.nav.k9.felles.integrasjon.saf.Tema;
+import no.nav.ung.kodeverk.dokument.Brevkode;
 import no.nav.ung.sak.typer.AktørId;
 
 public class JournalpostInfo {
+    private Kanal kanal;
+
+    public Kanal getKanal() {
+        return kanal;
+    }
+
+    public void setKanal(Kanal kanal) {
+        this.kanal = kanal;
+    }
+
+    public boolean erSkannetAktivitetspengesøknad() {
+        return getTema() == Tema.AVP
+            && "I".equals(getType())
+            && Brevkode.AKTIVITETSPENGER_SOKNAD.getOffisiellKode().equals(getBrevkode())
+            && (kanal == Kanal.SKAN_IM || kanal == Kanal.SKAN_NETS || kanal == Kanal.SKAN_PEN);
+    }
+
 
     private String strukturertPayload;
     private String dokumentInfoId;
@@ -18,6 +37,7 @@ public class JournalpostInfo {
     private String type;
     private AktørId aktørId;
     private LocalDateTime forsendelseTidspunkt;
+    private LocalDateTime mottattTidspunkt;
     private Journalstatus journalstatus;
     private String journalpostId;
     private Tema tema;
@@ -79,6 +99,14 @@ public class JournalpostInfo {
 
     public void setForsendelseTidspunkt(LocalDateTime datoOpprettet) {
         this.forsendelseTidspunkt = datoOpprettet;
+    }
+
+    public LocalDateTime getMottattTidspunkt() {
+        return mottattTidspunkt;
+    }
+
+    public void setMottattTidspunkt(LocalDateTime mottattTidspunkt) {
+        this.mottattTidspunkt = mottattTidspunkt;
     }
 
     public void setFagsakSystem(String fagsakSystem) {

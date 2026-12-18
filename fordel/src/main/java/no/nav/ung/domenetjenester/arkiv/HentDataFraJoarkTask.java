@@ -7,6 +7,7 @@ import no.nav.k9.felles.integrasjon.saf.Tema;
 import no.nav.k9.prosesstask.api.ProsessTask;
 import no.nav.ung.domenetjenester.arkiv.journalpostvurderer.AlleredeMottattJournalpost;
 import no.nav.ung.domenetjenester.arkiv.journalpostvurderer.IgnorertJournalpost;
+import no.nav.ung.domenetjenester.arkiv.journalpostvurderer.PapirinnsendingVurderer;
 import no.nav.ung.domenetjenester.arkiv.journalpostvurderer.StrukturertJournalpost;
 import no.nav.ung.domenetjenester.arkiv.journalpostvurderer.UhåndtertJournalpost;
 import no.nav.ung.fordel.handler.FordelProsessTaskTjeneste;
@@ -38,6 +39,8 @@ public class HentDataFraJoarkTask extends WrappedProsessTaskHandler {
     private ArkivTjeneste arkivTjeneste;
     private JournalpostRepository journalpostRepository;
 
+    private PapirinnsendingVurderer papirinnsendingVurderer;
+
     @Inject
     public HentDataFraJoarkTask(
         FordelProsessTaskTjeneste fordelProsessTaskTjeneste,
@@ -46,7 +49,8 @@ public class HentDataFraJoarkTask extends WrappedProsessTaskHandler {
         StrukturertJournalpost strukturertJournalpost,
         AlleredeMottattJournalpost alleredeMottattJournalpost,
         IgnorertJournalpost ignorertJournalpost,
-        UhåndtertJournalpost uhåndtertJournalpost) {
+        UhåndtertJournalpost uhåndtertJournalpost,
+        PapirinnsendingVurderer papirinnsendingVurderer) {
         super(fordelProsessTaskTjeneste);
         this.arkivTjeneste = arkivTjeneste;
         this.journalpostRepository = journalpostRepository;
@@ -54,6 +58,7 @@ public class HentDataFraJoarkTask extends WrappedProsessTaskHandler {
         this.strukturertJournalpost = strukturertJournalpost;
         this.ignorertJournalpost = ignorertJournalpost;
         this.uhåndtertJournalpost = uhåndtertJournalpost;
+        this.papirinnsendingVurderer = papirinnsendingVurderer;
     }
 
     @Override
@@ -70,6 +75,11 @@ public class HentDataFraJoarkTask extends WrappedProsessTaskHandler {
         var vurdertJournalpost = ignorertJournalpost.vurder(dataWrapper, journalpostInfo);
         if (vurdertJournalpost.erHåndtert())
             return registerMottattJournalpostTilBehandling(vurdertJournalpost.håndtertMelding(), journalpostInfo, "ignorerer");
+
+        vurdertJournalpost = papirinnsendingVurderer.vurder(dataWrapper, journalpostInfo);
+        if (vurdertJournalpost.erHåndtert()) {
+            return vurdertJournalpost.håndtertMelding();
+        }
 
         vurdertJournalpost = alleredeMottattJournalpost.vurder(dataWrapper, journalpostInfo);
         if (vurdertJournalpost.erHåndtert())

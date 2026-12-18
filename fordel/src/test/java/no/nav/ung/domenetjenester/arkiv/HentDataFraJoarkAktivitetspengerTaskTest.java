@@ -1,9 +1,20 @@
 package no.nav.ung.domenetjenester.arkiv;
 
+import no.nav.k9.felles.integrasjon.saf.Kanal;
+import no.nav.k9.felles.integrasjon.saf.Tema;
 
 import no.nav.k9.felles.integrasjon.saf.Journalstatus;
 import no.nav.k9.prosesstask.api.ProsessTaskData;
 import no.nav.k9.prosesstask.api.ProsessTaskTjeneste;
+import no.nav.k9.søknad.JsonUtils;
+import no.nav.k9.søknad.Søknad;
+import no.nav.k9.søknad.felles.Kildesystem;
+import no.nav.k9.søknad.felles.Versjon;
+import no.nav.k9.søknad.felles.personopplysninger.Søker;
+import no.nav.k9.søknad.felles.type.NorskIdentitetsnummer;
+import no.nav.k9.søknad.felles.type.Språk;
+import no.nav.k9.søknad.felles.type.SøknadId;
+import no.nav.k9.søknad.ytelse.aktivitetspenger.v1.Aktivitetspenger;
 import no.nav.ung.domenetjenester.arkiv.journalpostvurderer.*;
 import no.nav.ung.fordel.handler.FordelProsessTaskTjeneste;
 import no.nav.ung.fordel.handler.MottattMelding;
@@ -18,6 +29,8 @@ import org.apache.commons.io.IOUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -27,6 +40,8 @@ import org.mockito.quality.Strictness;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -57,6 +72,9 @@ public class HentDataFraJoarkAktivitetspengerTaskTest {
     @Mock
     private ArkivTjeneste arkivTjeneste;
 
+    @Mock
+    private PapirinnsendingVurderer papirinnsendingVurderer;
+
     static String hent(String prefix, String navn, String suffix) {
         InputStream inputStream = HentDataFraJoarkAktivitetspengerTaskTest.class.getClassLoader().getResourceAsStream(String.format("%s/%s.%s", prefix, navn, suffix));
         if (inputStream == null)
@@ -72,6 +90,7 @@ public class HentDataFraJoarkAktivitetspengerTaskTest {
     public void beforeEach() {
         fordelProsessTaskTjeneste = new FordelProsessTaskTjeneste(prosessTaskTjeneste, meldingTjeneste);
         reset(ignorertJournalpost, alleredeMottattJournalpost, strukturertJournalpost, uhåndtertJournalpost, journalpostRepository, arkivTjeneste);
+        when(papirinnsendingVurderer.vurder(any(), any())).thenReturn(VurdertJournalpost.ikkeHåndtert());
     }
 
     @Test
@@ -92,6 +111,66 @@ public class HentDataFraJoarkAktivitetspengerTaskTest {
         verifyBlittVurdertAv(alleredeMottattJournalpost);
         verifyNoInteractions(strukturertJournalpost, uhåndtertJournalpost);
         verifyIkkeLagretIJournalpostRepository();
+    }
+
+    @Test
+    void skal_route_skannet_søknad_til_egen_task_uten_gosys_eller_digital_ruting() {
+        var melding = mottattMeldingFraNavNo("aktivitetspenger/gyldigSøknad");
+        melding.setTema(OmrådeTema.AVP);
+        var info = journalpostInfoFraMelding(melding, Journalstatus.MOTTATT);
+        info.setType("I");
+        info.setTema(Tema.AVP);
+        info.setKanal(Kanal.SKAN_IM);
+        info.setStrukturertPayload(null);
+        var task = initTask(info);
+        var neste = melding.nesteSteg("avp.opprettPapirinnsending");
+        when(papirinnsendingVurderer.vurder(any(), eq(info))).thenReturn(VurdertJournalpost.håndtert(neste));
+
+        task.doTask(melding.getProsessTaskData());
+
+        verify(papirinnsendingVurderer).vurder(any(), eq(info));
+        verify(prosessTaskTjeneste).lagre(neste.getProsessTaskData());
+        verifyNoInteractions(alleredeMottattJournalpost, strukturertJournalpost, uhåndtertJournalpost);
+        verifyIkkeLagretIJournalpostRepository();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void skal_motta_bare_punsjet_søknad_på_journalførthendelse_uten_punsjeoppgave_eller_duplikat(boolean papir) {
+        var melding = mottattMeldingFraNavNo("aktivitetspenger/gyldigSøknad");
+        melding.setTema(OmrådeTema.AVP);
+        melding.setBrevkode(Brevkode.AKTIVITETSPENGER_SOKNAD.getOffisiellKode());
+        melding.setJournalføringHendelsetype(JournalføringHendelsetype.ENDELING_JOURNALFØRT);
+        var søknad = new Søknad()
+            .medSøknadId(SøknadId.of("00000000-0000-0000-0000-000000000001"))
+            .medVersjon(Versjon.of("1.0.0"))
+            .medSpråk(Språk.NORSK_BOKMÅL)
+            .medSøker(new Søker(NorskIdentitetsnummer.of("00000000000")))
+            .medMottattDato(LocalDate.of(2026, 4, 20).atStartOfDay(ZoneId.of("Europe/Oslo")))
+            .medYtelse(new Aktivitetspenger().medSøknadsperiodeFom(LocalDate.of(2026, 5, 1)));
+        if (papir) {
+            søknad.medKildesystem(Kildesystem.PUNSJ);
+        }
+        melding.setPayload(JsonUtils.toString(søknad));
+        var info = journalpostInfoFraMelding(melding, Journalstatus.JOURNALFOERT);
+        info.setFagsakId("12345");
+        info.setFagsakSystem(no.nav.ung.kodeverk.Fagsystem.UNG_SAK.getOffisiellKode());
+        var task = initTask(info);
+
+        var neste = task.doTask(melding);
+
+        if (!papir) {
+            assertThat(neste).isNull();
+            verifyIkkeLagretIJournalpostRepository();
+            return;
+        }
+        assertThat(neste.getProsessTaskData().getTaskType()).isEqualTo(VurderStrukturertDokumentTask.TASKTYPE);
+        verifyNoInteractions(uhåndtertJournalpost);
+        verifyLagretIJournalpostRepository();
+
+        when(journalpostRepository.finnJournalpostMottatt(any())).thenReturn(Optional.of(mock(JournalpostMottattEntitet.class)));
+        assertThat(task.doTask(melding)).isNull();
+        verify(journalpostRepository, times(1)).lagreMottatt(any());
     }
 
     @Test
@@ -129,7 +208,7 @@ public class HentDataFraJoarkAktivitetspengerTaskTest {
     private HentDataFraJoarkTask initTask(JournalpostInfo journalpostInfo) {
         when(arkivTjeneste.hentJournalpostInfo(any())).thenReturn(journalpostInfo);
         var task = new HentDataFraJoarkTask(fordelProsessTaskTjeneste, arkivTjeneste, journalpostRepository,
-                strukturertJournalpost, alleredeMottattJournalpost, ignorertJournalpost, uhåndtertJournalpost);
+                strukturertJournalpost, alleredeMottattJournalpost, ignorertJournalpost, uhåndtertJournalpost, papirinnsendingVurderer);
         return task;
     }
 

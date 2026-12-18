@@ -3,8 +3,12 @@ package no.nav.ung.domenetjenester.arkiv.journalpostvurderer;
 
 import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Inject;
+import no.nav.k9.søknad.JsonUtils;
+import no.nav.k9.søknad.Søknad;
+import no.nav.k9.søknad.felles.Kildesystem;
 import no.nav.k9.felles.konfigurasjon.konfig.KonfigVerdi;
 import no.nav.ung.domenetjenester.arkiv.JournalpostInfo;
+import no.nav.ung.domenetjenester.arkiv.JournalføringHendelsetype;
 import no.nav.ung.domenetjenester.arkiv.SøknadPayload;
 import no.nav.ung.domenetjenester.arkiv.Søknadsformat;
 import no.nav.ung.domenetjenester.arkiv.VurderStrukturertDokumentTask;
@@ -70,7 +74,20 @@ public class StrukturertJournalpost implements Journalpostvurderer {
     }
 
     @Override
+    public Set<JournalføringHendelsetype> relevanteHendelsetyper() {
+        return Set.of(JournalføringHendelsetype.MOTTATT, JournalføringHendelsetype.TEMA_ENDRET,
+            JournalføringHendelsetype.ENDELING_JOURNALFØRT);
+    }
+
+    @Override
     public boolean skalVurdere(Vurderingsgrunnlag vurderingsgrunnlag) {
+        if (vurderingsgrunnlag.erEndeligJournalført()) {
+            var info = vurderingsgrunnlag.journalpostInfo();
+            return Brevkode.AKTIVITETSPENGER_SOKNAD.getOffisiellKode().equals(info.getBrevkode())
+                && info.getStrukturertPayload() != null
+                && JsonUtils.fromString(info.getStrukturertPayload(), Søknad.class)
+                    .getKildesystem().filter(Kildesystem.PUNSJ::equals).isPresent();
+        }
         return godkjenteKoder.contains(vurderingsgrunnlag.journalpostInfo().getBrevkode());
     }
 
