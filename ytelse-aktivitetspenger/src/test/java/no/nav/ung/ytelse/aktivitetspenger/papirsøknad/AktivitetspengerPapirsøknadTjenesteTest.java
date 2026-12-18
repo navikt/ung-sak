@@ -84,7 +84,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
     void setUp() {
         Instance<SøknadMottakTjeneste> mottakere = mock(Instance.class);
         when(mottakere.get()).thenReturn(søknadMottaker);
-        var papirsøknadFagsakTjeneste = new PapirsøknadFagsakTjeneste(fagsakTjeneste, søknadMottaker, behandlendeEnhetTjeneste);
+        var papirsøknadFagsakTjeneste = new PapirsøknadFagsakTjeneste(fagsakTjeneste, søknadMottaker, journalpostKontroll, behandlendeEnhetTjeneste);
         tjeneste = new AktivitetspengerPapirsøknadTjeneste(arkivTjeneste, dokumentArkivTjeneste, journalføringTjeneste,
             journalpostKontroll, personinfoAdapter, tpsTjeneste, papirsøknadFagsakTjeneste, mottakere,
             pdfGenKlient, dokArkivKlient);
@@ -189,11 +189,12 @@ class AktivitetspengerPapirsøknadTjenesteTest {
     }
 
     @Test
-    void registrerSøknad_avviser_ikke_original_som_er_journalført_mot_en_annen_sak() {
+    void registrerSøknad_avviser_original_som_er_journalført_mot_en_annen_sak() {
         journalførtMot(new Saksnummer("ANNEN1"));
 
-        assertThat(tjeneste.registrerSøknad(papirsøknad(true, false)).journalpostId()).isEqualTo("1001");
-        verify(dokArkivKlient).opprettJournalpost(any());
+        assertThatThrownBy(() -> tjeneste.registrerSøknad(papirsøknad(true, false)))
+            .isInstanceOfSatisfying(PapirsøknadAvvistException.class, e -> assertThat(e.getÅrsak()).isEqualTo(PapirsøknadAvvistException.Årsak.KONFLIKT));
+        verifyNoInteractions(søknadMottaker, dokArkivKlient);
     }
 
     @Test
