@@ -97,13 +97,14 @@ class AktivitetspengerGrunnlagRepositoryTest {
         repository.lagreBeregningsgrunnlag(behandling.getId(), lagBeregningsgrunnlag(LocalDate.of(2024, 1, 1)));
         repository.lagreBeregningsgrunnlag(behandling.getId(), lagBeregningsgrunnlag(LocalDate.of(2024, 1, 8)));
 
-        repository.ryddMotSkjæringstidspunkter(behandling.getId(), Set.of(LocalDate.of(2024, 1, 8)));
+        var gjenværende = repository.ryddMotSkjæringstidspunkterOgReturnerGjenværende(behandling.getId(), Set.of(LocalDate.of(2024, 1, 8)));
         entityManager.flush();
 
         var grunnlag = repository.hentGrunnlag(behandling.getId()).orElseThrow();
         assertThat(grunnlag.getBeregningsgrunnlag())
             .extracting(Beregningsgrunnlag::getSkjæringstidspunkt)
             .containsExactly(LocalDate.of(2024, 1, 8));
+        assertThat(gjenværende).containsExactly(LocalDate.of(2024, 1, 8));
     }
 
     private static Beregningsgrunnlag lagBeregningsgrunnlag(LocalDate skjæringstidspunkt) {

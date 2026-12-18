@@ -74,12 +74,15 @@ public class AktivitetspengerBeregningSteg implements BehandlingSteg {
 
         var behandling = behandlingRepository.hentBehandling(kontekst.getBehandlingId());
 
-        var skjæringstidspunkter = utledSkjæringstidspunkter(oppfyltVilkårTidslinje);
-        aktivitetspengerGrunnlagRepository.ryddMotSkjæringstidspunkter(behandling.getId(), skjæringstidspunkter);
+        var nyeSkjæringstidspunkter = utledSkjæringstidspunkter(oppfyltVilkårTidslinje);
+        var gjenværendeSkjæringstidspunkter = aktivitetspengerGrunnlagRepository.ryddMotSkjæringstidspunkterOgReturnerGjenværende(behandling.getId(), nyeSkjæringstidspunkter);
 
-        var skjæringstidspunkt = skjæringstidspunkter.first();
-        var beregningsgrunnlag = beregningStegTjeneste.utførBesteberegning(behandling.getId(), skjæringstidspunkt);
-        aktivitetspengerGrunnlagRepository.lagreBeregningsgrunnlag(behandling.getId(), beregningsgrunnlag);
+        nyeSkjæringstidspunkter.stream()
+            .filter(skjæringstidspunkt -> !gjenværendeSkjæringstidspunkter.contains(skjæringstidspunkt))
+            .forEach(skjæringstidspunkt -> {
+                var beregningsgrunnlag = beregningStegTjeneste.utførBesteberegning(behandling.getId(), skjæringstidspunkt);
+                aktivitetspengerGrunnlagRepository.lagreBeregningsgrunnlag(behandling.getId(), beregningsgrunnlag);
+            });
 
         var beregnDagsatsInput = lagInput(behandling, oppfyltVilkårTidslinje);
         var satsTidslinje = AktivitetspengerBeregnSats.beregnSats(beregnDagsatsInput);

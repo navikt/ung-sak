@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Dependent
 public class AktivitetspengerGrunnlagRepository {
@@ -48,18 +49,22 @@ public class AktivitetspengerGrunnlagRepository {
         lagre(builder, behandlingId);
     }
 
-    public void ryddMotSkjæringstidspunkter(Long behandlingId, Set<LocalDate> skjæringstidspunkter) {
+    public Set<LocalDate> ryddMotSkjæringstidspunkterOgReturnerGjenværende(Long behandlingId, Set<LocalDate> skjæringstidspunkter) {
         var grunnlagOptional = hentGrunnlag(behandlingId);
         if (grunnlagOptional.isEmpty()) {
-            return;
+            return Set.of();
         }
         var aktivtGrunnlag = grunnlagOptional.get();
+        var gjenværendeSkjæringstidspunkter = aktivtGrunnlag.getBeregningsgrunnlag().stream()
+            .map(Beregningsgrunnlag::getSkjæringstidspunkt)
+            .filter(skjæringstidspunkter::contains)
+            .collect(Collectors.toSet());
         var utdaterteSkjæringstidspunkter = aktivtGrunnlag.getBeregningsgrunnlag().stream()
             .map(Beregningsgrunnlag::getSkjæringstidspunkt)
             .filter(stp -> !skjæringstidspunkter.contains(stp))
             .toList();
         if (utdaterteSkjæringstidspunkter.isEmpty()) {
-            return;
+            return gjenværendeSkjæringstidspunkter;
         }
 
         log.info("[behandlingId={}] Fjerner beregningsgrunnlag for skjæringstidspunkter {} som ikke lenger tilhører vilkårsperioder {}",
@@ -69,6 +74,7 @@ public class AktivitetspengerGrunnlagRepository {
 
         deaktiverEksisterende(aktivtGrunnlag);
         lagre(builder, behandlingId);
+        return gjenværendeSkjæringstidspunkter;
     }
 
     public void deaktiverGrunnlag(Long behandlingId) {
@@ -138,4 +144,3 @@ public class AktivitetspengerGrunnlagRepository {
         entityManager.flush();
     }
 }
-
