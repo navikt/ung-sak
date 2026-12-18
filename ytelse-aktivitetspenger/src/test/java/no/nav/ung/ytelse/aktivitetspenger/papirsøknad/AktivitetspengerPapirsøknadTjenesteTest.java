@@ -42,16 +42,8 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 class AktivitetspengerPapirsøknadTjenesteTest {
 
@@ -69,7 +61,6 @@ class AktivitetspengerPapirsøknadTjenesteTest {
     private final TpsTjeneste tpsTjeneste = mock(TpsTjeneste.class);
     private final FagsakTjeneste fagsakTjeneste = mock(FagsakTjeneste.class);
     private final SøknadMottakTjeneste søknadMottaker = mock(SøknadMottakTjeneste.class);
-    private final BehandlendeEnhetTjeneste behandlendeEnhetTjeneste = mock(BehandlendeEnhetTjeneste.class);
     private final PdfGenKlient pdfGenKlient = mock(PdfGenKlient.class);
     private final DokArkivKlient dokArkivKlient = mock(DokArkivKlient.class);
 
@@ -83,7 +74,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
         Instance<SøknadMottakTjeneste> mottakere = mock(Instance.class);
         when(mottakere.get()).thenReturn(søknadMottaker);
         tjeneste = new AktivitetspengerPapirsøknadTjeneste(arkivTjeneste, dokumentArkivTjeneste, journalføringTjeneste,
-            journalpostKontroll, personinfoAdapter, tpsTjeneste, fagsakTjeneste, mottakere, behandlendeEnhetTjeneste,
+            journalpostKontroll, personinfoAdapter, tpsTjeneste, fagsakTjeneste, mottakere,
             pdfGenKlient, dokArkivKlient);
 
         when(personinfoAdapter.hentAktørIdForPersonIdent(PersonIdent.fra(FNR))).thenReturn(Optional.of(AKTØR_ID));
@@ -97,7 +88,6 @@ class AktivitetspengerPapirsøknadTjenesteTest {
         when(fagsak.getSaksnummer()).thenReturn(SAKSNUMMER);
         when(søknadMottaker.finnEllerOpprettFagsakForIkkeDigitalBruker(FagsakYtelseType.AKTIVITETSPENGER, AKTØR_ID, SØKNADSDATO, null)).thenReturn(fagsak);
         when(fagsakTjeneste.finnesEnFagsakSomOverlapper(eq(FagsakYtelseType.AKTIVITETSPENGER), eq(AKTØR_ID), any(), any())).thenReturn(Optional.of(fagsak));
-        when(behandlendeEnhetTjeneste.finnBehandlendeEnhetFor(fagsak, BehandlingDel.SENTRAL)).thenReturn(new OrganisasjonsEnhet("4863", "Nav"));
         when(pdfGenKlient.lagDokument(anyString(), anyString(), any(), anyBoolean())).thenReturn(new PdfGenDokument(new byte[]{1}, "<html/>"));
         when(dokArkivKlient.opprettJournalpost(any())).thenReturn(new OpprettJournalpostResponse("1001", List.of(), false, null));
         original.setType("I");

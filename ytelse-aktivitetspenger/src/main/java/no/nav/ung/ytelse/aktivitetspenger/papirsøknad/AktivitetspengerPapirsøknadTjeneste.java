@@ -14,6 +14,7 @@ import no.nav.k9.søknad.felles.Feil;
 import no.nav.k9.søknad.ytelse.aktivitetspenger.v1.AktivitetspengerSøknadValidator;
 import no.nav.ung.domenetjenester.arkiv.ArkivTjeneste;
 import no.nav.ung.domenetjenester.arkiv.JournalpostInfo;
+import no.nav.ung.domenetjenester.arkiv.dok.DokTjeneste;
 import no.nav.ung.domenetjenester.arkiv.journal.TilJournalføringTjeneste;
 import no.nav.ung.kodeverk.behandling.BehandlingDel;
 import no.nav.ung.kodeverk.dokument.ArkivFilType;
@@ -73,7 +74,6 @@ public class AktivitetspengerPapirsøknadTjeneste {
     private TpsTjeneste tpsTjeneste;
     private FagsakTjeneste fagsakTjeneste;
     private SøknadMottakTjeneste søknadMottaker;
-    private BehandlendeEnhetTjeneste behandlendeEnhetTjeneste;
     private PdfGenKlient pdfGenKlient;
     private DokArkivKlient dokArkivKlient;
 
@@ -90,7 +90,6 @@ public class AktivitetspengerPapirsøknadTjeneste {
                                                TpsTjeneste tpsTjeneste,
                                                FagsakTjeneste fagsakTjeneste,
                                                @FagsakYtelseTypeRef(AKTIVITETSPENGER) Instance<SøknadMottakTjeneste> søknadMottaker,
-                                               BehandlendeEnhetTjeneste behandlendeEnhetTjeneste,
                                                PdfGenKlient pdfGenKlient,
                                                DokArkivKlient dokArkivKlient) {
         this.arkivTjeneste = arkivTjeneste;
@@ -101,7 +100,6 @@ public class AktivitetspengerPapirsøknadTjeneste {
         this.tpsTjeneste = tpsTjeneste;
         this.fagsakTjeneste = fagsakTjeneste;
         this.søknadMottaker = søknadMottaker.get();
-        this.behandlendeEnhetTjeneste = behandlendeEnhetTjeneste;
         this.pdfGenKlient = pdfGenKlient;
         this.dokArkivKlient = dokArkivKlient;
     }
@@ -162,11 +160,10 @@ public class AktivitetspengerPapirsøknadTjeneste {
         JournalpostInfo original = arkivTjeneste.hentJournalpostInfo(papirsøknad.originalJournalpostId());
         journalpostKontroll.verifiserJournalførtMotSaken(original, fagsak.getSaksnummer());
 
-        OrganisasjonsEnhet journalførendeEnhet = behandlendeEnhetTjeneste.finnBehandlendeEnhetFor(fagsak, BehandlingDel.SENTRAL);
         byte[] pdf = lagPdf(papirsøknad, personinfo.getNavn());
         byte[] json = JsonUtils.toString(søknad).getBytes(StandardCharsets.UTF_8);
 
-        OpprettJournalpostResponse respons = opprettJournalpost(papirsøknad, personinfo.getNavn(), journalførendeEnhet, pdf, json, fagsak.getSaksnummer());
+        OpprettJournalpostResponse respons = opprettJournalpost(papirsøknad, personinfo.getNavn(), pdf, json, fagsak.getSaksnummer());
         LOG.info("Papirsøknad AVP registrert. saksnummer={}, originalJournalpostId={}, nyJournalpostId={}, porten={}",
             fagsak.getSaksnummer(), papirsøknad.originalJournalpostId().getVerdi(), respons.journalpostId(), papirsøknad.portenReferanse());
         return respons;
@@ -211,7 +208,6 @@ public class AktivitetspengerPapirsøknadTjeneste {
 
     private OpprettJournalpostResponse opprettJournalpost(AktivitetspengerPapirsøknad papirsøknad,
                                                           String søkerNavn,
-                                                          OrganisasjonsEnhet journalførendeEnhet,
                                                           byte[] pdf,
                                                           byte[] json,
                                                           Saksnummer saksnummer) {
@@ -227,7 +223,7 @@ public class AktivitetspengerPapirsøknadTjeneste {
             .tittel(tittel)
             .kanal(KANAL)
             .datoMottatt(papirsøknad.søknadsdato().atStartOfDay())
-            .journalfoerendeEnhet(journalførendeEnhet.getEnhetId())
+            .journalfoerendeEnhet(DokTjeneste.MASKINELL_JOURNALFØRENDE_ENHET)
             .eksternReferanseId(eksternReferanseId(papirsøknad))
             .dokumenter(List.of(new OpprettJournalpostRequest.Dokument(
                 tittel,
