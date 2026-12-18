@@ -6670,6 +6670,17 @@
         "required" : [ "deltakerIdent", "journalpostId", "søknadsdato" ],
         "type" : "object"
       },
+      "ung.sak.web.app.tjenester.fordeling.aktivitetspenger.JournalførtPapirsøknadDto" : {
+        "properties" : {
+          "journalpostId" : {
+            "type" : "string"
+          },
+          "saksnummer" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ung.sak.web.app.tjenester.fordeling.aktivitetspenger.RegistrerAktivitetspengerPapirsøknadDto" : {
         "properties" : {
           "deltakerIdent" : {
@@ -10950,7 +10961,7 @@
     },
     "/api/papir/aktivitetspenger/journalfor-original" : {
       "post" : {
-        "description" : "Finner eller oppretter en sak for ikke-digital bruker og journalfører den skannede papirsøknaden mot saken. Du kan trygt kjøre kallet på nytt. Oppgaven i Gosys for papirsøknaden må lukkes manuelt.",
+        "description" : "Finner eller oppretter en sak for ikke-digital bruker og journalfører den skannede papirsøknaden mot saken. Er dokumentet allerede journalført et annet sted, knyttes en kopi til saken. Bruk journalpostId fra svaret i kall 2 og ved gjentatte kall. Oppgaven i Gosys for papirsøknaden må lukkes manuelt.",
         "operationId" : "journalførOriginal",
         "requestBody" : {
           "content" : {
@@ -10967,7 +10978,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ung.sak.kontrakt.behandling.SaksnummerDto"
+                  "$ref" : "#/components/schemas/ung.sak.web.app.tjenester.fordeling.aktivitetspenger.JournalførtPapirsøknadDto"
                 }
               }
             },
