@@ -2,6 +2,7 @@ package no.nav.ung.ytelse.aktivitetspenger.beregning;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import no.nav.fpsak.tidsserie.LocalDateInterval;
 import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.ung.kodeverk.behandling.BehandlingStegType;
 import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
@@ -11,18 +12,31 @@ import no.nav.ung.sak.behandling.BehandlingReferanse;
 import no.nav.ung.sak.behandlingskontroll.*;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepository;
+import no.nav.ung.sak.behandlingslager.behandling.vilkår.MaksDagerMellomKantIKantVurderer;
 import no.nav.ung.sak.domene.person.personopplysning.BasisPersonopplysningTjeneste;
+import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
+import no.nav.ung.sak.domene.typer.tid.KantIKantVurderer;
+import no.nav.ung.sak.domene.typer.tid.TidslinjeUtil;
 import no.nav.ung.sak.kontrakt.vilkår.VilkårUtfallSamlet;
 import no.nav.ung.sak.vilkår.VilkårTjeneste;
 import no.nav.ung.ytelse.aktivitetspenger.beregning.barnetillegg.BeregnDagsatsInput;
 import no.nav.ung.ytelse.aktivitetspenger.beregning.beste.BeregningStegTjeneste;
 import no.nav.ung.ytelse.aktivitetspenger.beregning.minstesats.AktivitetspengerBeregnSats;
 
+import java.time.LocalDate;
+import java.util.NavigableSet;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+
 @ApplicationScoped
 @BehandlingStegRef(BehandlingStegType.AKTIVITETSPENGER_BEREGNING)
 @FagsakYtelseTypeRef(FagsakYtelseType.AKTIVITETSPENGER)
 @BehandlingTypeRef
 public class AktivitetspengerBeregningSteg implements BehandlingSteg {
+
+
+    private static final int ANTALL_UKER_NYTT_SKJÆRINGSTIDSPUNKT = 52;
+    private static final KantIKantVurderer MAKS_HULL_FOR_SAMME_GRUNNLAG = new MaksDagerMellomKantIKantVurderer(ANTALL_UKER_NYTT_SKJÆRINGSTIDSPUNKT * 7 - 1);
 
     private BasisPersonopplysningTjeneste personopplysningTjeneste;
     private BehandlingRepository behandlingRepository;
@@ -60,7 +74,10 @@ public class AktivitetspengerBeregningSteg implements BehandlingSteg {
 
         var behandling = behandlingRepository.hentBehandling(kontekst.getBehandlingId());
 
-        var skjæringstidspunkt = oppfyltVilkårTidslinje.getMinLocalDate();
+        var skjæringstidspunkter = utledSkjæringstidspunkter(oppfyltVilkårTidslinje);
+        aktivitetspengerGrunnlagRepository.ryddMotSkjæringstidspunkter(behandling.getId(), skjæringstidspunkter);
+
+        var skjæringstidspunkt = skjæringstidspunkter.first();
         var beregningsgrunnlag = beregningStegTjeneste.utførBesteberegning(behandling.getId(), skjæringstidspunkt);
         aktivitetspengerGrunnlagRepository.lagreBeregningsgrunnlag(behandling.getId(), beregningsgrunnlag);
 
@@ -69,6 +86,14 @@ public class AktivitetspengerBeregningSteg implements BehandlingSteg {
         aktivitetspengerGrunnlagRepository.lagre(behandling.getId(), satsTidslinje);
 
         return BehandleStegResultat.utførtUtenAksjonspunkter();
+    }
+
+    static NavigableSet<LocalDate> utledSkjæringstidspunkter(LocalDateTimeline<Boolean> oppfyltVilkårTidslinje) {
+        var oppfyltePerioder = oppfyltVilkårTidslinje.getLocalDateIntervals().stream().map(DatoIntervallEntitet::fra).toList();
+        return TidslinjeUtil.tilTidslinjeKomprimertMedMuligOverlapp(oppfyltePerioder, MAKS_HULL_FOR_SAMME_GRUNNLAG)
+            .getLocalDateIntervals().stream()
+            .map(LocalDateInterval::getFomDato)
+            .collect(Collectors.toCollection(TreeSet::new));
     }
 
     private static void validerKunVurdertePerioder(LocalDateTimeline<VilkårUtfallSamlet> samletResultat) {

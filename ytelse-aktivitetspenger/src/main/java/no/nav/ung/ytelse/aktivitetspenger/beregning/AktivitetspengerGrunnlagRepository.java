@@ -12,8 +12,10 @@ import no.nav.ung.ytelse.aktivitetspenger.beregning.minstesats.AktivitetspengerS
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.LocalDate;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 @Dependent
 public class AktivitetspengerGrunnlagRepository {
@@ -43,6 +45,29 @@ public class AktivitetspengerGrunnlagRepository {
         builder.leggTilBeregningsgrunnlag(beregningsgrunnlag);
 
         grunnlagOptional.ifPresent(this::deaktiverEksisterende);
+        lagre(builder, behandlingId);
+    }
+
+    public void ryddMotSkjæringstidspunkter(Long behandlingId, Set<LocalDate> skjæringstidspunkter) {
+        var grunnlagOptional = hentGrunnlag(behandlingId);
+        if (grunnlagOptional.isEmpty()) {
+            return;
+        }
+        var aktivtGrunnlag = grunnlagOptional.get();
+        var utdaterteSkjæringstidspunkter = aktivtGrunnlag.getBeregningsgrunnlag().stream()
+            .map(Beregningsgrunnlag::getSkjæringstidspunkt)
+            .filter(stp -> !skjæringstidspunkter.contains(stp))
+            .toList();
+        if (utdaterteSkjæringstidspunkter.isEmpty()) {
+            return;
+        }
+
+        log.info("[behandlingId={}] Fjerner beregningsgrunnlag for skjæringstidspunkter {} som ikke lenger tilhører vilkårsperioder {}",
+            behandlingId, utdaterteSkjæringstidspunkter, skjæringstidspunkter);
+        var builder = new AktivitetspengerGrunnlagBuilder(aktivtGrunnlag);
+        builder.ryddMotSkjæringstidspunkter(skjæringstidspunkter);
+
+        deaktiverEksisterende(aktivtGrunnlag);
         lagre(builder, behandlingId);
     }
 

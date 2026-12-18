@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.Year;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -88,6 +89,21 @@ class AktivitetspengerGrunnlagRepositoryTest {
 
         var grunnlag = repository.hentGrunnlag(behandling.getId()).orElseThrow();
         assertThat(grunnlag.getBeregningsgrunnlag()).hasSize(1);
+    }
+
+    @Test
+    void skal_fjerne_beregningsgrunnlag_som_ikke_matcher_skjæringstidspunktene() {
+        Behandling behandling = AktivitetspengerTestScenarioBuilder.builderMedSøknad().lagre(entityManager);
+        repository.lagreBeregningsgrunnlag(behandling.getId(), lagBeregningsgrunnlag(LocalDate.of(2024, 1, 1)));
+        repository.lagreBeregningsgrunnlag(behandling.getId(), lagBeregningsgrunnlag(LocalDate.of(2024, 1, 8)));
+
+        repository.ryddMotSkjæringstidspunkter(behandling.getId(), Set.of(LocalDate.of(2024, 1, 8)));
+        entityManager.flush();
+
+        var grunnlag = repository.hentGrunnlag(behandling.getId()).orElseThrow();
+        assertThat(grunnlag.getBeregningsgrunnlag())
+            .extracting(Beregningsgrunnlag::getSkjæringstidspunkt)
+            .containsExactly(LocalDate.of(2024, 1, 8));
     }
 
     private static Beregningsgrunnlag lagBeregningsgrunnlag(LocalDate skjæringstidspunkt) {
