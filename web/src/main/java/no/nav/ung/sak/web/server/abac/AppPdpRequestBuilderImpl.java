@@ -130,11 +130,16 @@ public class AppPdpRequestBuilderImpl implements PdpRequestBuilder {
         pdpRequest.setAktørIderStr(aktører);
         pdpRequest.setFødselsnumreStr(fnrs);
         pdpRequest.setAksjonspunktTypeEksternKode(aksjonspunktType);
-        pdpRequest.setBerørtePersonerForAuditlogg(new BerørtePersonerForAuditlogg(
-            fnrs.stream().map(Fnr::new).collect(Collectors.toSet()),
-            aktørIderForSporingslogg.stream().map(aktørId -> new no.nav.k9.felles.sikkerhet.abac.AktørId(aktørId.getAktørId())).collect(Collectors.toSet())));
+        pdpRequest.setBerørtePersonerForAuditlogg(berørtePersonerForAuditlogg(attributter, aktørIderForSporingslogg));
 
         return pdpRequest;
+    }
+
+    private static BerørtePersonerForAuditlogg berørtePersonerForAuditlogg(AbacAttributtSamling attributter, Set<AktørId> aktørIderForSporingslogg) {
+        Set<String> fødselsnumre = attributter.getVerdier(StandardAbacAttributtType.FNR);
+        return new BerørtePersonerForAuditlogg(
+            fødselsnumre.stream().map(Fnr::new).collect(Collectors.toSet()),
+            aktørIderForSporingslogg.stream().map(aktørId -> new no.nav.k9.felles.sikkerhet.abac.AktørId(aktørId.getAktørId())).collect(Collectors.toSet()));
     }
 
 
