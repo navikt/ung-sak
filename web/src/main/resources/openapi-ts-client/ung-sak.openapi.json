@@ -6698,10 +6698,6 @@
             "pattern" : "^[A-Z][A-Z0-9_]+-\\d+$",
             "type" : "string"
           },
-          "strukturertJournalpostId" : {
-            "description" : "JournalpostId for en allerede opprettet strukturert søknad. Brukes til å gjenoppta uten ny journalpost. Oppgi samme søknadsopplysninger som ved opprettelsen. Ved ukjent utfall fra dokarkiv må journalposten finnes i arkivet først.",
-            "type" : "string"
-          },
           "søknadsdato" : {
             "description" : "Søknadsdato (dd.mm.åååå). Brukes både som startdato og mottatt dato.",
             "example" : "01.12.2026",
@@ -10995,7 +10991,7 @@
     },
     "/api/papir/aktivitetspenger/registrer-soknad" : {
       "post" : {
-        "description" : "Lager PDF og JSON i k9-format, ferdigstiller journalposten mot saken og sender søknadsopplysningene til dokumentmottaket. Svaret betyr at søknaden er mottatt for videre behandling, ikke at saksbehandlingen er ferdig. Bruk strukturertJournalpostId for å gjenoppta en allerede opprettet søknad uten ny journalpost. 409 ved ny opprettelse betyr ikke at søknaden er mottatt. Finn journalposten i arkivet og gjenoppta. Støtter bare søkere som har bodd sammenhengende i Norge og ikke har jobbet utenfor Norge de siste 5 årene.",
+        "description" : "Lager PDF og JSON i k9-format, og oppretter en journalpost som behandles som en søknad om aktivitetspenger. Støtter bare søkere som har bodd sammenhengende i Norge og ikke har jobbet utenfor Norge de siste 5 årene.",
         "operationId" : "registrerSøknad",
         "parameters" : [ {
           "description" : "Bor søkeren i Trondheim kommune?",
