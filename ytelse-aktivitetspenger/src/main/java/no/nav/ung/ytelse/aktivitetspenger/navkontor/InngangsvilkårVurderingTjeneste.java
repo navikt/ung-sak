@@ -63,94 +63,31 @@ public class InngangsvilkårVurderingTjeneste {
     }
 
     public void settBistandsvilkårResultat(Long behandlingId, VilkårResultatBuilder resultatBuilder) {
-        var grunnlag = vilkårVurderingRepository.hentEksisterendeGrunnlag(behandlingId)
-            .orElseThrow(() -> new IllegalStateException("Fant ikke inngangsvilkår-vurderingsgrunnlag for behandling " + behandlingId));
-        var holder = grunnlag.getBistandsvilkårResultatHolder()
-            .orElseThrow(() -> new IllegalStateException("Bistandsvilkår-holder mangler i grunnlag for behandling " + behandlingId));
-
-        var vilkårBuilder = resultatBuilder.hentBuilderFor(VilkårType.BISTANDSVILKÅR);
-        for (var vurdering : holder.getVurderinger()) {
-            var periode = vurdering.getPeriode();
-            var utfall = vurdering.isGodkjent() ? Utfall.OPPFYLT : Utfall.IKKE_OPPFYLT;
-            var ikkeOppfyltÅrsak = utfall == Utfall.IKKE_OPPFYLT ? påkrevdÅrsak(vurdering.getIkkeOppfyltÅrsak()) : null;
-            var avslagsårsak = avslagsårsakFor(ikkeOppfyltÅrsak);
-            var vilkårPeriodeBuilder = vilkårBuilder.hentBuilderFor(periode.getFomDato(), periode.getTomDato())
-                .medBegrunnelse(vurdering.getBegrunnelse())
-                .medFritekstVurderingBrev(vurdering.getFritekstVurderingBrev())
-                .medAvslagsårsak(avslagsårsak, ikkeOppfyltÅrsak)
-                .medRegelInput(regelInput(vurdering.tilVilkårsvurderingResultat(), vurdering.getRegelsporing()))
-                .medRegelEvaluering(regelEvaluering(utfall, avslagsårsak));
-
-            if (vurdering.erManuellVurdering()) {
-                vilkårPeriodeBuilder.medUtfallManuell(utfall);
-            } else {
-                vilkårPeriodeBuilder.tilbakestillManuellVurdering().medUtfall(utfall);
-            }
-            vilkårBuilder.leggTil(vilkårPeriodeBuilder);
-        }
-        resultatBuilder.leggTil(vilkårBuilder);
+        var vurderinger = hentGrunnlag(behandlingId).hentBistandsvilkårResultatPerioder().stream()
+            .map(v -> new PeriodeVurdering(v.getPeriode(), v.tilVilkårsvurderingResultat(), v.getRegelsporing()))
+            .toList();
+        byggVilkårIBuilder(resultatBuilder, VilkårType.BISTANDSVILKÅR, vurderinger);
     }
 
     public void settAktivitetsvilkårResultat(Long behandlingId, VilkårResultatBuilder resultatBuilder) {
-        var grunnlag = vilkårVurderingRepository.hentEksisterendeGrunnlag(behandlingId)
-            .orElseThrow(() -> new IllegalStateException("Fant ikke inngangsvilkår-vurderingsgrunnlag for behandling " + behandlingId));
-        var vurderinger = grunnlag.hentAktivitetsvilkårResultatPerioder();
-        byggAktivitetVilkårIBuilder(resultatBuilder, vurderinger, VilkårType.AKTIVITETSVILKÅR);
-    }
-
-    private void byggAktivitetVilkårIBuilder(VilkårResultatBuilder resultatBuilder, Set<AktivitetsvilkårResultatPeriode> vurderinger, VilkårType vilkårType) {
-        var vilkårBuilder = resultatBuilder.hentBuilderFor(vilkårType);
-        for (var vurdering : vurderinger) {
-            var periode = vurdering.getPeriode();
-            var utfall = vurdering.isGodkjent() ? Utfall.OPPFYLT : Utfall.IKKE_OPPFYLT;
-            var ikkeOppfyltÅrsak = utfall == Utfall.IKKE_OPPFYLT
-                ? påkrevdÅrsak(vurdering.getIkkeOppfyltÅrsak())
-                : null;
-            var avslagsårsak = avslagsårsakFor(ikkeOppfyltÅrsak);
-
-            var vilkårPeriodeBuilder = vilkårBuilder.hentBuilderFor(periode.getFomDato(), periode.getTomDato())
-                .medBegrunnelse(vurdering.getBegrunnelse())
-                .medFritekstVurderingBrev(vurdering.getFritekstVurderingBrev())
-                .medAvslagsårsak(avslagsårsak, ikkeOppfyltÅrsak)
-                .medRegelInput(regelInput(vurdering.tilVilkårsvurderingResultat(), vurdering.getRegelsporing()))
-                .medRegelEvaluering(regelEvaluering(utfall, avslagsårsak));
-
-            if (vurdering.erManuellVurdering()) {
-                vilkårPeriodeBuilder.medUtfallManuell(utfall);
-            } else {
-                vilkårPeriodeBuilder.tilbakestillManuellVurdering().medUtfall(utfall);
-            }
-            vilkårBuilder.leggTil(vilkårPeriodeBuilder);
-        }
-        resultatBuilder.leggTil(vilkårBuilder);
+        var vurderinger = hentGrunnlag(behandlingId).hentAktivitetsvilkårResultatPerioder().stream()
+            .map(v -> new PeriodeVurdering(v.getPeriode(), v.tilVilkårsvurderingResultat(), v.getRegelsporing()))
+            .toList();
+        byggVilkårIBuilder(resultatBuilder, VilkårType.AKTIVITETSVILKÅR, vurderinger);
     }
 
     public void settAndreLivsoppholdsytelserResultat(Long behandlingId, VilkårResultatBuilder resultatBuilder) {
-        var grunnlag = vilkårVurderingRepository.hentEksisterendeGrunnlag(behandlingId)
-            .orElseThrow(() -> new IllegalStateException("Fant ikke inngangsvilkår-vurderingsgrunnlag for behandling " + behandlingId));
+        var vurderinger = hentGrunnlag(behandlingId).hentAndreLivsoppholdsytelserResultatPerioder().stream()
+            .map(v -> new PeriodeVurdering(v.getPeriode(), v.tilVilkårsvurderingResultat(), v.getRegelsporing()))
+            .toList();
+        byggVilkårIBuilder(resultatBuilder, VilkårType.ANDRE_LIVSOPPHOLDSYTELSER_VILKÅR, vurderinger);
+    }
 
-        var vilkårBuilder = resultatBuilder.hentBuilderFor(VilkårType.ANDRE_LIVSOPPHOLDSYTELSER_VILKÅR);
-        for (var vurdering : grunnlag.hentAndreLivsoppholdsytelserResultatPerioder()) {
-            var periode = vurdering.getPeriode();
-            var utfall = vurdering.isGodkjent() ? Utfall.OPPFYLT : Utfall.IKKE_OPPFYLT;
-            var ikkeOppfyltÅrsak = utfall == Utfall.IKKE_OPPFYLT ? påkrevdÅrsak(vurdering.getIkkeOppfyltÅrsak()) : null;
-            var avslagsårsak = avslagsårsakFor(ikkeOppfyltÅrsak);
-
-            var vilkårPeriodeBuilder = vilkårBuilder.hentBuilderFor(periode.getFomDato(), periode.getTomDato())
-                .medBegrunnelse(vurdering.getBegrunnelse())
-                .medFritekstVurderingBrev(vurdering.getFritekstVurderingBrev())
-                .medAvslagsårsak(avslagsårsak, ikkeOppfyltÅrsak)
-                .medRegelInput(regelInput(vurdering.tilVilkårsvurderingResultat(), vurdering.getRegelsporing()))
-                .medRegelEvaluering(regelEvaluering(utfall, avslagsårsak));
-
-            if (vurdering.isManuellVurdering()) {
-                vilkårPeriodeBuilder.medUtfallManuell(utfall);
-            } else {
-                vilkårPeriodeBuilder.tilbakestillManuellVurdering().medUtfall(utfall);
-            }
-            vilkårBuilder.leggTil(vilkårPeriodeBuilder);
-        }
-        resultatBuilder.leggTil(vilkårBuilder);
+    public void settForutgåendeMedlemskapsvilkårResultat(Long behandlingId, VilkårResultatBuilder resultatBuilder) {
+        var vurderinger = hentGrunnlag(behandlingId).hentForutgåendeMedlemskapResultatPerioder().stream()
+            .map(v -> new PeriodeVurdering(v.getPeriode(), v.tilVilkårsvurderingResultat(), v.getRegelsporing()))
+            .toList();
+        byggVilkårIBuilder(resultatBuilder, VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET, vurderinger);
     }
 
     public void oppdaterVilkårResultatFraVurdering(Long behandlingId, VilkårType vilkårType) {
@@ -166,6 +103,7 @@ public class InngangsvilkårVurderingTjeneste {
             case BISTANDSVILKÅR -> settBistandsvilkårResultat(behandlingId, resultatBuilder);
             case AKTIVITETSVILKÅR -> settAktivitetsvilkårResultat(behandlingId, resultatBuilder);
             case ANDRE_LIVSOPPHOLDSYTELSER_VILKÅR -> settAndreLivsoppholdsytelserResultat(behandlingId, resultatBuilder);
+            case FORUTGÅENDE_MEDLEMSKAPSVILKÅRET -> settForutgåendeMedlemskapsvilkårResultat(behandlingId, resultatBuilder);
             default -> throw new IllegalArgumentException("Oppdatering av vilkårsresultat fra vurderingsgrunnlag er ikke støttet for vilkårtype " + vilkårType);
         }
     }
@@ -284,30 +222,37 @@ public class InngangsvilkårVurderingTjeneste {
     }
 
     public void settBostedsvilkårResultat(Long behandlingId, VilkårResultatBuilder resultatBuilder) {
-        var grunnlag = vilkårVurderingRepository.hentEksisterendeGrunnlag(behandlingId)
-            .orElseThrow(() -> new IllegalStateException("Fant ikke inngangsvilkår-vurderingsgrunnlag for behandling " + behandlingId));
-        var vurderinger = grunnlag.hentBostedsvilkårResultatPerioder();
-        byggVilkårIBuilder(resultatBuilder, vurderinger, VilkårType.BOSTEDSVILKÅR);
+        var vurderinger = hentGrunnlag(behandlingId).hentBostedsvilkårResultatPerioder().stream()
+            .map(v -> new PeriodeVurdering(v.getPeriode(), v.tilVilkårsvurderingResultat(), v.getRegelsporing()))
+            .toList();
+        byggVilkårIBuilder(resultatBuilder, VilkårType.BOSTEDSVILKÅR, vurderinger);
     }
 
-    private void byggVilkårIBuilder(VilkårResultatBuilder resultatBuilder, Collection<BostedsvilkårResultatPeriode> vurderinger, VilkårType vilkårType) {
+    private AktivitetspengerInngangsvilkårResultatGrunnlag hentGrunnlag(Long behandlingId) {
+        return vilkårVurderingRepository.hentEksisterendeGrunnlag(behandlingId)
+            .orElseThrow(() -> new IllegalStateException("Fant ikke inngangsvilkår-vurderingsgrunnlag for behandling " + behandlingId));
+    }
+
+    private record PeriodeVurdering(DatoIntervallEntitet periode, VilkårsvurderingResultat resultat, Optional<Regelsporing> regelsporing) {
+    }
+
+    private static void byggVilkårIBuilder(VilkårResultatBuilder resultatBuilder, VilkårType vilkårType, Collection<PeriodeVurdering> vurderinger) {
         var vilkårBuilder = resultatBuilder.hentBuilderFor(vilkårType);
         for (var vurdering : vurderinger) {
-            var periode = vurdering.getPeriode();
-            var utfall = vurdering.isGodkjent() ? Utfall.OPPFYLT : Utfall.IKKE_OPPFYLT;
-            var ikkeOppfyltÅrsak = utfall == Utfall.IKKE_OPPFYLT
-                ? påkrevdÅrsak(vurdering.getIkkeOppfyltÅrsak())
-                : null;
+            var periode = vurdering.periode();
+            var resultat = vurdering.resultat();
+            var utfall = resultat.godkjent() ? Utfall.OPPFYLT : Utfall.IKKE_OPPFYLT;
+            var ikkeOppfyltÅrsak = utfall == Utfall.IKKE_OPPFYLT ? påkrevdÅrsak(resultat.ikkeOppfyltÅrsak()) : null;
             var avslagsårsak = avslagsårsakFor(ikkeOppfyltÅrsak);
 
             var vilkårPeriodeBuilder = vilkårBuilder.hentBuilderFor(periode.getFomDato(), periode.getTomDato())
-                .medBegrunnelse(vurdering.getBegrunnelse())
-                .medFritekstVurderingBrev(vurdering.getFritekstVurderingBrev())
+                .medBegrunnelse(resultat.begrunnelse())
+                .medFritekstVurderingBrev(resultat.fritekstVurderingBrev())
                 .medAvslagsårsak(avslagsårsak, ikkeOppfyltÅrsak)
-                .medRegelInput(regelInput(vurdering.tilVilkårsvurderingResultat(), vurdering.getRegelsporing()))
+                .medRegelInput(regelInput(resultat, vurdering.regelsporing()))
                 .medRegelEvaluering(regelEvaluering(utfall, avslagsårsak));
 
-            if (vurdering.erManuellVurdering()) {
+            if (resultat.erManuellVurdering()) {
                 vilkårPeriodeBuilder.medUtfallManuell(utfall);
             } else {
                 vilkårPeriodeBuilder.tilbakestillManuellVurdering().medUtfall(utfall);

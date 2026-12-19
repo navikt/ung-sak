@@ -161,6 +161,10 @@ public class AktivitetspengerInngangsvilkårResultatGrunnlag extends BaseEntitet
         return Optional.ofNullable(forutgåendeMedlemskapResultatHolder);
     }
 
+    public Set<ForutgåendeMedlemskapResultatPeriode> hentForutgåendeMedlemskapResultatPerioder() {
+        return getForutgåendeMedlemskapResultatHolder().map(ForutgåendeMedlemskapResultatHolder::getVurderinger).orElse(Set.of());
+    }
+
     public LocalDateTimeline<ForutgåendeMedlemskapResultatPeriode> hentForutgåendeMedlemskapResultatPeriodeTidslinje() {
         return new LocalDateTimeline<>(getForutgåendeMedlemskapResultatHolder().map(ForutgåendeMedlemskapResultatHolder::getVurderinger).orElse(Set.of()).stream()
             .map(v -> new LocalDateSegment<>(v.getPeriode().getFomDato(), v.getPeriode().getTomDato(), v))

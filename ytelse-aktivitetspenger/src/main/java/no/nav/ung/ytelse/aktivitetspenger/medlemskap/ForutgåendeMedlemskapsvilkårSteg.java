@@ -27,16 +27,23 @@ import no.nav.ung.sak.behandlingslager.behandling.motattdokument.MottattDokument
 import no.nav.ung.sak.behandlingslager.behandling.motattdokument.MottatteDokumentRepository;
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepository;
 import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårJsonObjectMapper;
+import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårResultatBuilder;
 import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårResultatRepository;
 import no.nav.ung.sak.behandlingslager.behandling.vilkår.Vilkårene;
+import no.nav.ung.sak.behandlingslager.inngangsvilkår.ForutgåendeMedlemskapResultatPeriode;
+import no.nav.ung.sak.behandlingslager.inngangsvilkår.InngangsvilkårVurderingRepository;
+import no.nav.ung.sak.behandlingslager.inngangsvilkår.Regelsporing;
+import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
 import no.nav.ung.sak.perioder.VilkårsPerioderTilVurderingTjeneste;
 import no.nav.ung.sak.vilkår.ManuelleVilkårRekkefølgeTjeneste;
 import no.nav.ung.sak.vilkår.VilkårTjeneste;
 import no.nav.ung.sak.vilkår.VilkårVurderingSteg;
+import no.nav.ung.ytelse.aktivitetspenger.navkontor.InngangsvilkårVurderingTjeneste;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 
 import static no.nav.ung.kodeverk.behandling.BehandlingStegType.VURDER_FORUTGÅENDE_MEDLEMSKAPSVILKÅR;
@@ -50,6 +57,8 @@ public class ForutgåendeMedlemskapsvilkårSteg extends VilkårVurderingSteg {
     private static final Logger log = LoggerFactory.getLogger(ForutgåendeMedlemskapsvilkårSteg.class);
     public static final String MEDLEMSKAP_HISTORIKKINNSLAG_TEMPLATE = "5 år med forutgående medlemskap før %s ble vurdert til %s";
 
+    private InngangsvilkårVurderingRepository inngangsvilkårVurderingRepository;
+    private InngangsvilkårVurderingTjeneste inngangsvilkårVurderingTjeneste;
     private VilkårResultatRepository vilkårResultatRepository;
     private OppgittForutgåendeMedlemskapRepository forutgåendeMedlemskapRepository;
     private MottatteDokumentRepository mottatteDokumentRepository;
@@ -66,13 +75,18 @@ public class ForutgåendeMedlemskapsvilkårSteg extends VilkårVurderingSteg {
                                             @Any Instance<VilkårsPerioderTilVurderingTjeneste> perioderTilVurderingTjenester,
                                             BehandlingRepository behandlingRepository,
                                             ManuelleVilkårRekkefølgeTjeneste manuelleVilkårRekkefølgeTjeneste,
-                                            VilkårTjeneste vilkårTjeneste, HistorikkinnslagRepository historikkinnslagRepository) {
+                                            VilkårTjeneste vilkårTjeneste,
+                                            HistorikkinnslagRepository historikkinnslagRepository,
+                                            InngangsvilkårVurderingRepository inngangsvilkårVurderingRepository,
+                                            InngangsvilkårVurderingTjeneste inngangsvilkårVurderingTjeneste) {
         super(vilkårResultatRepository, vilkårTjeneste, behandlingRepository, perioderTilVurderingTjenester);
         this.vilkårResultatRepository = vilkårResultatRepository;
         this.forutgåendeMedlemskapRepository = forutgåendeMedlemskapRepository;
         this.mottatteDokumentRepository = mottatteDokumentRepository;
         this.manuelleVilkårRekkefølgeTjeneste = manuelleVilkårRekkefølgeTjeneste;
         this.historikkinnslagRepository = historikkinnslagRepository;
+        this.inngangsvilkårVurderingRepository = inngangsvilkårVurderingRepository;
+        this.inngangsvilkårVurderingTjeneste = inngangsvilkårVurderingTjeneste;
     }
 
     @Override
@@ -91,13 +105,13 @@ public class ForutgåendeMedlemskapsvilkårSteg extends VilkårVurderingSteg {
     @Override
     public BehandleStegResultat utførResten(BehandlingskontrollKontekst kontekst) {
         var behandlingId = kontekst.getBehandlingId();
-        var periodeTilVurdering = finnPerioderSomSkalVurderes(kontekst);
-        if (periodeTilVurdering.isEmpty()) {
+        var tidslinjeTilVurdering = finnPerioderSomSkalVurderes(kontekst);
+        if (tidslinjeTilVurdering.isEmpty()) {
             log.info("Ingen perioder til vurdering");
             return BehandleStegResultat.utførtUtenAksjonspunkter();
         }
 
-        return vurderForutgåendeMedlemskap(periodeTilVurdering.segmenter(), behandlingId, kontekst.getFagsakId());
+        return vurderForutgåendeMedlemskap(tidslinjeTilVurdering.segmenter(), behandlingId, kontekst.getFagsakId());
     }
 
     private BehandleStegResultat vurderForutgåendeMedlemskap(SequencedCollection<LocalDateSegment<Boolean>> perioderTilVurdering, Long behandlingId, Long fagsakId) {
@@ -123,7 +137,9 @@ public class ForutgåendeMedlemskapsvilkårSteg extends VilkårVurderingSteg {
         }
 
         var perioderMedEndretUtfall = finnPerioderSomIkkeAlleredeErOppfylt(behandlingId, perioderTilVurdering);
-        oppfyllVilkår(behandlingId, forutgåendeMedlemskapslandTidslinje, stegerVurderinger);
+
+        lagreResultatPeriodeOgOppfyllVilkår(behandlingId, forutgåendeMedlemskapslandTidslinje, stegerVurderinger);
+
         if (!perioderMedEndretUtfall.isEmpty()) {
             opprettHistorikkinnslag(behandlingId, fagsakId, perioderMedEndretUtfall);
         }
@@ -155,7 +171,6 @@ public class ForutgåendeMedlemskapsvilkårSteg extends VilkårVurderingSteg {
                     HistorikkinnslagLinjeBuilder.format(Utfall.OPPFYLT)
                     ))));
 
-
         historikkinnslagRepository.lagre(innslag.build());
     }
 
@@ -167,23 +182,32 @@ public class ForutgåendeMedlemskapsvilkårSteg extends VilkårVurderingSteg {
         return new StegVurdering(periode, forutgåendePeriodeTilVurdering, forutgåendeMedlemskapsvurdering);
     }
 
-    private void oppfyllVilkår(Long behandlingId, LocalDateTimeline<Landkoder> utenlandsoppholdTidslinje, List<StegVurdering> stegVurderinger) {
+    private void lagreResultatPeriodeOgOppfyllVilkår(Long behandlingId, LocalDateTimeline<Landkoder> utenlandsoppholdTidslinje, List<StegVurdering> stegVurderinger) {
         var jsonMapper = new VilkårJsonObjectMapper();
-        var vilkårResultatBuilder = Vilkårene.builderFraEksisterende(vilkårTjeneste.hentVilkårResultat(behandlingId));
-        var vilkårBuilder = vilkårResultatBuilder.hentBuilderFor(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET);
 
-        stegVurderinger.forEach(stegVurdering -> {
-            var regelInput = jsonMapper.writeValueAsString(new RegelInput(utenlandsoppholdTidslinje.mapValue(Landkoder::getKode)));
-            var regelEvaluering = jsonMapper.writeValueAsString(stegVurdering);
-            vilkårBuilder.leggTil(vilkårBuilder.hentBuilderFor(stegVurdering.periode().getFomDato(), stegVurdering.periode().getTomDato())
-                .medUtfall(Utfall.OPPFYLT)
-                .medAvslagsårsak(null)
-                .medRegelInput(regelInput)
-                .medRegelEvaluering(regelEvaluering));
-        });
+        List<ForutgåendeMedlemskapResultatPeriode> automatiskVurdering = stegVurderinger.stream()
+            .map(vurdering -> new ForutgåendeMedlemskapResultatPeriode(
+                DatoIntervallEntitet.fra(vurdering.periode()),
+                true,
+                null,
+                false,
+                null,
+                null,
+                "ung-sak",
+                LocalDateTime.now(),
+                new Regelsporing(
+                    jsonMapper.writeValueAsString(new RegelInput(utenlandsoppholdTidslinje.mapValue(Landkoder::getKode))),
+                    jsonMapper.writeValueAsString(vurdering)
+                )
+            ))
+            .toList();
 
-        vilkårResultatBuilder.leggTil(vilkårBuilder);
-        vilkårResultatRepository.lagre(behandlingId, vilkårResultatBuilder.build());
+        var vilkåreneOptional = vilkårResultatRepository.hentHvisEksisterer(behandlingId);
+        VilkårResultatBuilder vilkårBuilder = vilkåreneOptional.map(Vilkårene::builderFraEksisterende).orElse(Vilkårene.builder());
+
+        inngangsvilkårVurderingRepository.lagreForutgåendeMedlemskapVurderinger(behandlingId, automatiskVurdering);
+        inngangsvilkårVurderingTjeneste.settForutgåendeMedlemskapsvilkårResultat(behandlingId, vilkårBuilder);
+        vilkårResultatRepository.lagre(behandlingId, vilkårBuilder.build());
     }
 
     private static LocalDateSegment<Utfall> vurderForutgåendeMedlemskap(LocalDateInterval intervall, LocalDateSegment<Boolean> forutgåendePeriodeTilVurdering, LocalDateSegment<Landkoder> landkode) {
@@ -197,18 +221,18 @@ public class ForutgåendeMedlemskapsvilkårSteg extends VilkårVurderingSteg {
     }
 
     private LocalDateTimeline<Landkoder> lagForutgåendeMedlemskapslandTidslinje(OppgittForutgåendeMedlemskapGrunnlag grunnlag, Long fagsakId) {
-        var journalpostIder = grunnlag.getOppgittePerioder().stream()
+        var søknadJpIder = grunnlag.getOppgittePerioder().stream()
             .map(OppgittForutgåendeMedlemskapPeriode::getJournalpostId)
             .toList();
 
-        var mottatteDokumenter = mottatteDokumentRepository.hentMottatteDokument(fagsakId, journalpostIder);
-        var nyesteJournalpostId = mottatteDokumenter.stream()
+        var mottatteSøknader = mottatteDokumentRepository.hentMottatteDokument(fagsakId, søknadJpIder);
+        var nyesteSøknadJpId = mottatteSøknader.stream()
             .max(Comparator.comparing(MottattDokument::getMottattTidspunkt))
             .map(MottattDokument::getJournalpostId)
             .orElseThrow();
 
         var nyesteGrunnlagPeriode = grunnlag.getOppgittePerioder().stream()
-            .filter(p -> p.getJournalpostId().equals(nyesteJournalpostId))
+            .filter(p -> p.getJournalpostId().equals(nyesteSøknadJpId))
             .findFirst()
             .orElseThrow();
 

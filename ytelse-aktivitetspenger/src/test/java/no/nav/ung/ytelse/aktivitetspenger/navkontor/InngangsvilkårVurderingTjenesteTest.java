@@ -1,17 +1,13 @@
 package no.nav.ung.ytelse.aktivitetspenger.navkontor;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
-import com.fasterxml.jackson.databind.JsonNode;
 import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.k9.felles.testutilities.cdi.CdiAwareExtension;
 import no.nav.ung.kodeverk.behandling.BehandlingType;
 import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
-import no.nav.ung.kodeverk.vilkår.Avslagsårsak;
-import no.nav.ung.kodeverk.vilkår.BistandsvilkårIkkeOppfyltÅrsak;
-import no.nav.ung.kodeverk.vilkår.BostedsvilkårIkkeOppfyltÅrsak;
-import no.nav.ung.kodeverk.vilkår.Utfall;
-import no.nav.ung.kodeverk.vilkår.VilkårType;
+import no.nav.ung.kodeverk.vilkår.*;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepository;
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepositoryProvider;
@@ -19,10 +15,7 @@ import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårJsonObjectMappe
 import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårResultatRepository;
 import no.nav.ung.sak.behandlingslager.behandling.vilkår.Vilkårene;
 import no.nav.ung.sak.behandlingslager.behandling.vilkår.periode.VilkårPeriode;
-import no.nav.ung.sak.behandlingslager.inngangsvilkår.BistandsvilkårResultatPeriode;
-import no.nav.ung.sak.behandlingslager.inngangsvilkår.BostedsvilkårResultatPeriode;
-import no.nav.ung.sak.behandlingslager.inngangsvilkår.InngangsvilkårVurderingRepository;
-import no.nav.ung.sak.behandlingslager.inngangsvilkår.Regelsporing;
+import no.nav.ung.sak.behandlingslager.inngangsvilkår.*;
 import no.nav.ung.sak.db.util.JpaExtension;
 import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
 import no.nav.ung.sak.domene.typer.tid.TidslinjeUtil;
@@ -144,6 +137,28 @@ class InngangsvilkårVurderingTjenesteTest {
         assertThat(vilkårPeriode.getGjeldendeUtfall()).isEqualTo(Utfall.IKKE_OPPFYLT);
         assertThat(vilkårPeriode.getAvslagsårsak()).isEqualTo(Avslagsårsak.IKKE_14A_VEDTAK);
         assertThat(vilkårPeriode.getIkkeOppfyltÅrsak()).isEqualTo("KOMMET_I_ARBEID");
+    }
+
+    @Test
+    void skal_sette_resultat_for_forutgående_medlemskap() {
+        var behandling = opprettFørstegangsbehandling(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET,
+            vilkår(PERIODE_1, Utfall.IKKE_VURDERT), vilkår(PERIODE_2, Utfall.IKKE_VURDERT));
+
+        inngangsvilkårVurderingRepository.lagreForutgåendeMedlemskapVurderinger(behandling.getId(), List.of(
+            new ForutgåendeMedlemskapResultatPeriode(tilIntervall(PERIODE_1), true, null, false, "automatisk", null, "VL", LocalDateTime.now(), null),
+            new ForutgåendeMedlemskapResultatPeriode(tilIntervall(PERIODE_2), false, ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_IKKE_MEDLEM, true, "begrunnelse", null, "A111111", LocalDateTime.now(), null)));
+
+        tjeneste.oppdaterVilkårResultatFraVurdering(behandling.getId(), VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET);
+
+        var tidslinje = vilkårResultatRepository.hent(behandling.getId()).getVilkårTimeline(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET);
+        var oppfylt = hentVilkårPeriode(tidslinje, PERIODE_1);
+        assertThat(oppfylt.getGjeldendeUtfall()).isEqualTo(Utfall.OPPFYLT);
+        assertThat(oppfylt.getErManueltVurdert()).isFalse();
+        var avslått = hentVilkårPeriode(tidslinje, PERIODE_2);
+        assertThat(avslått.getGjeldendeUtfall()).isEqualTo(Utfall.IKKE_OPPFYLT);
+        assertThat(avslått.getErManueltVurdert()).isTrue();
+        assertThat(avslått.getAvslagsårsak()).isEqualTo(Avslagsårsak.SØKER_ER_IKKE_MEDLEM);
+        assertThat(avslått.getIkkeOppfyltÅrsak()).isEqualTo("SØKER_IKKE_MEDLEM");
     }
 
     @Test

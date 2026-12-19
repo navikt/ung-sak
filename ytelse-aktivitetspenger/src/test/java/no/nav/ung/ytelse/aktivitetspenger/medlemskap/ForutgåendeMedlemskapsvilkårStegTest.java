@@ -25,6 +25,8 @@ import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepositor
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepositoryProvider;
 import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårResultatRepository;
 import no.nav.ung.sak.behandlingslager.behandling.vilkår.periode.VilkårPeriode;
+import no.nav.ung.sak.behandlingslager.inngangsvilkår.ForutgåendeMedlemskapResultatPeriode;
+import no.nav.ung.sak.behandlingslager.inngangsvilkår.InngangsvilkårVurderingRepository;
 import no.nav.ung.sak.db.util.JpaExtension;
 import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
 import no.nav.ung.sak.perioder.VilkårsPerioderTilVurderingTjeneste;
@@ -34,6 +36,7 @@ import no.nav.ung.sak.typer.JournalpostId;
 import no.nav.ung.sak.typer.Periode;
 import no.nav.ung.sak.vilkår.ManuelleVilkårRekkefølgeTjeneste;
 import no.nav.ung.sak.vilkår.VilkårTjeneste;
+import no.nav.ung.ytelse.aktivitetspenger.navkontor.InngangsvilkårVurderingTjeneste;
 import no.nav.ung.ytelse.aktivitetspenger.testdata.AktivitetspengerTestScenarioBuilder;
 import no.nav.ung.ytelse.aktivitetspenger.testdata.AktivitetspengerTestScenarioBuilder.MottattDokumentTestGrunnlag;
 import org.junit.jupiter.api.BeforeEach;
@@ -71,6 +74,7 @@ class ForutgåendeMedlemskapsvilkårStegTest {
     private ManuelleVilkårRekkefølgeTjeneste manuelleVilkårRekkefølgeTjeneste;
     private VilkårTjeneste vilkårTjeneste;
     private HistorikkinnslagRepository historikkinnslagRepository;
+    private InngangsvilkårVurderingRepository inngangsvilkårVurderingRepository;
 
     @BeforeEach
     void setUp() {
@@ -83,13 +87,15 @@ class ForutgåendeMedlemskapsvilkårStegTest {
         manuelleVilkårRekkefølgeTjeneste = new ManuelleVilkårRekkefølgeTjeneste(new BehandlingModellRepository());
         vilkårTjeneste = new VilkårTjeneste(behandlingRepository, vilkårResultatRepository);
         historikkinnslagRepository = new HistorikkinnslagRepository(entityManager);
+        inngangsvilkårVurderingRepository = new InngangsvilkårVurderingRepository(entityManager);
+        InngangsvilkårVurderingTjeneste inngangsvilkårVurderingTjeneste = new InngangsvilkårVurderingTjeneste(inngangsvilkårVurderingRepository, behandlingRepository, vilkårResultatRepository);
         steg = new ForutgåendeMedlemskapsvilkårSteg(
             vilkårResultatRepository,
             forutgåendeMedlemskapRepository,
             mottatteDokumentRepository,
             perioderTilVurderingTjenester,
             behandlingRepository,
-            manuelleVilkårRekkefølgeTjeneste, vilkårTjeneste, historikkinnslagRepository);
+            manuelleVilkårRekkefølgeTjeneste, vilkårTjeneste, historikkinnslagRepository, inngangsvilkårVurderingRepository, inngangsvilkårVurderingTjeneste);
     }
 
     @Test
@@ -138,6 +144,7 @@ class ForutgåendeMedlemskapsvilkårStegTest {
         var resultat = utførSteg(behandling);
 
         assertThat(resultat.getAksjonspunktListe()).containsExactly(AksjonspunktDefinisjon.AVKLAR_GYLDIG_MEDLEMSKAP);
+        assertThat(inngangsvilkårVurderingRepository.hentEksisterendeGrunnlag(behandling.getId())).isEmpty();
     }
 
     @Test
@@ -167,6 +174,16 @@ class ForutgåendeMedlemskapsvilkårStegTest {
             assertThat(p.getGjeldendeUtfall()).isEqualTo(Utfall.OPPFYLT);
             assertThat(p.getRegelInput()).contains("NOR");
             assertThat(p.getRegelEvaluering()).contains("OPPFYLT");
+        });
+        var resultatperioder = inngangsvilkårVurderingRepository.hentEksisterendeGrunnlag(behandling.getId()).orElseThrow()
+            .hentForutgåendeMedlemskapResultatPerioder();
+        assertThat(resultatperioder).extracting(ForutgåendeMedlemskapResultatPeriode::getPeriode)
+            .containsExactlyInAnyOrder(DatoIntervallEntitet.fra(periode1), DatoIntervallEntitet.fra(periode2));
+        assertThat(resultatperioder).allSatisfy(p -> {
+            assertThat(p.isGodkjent()).isTrue();
+            assertThat(p.erManuellVurdering()).isFalse();
+            assertThat(p.getIkkeOppfyltÅrsak()).isNull();
+            assertThat(p.getRegelsporing()).isPresent();
         });
     }
 
