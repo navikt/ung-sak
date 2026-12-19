@@ -6,11 +6,12 @@ import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import no.nav.fpsak.tidsserie.LocalDateSegment;
 import no.nav.fpsak.tidsserie.LocalDateTimeline;
+import no.nav.k9.sikkerhet.context.SubjectHandler;
 import no.nav.ung.kodeverk.behandling.BehandlingType;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.kodeverk.behandling.aksjonspunkt.SkjermlenkeType;
 import no.nav.ung.kodeverk.historikk.HistorikkAktør;
-import no.nav.ung.kodeverk.vilkår.Avslagsårsak;
+import no.nav.ung.kodeverk.vilkår.ForutgåendeMedlemskapIkkeOppfyltÅrsak;
 import no.nav.ung.kodeverk.vilkår.Utfall;
 import no.nav.ung.kodeverk.vilkår.VilkårType;
 import no.nav.ung.sak.behandling.aksjonspunkt.AksjonspunktOppdaterParameter;
@@ -22,6 +23,9 @@ import no.nav.ung.sak.behandlingslager.behandling.historikk.HistorikkinnslagLinj
 import no.nav.ung.sak.behandlingslager.behandling.historikk.HistorikkinnslagRepository;
 import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårJsonObjectMapper;
 import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårResultatRepository;
+import no.nav.ung.sak.behandlingslager.inngangsvilkår.ForutgåendeMedlemskapResultatPeriode;
+import no.nav.ung.sak.behandlingslager.inngangsvilkår.InngangsvilkårVurderingRepository;
+import no.nav.ung.sak.behandlingslager.inngangsvilkår.Regelsporing;
 import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
 import no.nav.ung.sak.domene.typer.tid.TidslinjeUtil;
 import no.nav.ung.sak.kontrakt.aktivitetspenger.vilkår.BekreftErMedlemVurderingDto;
@@ -30,7 +34,9 @@ import no.nav.ung.sak.kontrakt.vilkår.medlemskap.MedlemskapDto;
 import no.nav.ung.sak.kontrakt.vilkår.medlemskap.UtenlandsoppholdDto;
 import no.nav.ung.sak.perioder.VilkårsPerioderTilVurderingTjeneste;
 import no.nav.ung.ytelse.aktivitetspenger.medlemskap.ForutgåendeMedlemskapTjeneste;
+import no.nav.ung.ytelse.aktivitetspenger.navkontor.InngangsvilkårVurderingTjeneste;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.NavigableSet;
 
@@ -44,15 +50,22 @@ public class ForutgåendeMedlemskapOppdaterer implements AksjonspunktOppdaterer<
     private final ForutgåendeMedlemskapTjeneste forutgåendeMedlemskapTjeneste;
     private final VilkårResultatRepository vilkårResultatRepository;
     private final HistorikkinnslagRepository historikkinnslagRepository;
+    private final InngangsvilkårVurderingRepository inngangsvilkårVurderingRepository;
+    private final InngangsvilkårVurderingTjeneste inngangsvilkårVurderingTjeneste;
 
     @Inject
     public ForutgåendeMedlemskapOppdaterer(@Any Instance<VilkårsPerioderTilVurderingTjeneste> perioderTilVurderingTjenester,
-                                              ForutgåendeMedlemskapTjeneste forutgåendeMedlemskapTjeneste,
-                                              VilkårResultatRepository vilkårResultatRepository, HistorikkinnslagRepository historikkinnslagRepository) {
+                                           ForutgåendeMedlemskapTjeneste forutgåendeMedlemskapTjeneste,
+                                           VilkårResultatRepository vilkårResultatRepository,
+                                           HistorikkinnslagRepository historikkinnslagRepository,
+                                           InngangsvilkårVurderingRepository inngangsvilkårVurderingRepository,
+                                           InngangsvilkårVurderingTjeneste inngangsvilkårVurderingTjeneste) {
         this.perioderTilVurderingTjenester = perioderTilVurderingTjenester;
         this.forutgåendeMedlemskapTjeneste = forutgåendeMedlemskapTjeneste;
         this.vilkårResultatRepository = vilkårResultatRepository;
         this.historikkinnslagRepository = historikkinnslagRepository;
+        this.inngangsvilkårVurderingRepository = inngangsvilkårVurderingRepository;
+        this.inngangsvilkårVurderingTjeneste = inngangsvilkårVurderingTjeneste;
     }
 
     @Override
@@ -61,34 +74,35 @@ public class ForutgåendeMedlemskapOppdaterer implements AksjonspunktOppdaterer<
 
         var perioderVurdert = finnOgValiderPeriodeVurdert(dto, param, periodeTilVurderingTidslinje);
 
-        Utfall utfall = dto.getErVilkårInnvilget() ? Utfall.OPPFYLT : Utfall.IKKE_OPPFYLT;
-        Avslagsårsak avslagsårsak = utfall == Utfall.IKKE_OPPFYLT ? mapAvslagsårsak(dto.getAvslagsårsak()) : null;
-        String fritekstVurderingBrev = utfall == Utfall.IKKE_OPPFYLT ? dto.getFritekstVurderingBrev() : null;
+        boolean godkjent = dto.getErVilkårInnvilget();
+        ForutgåendeMedlemskapIkkeOppfyltÅrsak ikkeOppfyltÅrsak = godkjent ? null : mapIkkeOppfyltÅrsak(dto.getAvslagsårsak());
+        String fritekstVurderingBrev = godkjent ? null : dto.getFritekstVurderingBrev();
 
         var medlemskap = forutgåendeMedlemskapTjeneste.hentMedlemskapForBehandlingSomDto(param.getBehandlingId())
             .stream()
             .map(this::maskerUtenlandskNasjonalId)
             .toList();
+        var regelsporing = new Regelsporing(new VilkårJsonObjectMapper().writeValueAsString(medlemskap), null);
 
-        String regelInput = new VilkårJsonObjectMapper().writeValueAsString(medlemskap);
+        String vurdertAv = SubjectHandler.getSubjectHandler().getUid();
+        LocalDateTime vurdertTidspunkt = LocalDateTime.now();
+        var vurderinger = perioderVurdert.stream()
+            .map(periode -> new ForutgåendeMedlemskapResultatPeriode(
+                periode,
+                godkjent,
+                ikkeOppfyltÅrsak,
+                true,
+                dto.getBegrunnelse(),
+                fritekstVurderingBrev,
+                vurdertAv,
+                vurdertTidspunkt,
+                regelsporing
+            ))
+            .toList();
+        inngangsvilkårVurderingRepository.lagreForutgåendeMedlemskapVurderinger(param.getBehandlingId(), vurderinger);
+        inngangsvilkårVurderingTjeneste.settForutgåendeMedlemskapsvilkårResultat(param.getBehandlingId(), param.getVilkårResultatBuilder());
 
-        var resultatBuilder = param.getVilkårResultatBuilder();
-        var vilkårPeriodeBuilder = resultatBuilder.hentBuilderFor(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET);
-        perioderVurdert.forEach(
-            periodeVurdert -> {
-                vilkårPeriodeBuilder.leggTil(vilkårPeriodeBuilder
-                    .hentBuilderFor(periodeVurdert)
-                    .medUtfallManuell(utfall)
-                    .medAvslagsårsak(avslagsårsak)
-                    .medRegelInput(regelInput)
-                    .medFritekstVurderingBrev(fritekstVurderingBrev)
-                    .medBegrunnelse(dto.getBegrunnelse()));
-            }
-        );
-
-        resultatBuilder.leggTil(vilkårPeriodeBuilder);
-
-        opprettHistorikkinnslag(param, utfall, perioderVurdert);
+        opprettHistorikkinnslag(param, godkjent ? Utfall.OPPFYLT : Utfall.IKKE_OPPFYLT, perioderVurdert);
 
         return OppdateringResultat.nyttResultat();
     }
@@ -147,9 +161,9 @@ public class ForutgåendeMedlemskapOppdaterer implements AksjonspunktOppdaterer<
                 ));
     }
 
-    private Avslagsårsak mapAvslagsårsak(MedlemskapAvslagsÅrsakType medlemskapAvslagsÅrsakType) {
+    private ForutgåendeMedlemskapIkkeOppfyltÅrsak mapIkkeOppfyltÅrsak(MedlemskapAvslagsÅrsakType medlemskapAvslagsÅrsakType) {
         return switch (medlemskapAvslagsÅrsakType) {
-            case SØKER_IKKE_MEDLEM -> Avslagsårsak.SØKER_ER_IKKE_MEDLEM;
+            case SØKER_IKKE_MEDLEM -> ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_IKKE_MEDLEM;
         };
     }
 
