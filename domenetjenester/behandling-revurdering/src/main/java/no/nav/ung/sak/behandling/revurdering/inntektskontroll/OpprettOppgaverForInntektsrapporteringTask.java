@@ -50,7 +50,7 @@ public class OpprettOppgaverForInntektsrapporteringTask implements ProsessTaskHa
     public void doTask(ProsessTaskData prosessTaskData) {
         final var fom = LocalDate.parse(prosessTaskData.getPropertyValue(PERIODE_FOM), DateTimeFormatter.ISO_LOCAL_DATE);
         final var tom = LocalDate.parse(prosessTaskData.getPropertyValue(PERIODE_TOM), DateTimeFormatter.ISO_LOCAL_DATE);
-        final var fagsaker = finnRelevanteFagsaker.finnFagsaker(fom, tom);
+        final var fagsaker = utenIkkeDigitaleBrukere(finnRelevanteFagsaker.finnFagsaker(fom, tom));
         boolean dryrun = Boolean.parseBoolean(prosessTaskData.getPropertyValue(DRY_RUN));
         if (dryrun) {
             log.info("Kjører i dryrun modus, det vil si at ingen oppgaver blir opprettet");
@@ -63,6 +63,18 @@ public class OpprettOppgaverForInntektsrapporteringTask implements ProsessTaskHa
         }
     }
 
+
+    /**
+     * Ikke-digitale brukere skal ikke få oppgave og varsel på Min side. Inntekten deres kontrolleres manuelt i
+     * KontrollerInntektSteg, så revurderingen for inntektskontroll opprettes fortsatt.
+     */
+    private static List<Fagsak> utenIkkeDigitaleBrukere(List<Fagsak> fagsaker) {
+        var ikkeDigitale = fagsaker.stream().filter(Fagsak::erIkkeDigitalBruker).map(Fagsak::getSaksnummer).toList();
+        if (!ikkeDigitale.isEmpty()) {
+            log.info("Oppretter ikke oppgave for inntektsrapportering for {} fagsaker med ikke-digital bruker: {}", ikkeDigitale.size(), ikkeDigitale);
+        }
+        return fagsaker.stream().filter(fagsak -> !fagsak.erIkkeDigitalBruker()).toList();
+    }
 
     private void opprettProsessTask(List<Fagsak> fagsakerForKontroll, LocalDate fom, LocalDate tom) {
         ProsessTaskGruppe taskGruppeTilRevurderinger = new ProsessTaskGruppe();
