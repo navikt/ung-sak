@@ -13,6 +13,8 @@
     <sequence-generator name="SEQ_GR_AKT_INNGANGSVILKAAR_RES" allocation-size="50" sequence-name="seq_gr_akt_inngangsvilkaar_res"/>
     <sequence-generator name="SEQ_BOSTED_RESULTAT_HOLDER" allocation-size="50" sequence-name="seq_bosted_resultat_holder"/>
     <sequence-generator name="SEQ_BOSTED_RESULTAT_PERIODE" allocation-size="50" sequence-name="seq_bosted_resultat_periode"/>
+    <sequence-generator name="SEQ_F_MEDLEMSKAP_RESULTAT_HOLDER" allocation-size="50" sequence-name="seq_f_medlemskap_resultat_holder"/>
+    <sequence-generator name="SEQ_F_MEDLEMSKAP_RESULTAT_PERIODE" allocation-size="50" sequence-name="seq_f_medlemskap_resultat_periode"/>
 
     <entity class="no.nav.ung.sak.behandlingslager.inngangsvilkår.BistandsvilkårResultatHolder"/>
     <entity class="no.nav.ung.sak.behandlingslager.inngangsvilkår.BistandsvilkårResultatPeriode"/>
@@ -23,5 +25,7 @@
     <entity class="no.nav.ung.sak.behandlingslager.inngangsvilkår.AktivitetspengerInngangsvilkårResultatGrunnlag"/>
     <entity class="no.nav.ung.sak.behandlingslager.inngangsvilkår.BostedsvilkårResultatHolder"/>
     <entity class="no.nav.ung.sak.behandlingslager.inngangsvilkår.BostedsvilkårResultatPeriode"/>
+    <entity class="no.nav.ung.sak.behandlingslager.inngangsvilkår.ForutgåendeMedlemskapResultatHolder"/>
+    <entity class="no.nav.ung.sak.behandlingslager.inngangsvilkår.ForutgåendeMedlemskapResultatPeriode"/>
 
 </entity-mappings>

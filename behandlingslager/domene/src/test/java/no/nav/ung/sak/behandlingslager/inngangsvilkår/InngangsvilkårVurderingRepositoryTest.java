@@ -2,10 +2,12 @@ package no.nav.ung.sak.behandlingslager.inngangsvilkår;
 
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.ung.kodeverk.behandling.BehandlingType;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.kodeverk.vilkår.AndreLivsoppholdsytelserIkkeOppfyltÅrsak;
 import no.nav.ung.kodeverk.vilkår.BistandsvilkårIkkeOppfyltÅrsak;
+import no.nav.ung.kodeverk.vilkår.ForutgåendeMedlemskapIkkeOppfyltÅrsak;
 import no.nav.ung.kodeverk.vilkår.VilkårType;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingLås;
@@ -14,7 +16,6 @@ import no.nav.ung.sak.behandlingslager.fagsak.Fagsak;
 import no.nav.ung.sak.behandlingslager.fagsak.FagsakRepository;
 import no.nav.ung.sak.db.util.CdiDbAwareTest;
 import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
-import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.ung.sak.typer.AktørId;
 import no.nav.ung.sak.typer.Saksnummer;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,7 +27,6 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CdiDbAwareTest
 class InngangsvilkårVurderingRepositoryTest {
@@ -315,6 +315,64 @@ class InngangsvilkårVurderingRepositoryTest {
         assertThat(vurdering.getBegrunnelse()).isEqualTo("avslått automatisk");
         assertThat(vurdering.getVurdertAv()).isEqualTo(VURDERT_AV);
         assertThat(vurdering.getRegelsporing()).contains(regelsporing);
+    }
+
+    @Test
+    void skal_lagre_og_hente_forutgående_medlemskapsvurdering() {
+        var vurdering = new ForutgåendeMedlemskapResultatPeriode(PERIODE_1, false, ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_IKKE_MEDLEM, true, "begrunnelse", "fritekst", VURDERT_AV, VURDERT_TIDSPUNKT, null);
+        repository.lagreForutgåendeMedlemskapVurderinger(behandling.getId(), List.of(vurdering));
+
+        var tidslinje = repository.hentVurderingTidslinje(behandling.getId(), VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET);
+
+        assertThat(tidslinje.segmenter()).hasSize(1);
+        var resultat = tidslinje.toSegments().first().getValue();
+        assertThat(resultat.vilkårType()).isEqualTo(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET);
+        assertThat(resultat.godkjent()).isFalse();
+        assertThat(resultat.ikkeOppfyltÅrsak()).isEqualTo(ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_IKKE_MEDLEM);
+        assertThat(resultat.begrunnelse()).isEqualTo("begrunnelse");
+        assertThat(resultat.fritekstVurderingBrev()).isEqualTo("fritekst");
+    }
+
+    @Test
+    void lagring_av_andre_vilkår_bevarer_forutgående_medlemskap() {
+        repository.lagreForutgåendeMedlemskapVurderinger(behandling.getId(),
+            List.of(new ForutgåendeMedlemskapResultatPeriode(PERIODE_1, true, null, false, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null)));
+
+        repository.lagreBistandsVurderinger(behandling.getId(),
+            List.of(new BistandsvilkårResultatPeriode(PERIODE_1, true, null, true, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null)));
+        repository.lagreYtelseVurderinger(behandling.getId(),
+            List.of(new AndreLivsoppholdsytelserResultatPeriode(PERIODE_1, true, null, true, null, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null)));
+        repository.fjernResultatForTidslinjer(behandling.getId(),
+            Map.of(VilkårType.BISTANDSVILKÅR, new LocalDateTimeline<>(PERIODE_1.getFomDato(), PERIODE_1.getTomDato(), true)));
+
+        assertThat(repository.hentVurderingTidslinje(behandling.getId(), VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET).segmenter())
+            .as("medlemskap skal bevares når andre vilkår lagres eller fjernes")
+            .hasSize(1);
+    }
+
+    @Test
+    void skal_fjerne_forutgående_medlemskap_for_angitt_periode() {
+        repository.lagreForutgåendeMedlemskapVurderinger(behandling.getId(), List.of(
+            new ForutgåendeMedlemskapResultatPeriode(PERIODE_1, true, null, false, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null),
+            new ForutgåendeMedlemskapResultatPeriode(PERIODE_2, true, null, false, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null)));
+
+        repository.fjernResultatForTidslinjer(behandling.getId(),
+            Map.of(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET, new LocalDateTimeline<>(PERIODE_2.getFomDato(), PERIODE_2.getTomDato(), true)));
+
+        var tidslinje = repository.hentVurderingTidslinje(behandling.getId(), VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET);
+        assertThat(tidslinje.getLocalDateIntervals()).containsExactly(PERIODE_1.toLocalDateInterval());
+    }
+
+    @Test
+    void skal_kopiere_forutgående_medlemskap_til_ny_behandling() {
+        repository.lagreForutgåendeMedlemskapVurderinger(behandling.getId(),
+            List.of(new ForutgåendeMedlemskapResultatPeriode(PERIODE_1, true, null, false, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null)));
+
+        var revurdering = Behandling.nyBehandlingFor(behandling.getFagsak(), BehandlingType.REVURDERING).build();
+        behandlingRepository.lagre(revurdering, new BehandlingLås(null));
+        repository.kopier(behandling.getId(), revurdering.getId());
+
+        assertThat(repository.hentVurderingTidslinje(revurdering.getId(), VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET).segmenter()).hasSize(1);
     }
 
     @Test

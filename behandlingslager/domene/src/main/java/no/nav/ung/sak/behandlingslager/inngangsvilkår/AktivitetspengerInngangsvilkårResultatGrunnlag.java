@@ -37,6 +37,10 @@ public class AktivitetspengerInngangsvilkårResultatGrunnlag extends BaseEntitet
     @JoinColumn(name = "bosted_resultat_holder_id", updatable = false)
     private BostedsvilkårResultatHolder bostedsvilkårResultatHolder;
 
+    @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.REFRESH})
+    @JoinColumn(name = "f_medlemskap_resultat_holder_id", updatable = false)
+    private ForutgåendeMedlemskapResultatHolder forutgåendeMedlemskapResultatHolder;
+
     @Column(name = "aktiv", nullable = false)
     private boolean aktiv = true;
 
@@ -51,13 +55,15 @@ public class AktivitetspengerInngangsvilkårResultatGrunnlag extends BaseEntitet
                                                    BistandsvilkårResultatHolder bistandHolder,
                                                    AktivitetsvilkårResultatHolder aktivitetHolder,
                                                    AndreLivsoppholdsytelserResultatHolder livsoppholdHolder,
-                                                   BostedsvilkårResultatHolder bostedHolder) {
+                                                   BostedsvilkårResultatHolder bostedHolder,
+                                                   ForutgåendeMedlemskapResultatHolder medlemskapHolder) {
         Objects.requireNonNull(behandlingId, "behandlingId");
         this.behandlingId = behandlingId;
         this.bistandsvilkårResultatHolder = bistandHolder;
         this.aktivitetsvilkårResultatHolder = aktivitetHolder;
         this.andreLivsoppholdsytelserResultatHolder = livsoppholdHolder;
         this.bostedsvilkårResultatHolder = bostedHolder;
+        this.forutgåendeMedlemskapResultatHolder = medlemskapHolder;
     }
 
     public Long getId() {
@@ -151,6 +157,20 @@ public class AktivitetspengerInngangsvilkårResultatGrunnlag extends BaseEntitet
             .toList());
     }
 
+    Optional<ForutgåendeMedlemskapResultatHolder> getForutgåendeMedlemskapResultatHolder() {
+        return Optional.ofNullable(forutgåendeMedlemskapResultatHolder);
+    }
+
+    public LocalDateTimeline<ForutgåendeMedlemskapResultatPeriode> hentForutgåendeMedlemskapResultatPeriodeTidslinje() {
+        return new LocalDateTimeline<>(getForutgåendeMedlemskapResultatHolder().map(ForutgåendeMedlemskapResultatHolder::getVurderinger).orElse(Set.of()).stream()
+            .map(v -> new LocalDateSegment<>(v.getPeriode().getFomDato(), v.getPeriode().getTomDato(), v))
+            .toList());
+    }
+
+    public LocalDateTimeline<VilkårsvurderingResultat> hentForutgåendeMedlemskapTidslinje() {
+        return hentForutgåendeMedlemskapResultatPeriodeTidslinje().mapValue(ForutgåendeMedlemskapResultatPeriode::tilVilkårsvurderingResultat);
+    }
+
     public boolean isAktiv() {
         return aktiv;
     }
@@ -167,11 +187,12 @@ public class AktivitetspengerInngangsvilkårResultatGrunnlag extends BaseEntitet
         return Objects.equals(bistandsvilkårResultatHolder, that.bistandsvilkårResultatHolder)
             && Objects.equals(aktivitetsvilkårResultatHolder, that.aktivitetsvilkårResultatHolder)
             && Objects.equals(andreLivsoppholdsytelserResultatHolder, that.andreLivsoppholdsytelserResultatHolder)
-            && Objects.equals(bostedsvilkårResultatHolder, that.bostedsvilkårResultatHolder);
+            && Objects.equals(bostedsvilkårResultatHolder, that.bostedsvilkårResultatHolder)
+            && Objects.equals(forutgåendeMedlemskapResultatHolder, that.forutgåendeMedlemskapResultatHolder);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(bistandsvilkårResultatHolder, aktivitetsvilkårResultatHolder, andreLivsoppholdsytelserResultatHolder, bostedsvilkårResultatHolder);
+        return Objects.hash(bistandsvilkårResultatHolder, aktivitetsvilkårResultatHolder, andreLivsoppholdsytelserResultatHolder, bostedsvilkårResultatHolder, forutgåendeMedlemskapResultatHolder);
     }
 }
