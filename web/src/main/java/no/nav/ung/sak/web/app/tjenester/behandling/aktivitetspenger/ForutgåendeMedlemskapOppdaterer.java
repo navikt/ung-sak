@@ -38,7 +38,7 @@ import static no.nav.ung.ytelse.aktivitetspenger.medlemskap.ForutgåendeMedlemsk
 
 @ApplicationScoped
 @DtoTilServiceAdapter(dto = BekreftErMedlemVurderingDto.class, adapter = AksjonspunktOppdaterer.class)
-public class BekreftErMedlemVurderingOppdaterer implements AksjonspunktOppdaterer<BekreftErMedlemVurderingDto> {
+public class ForutgåendeMedlemskapOppdaterer implements AksjonspunktOppdaterer<BekreftErMedlemVurderingDto> {
 
     private final Instance<VilkårsPerioderTilVurderingTjeneste> perioderTilVurderingTjenester;
     private final ForutgåendeMedlemskapTjeneste forutgåendeMedlemskapTjeneste;
@@ -46,7 +46,7 @@ public class BekreftErMedlemVurderingOppdaterer implements AksjonspunktOppdatere
     private final HistorikkinnslagRepository historikkinnslagRepository;
 
     @Inject
-    public BekreftErMedlemVurderingOppdaterer(@Any Instance<VilkårsPerioderTilVurderingTjeneste> perioderTilVurderingTjenester,
+    public ForutgåendeMedlemskapOppdaterer(@Any Instance<VilkårsPerioderTilVurderingTjeneste> perioderTilVurderingTjenester,
                                               ForutgåendeMedlemskapTjeneste forutgåendeMedlemskapTjeneste,
                                               VilkårResultatRepository vilkårResultatRepository, HistorikkinnslagRepository historikkinnslagRepository) {
         this.perioderTilVurderingTjenester = perioderTilVurderingTjenester;
