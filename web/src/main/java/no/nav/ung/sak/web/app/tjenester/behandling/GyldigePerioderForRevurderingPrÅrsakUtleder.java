@@ -13,6 +13,10 @@ public interface GyldigePerioderForRevurderingPrÅrsakUtleder {
 
     boolean støtterÅrsak(BehandlingÅrsakType årsak);
 
+    default Optional<DatoIntervallEntitet> standardperiodeForÅrsak(long fagsakId, BehandlingÅrsakType årsak) {
+        return Optional.empty();
+    }
+
     /**
      * Sjekker om en gitt periode er gyldig for revurdering med den gitte årsaken.
      * Skal kun kalles for årsaker der {@link #støtterÅrsak(BehandlingÅrsakType)} er {@code true}.

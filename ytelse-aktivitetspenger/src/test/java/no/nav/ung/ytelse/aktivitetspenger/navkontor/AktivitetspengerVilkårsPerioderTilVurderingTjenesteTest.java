@@ -80,6 +80,25 @@ class AktivitetspengerVilkårsPerioderTilVurderingTjenesteTest {
     }
 
     @Test
+    void utled_skal_vurdere_medlemskapsperiode_som_berøres_av_endret_forutgående_medlemskap() {
+        var behandling = opprettBehandlingMedVilkårsperioder(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET, PERIODE_1, PERIODE_2);
+        leggTilTriggere(behandling, new Trigger(BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP, PERIODE_2));
+
+        assertThat(tjeneste.utled(behandling.getId(), VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET))
+            .containsExactly(PERIODE_2);
+    }
+
+    @Test
+    void utled_skal_ikke_vurdere_andre_vilkår_ved_endret_forutgående_medlemskap() {
+        var behandling = opprettBehandlingMedVilkårsperioder(VilkårType.BOSTEDSVILKÅR, PERIODE_1, PERIODE_2);
+        leggTilTriggere(behandling, new Trigger(
+            BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP,
+            DatoIntervallEntitet.fraOgMedTilOgMed(PERIODE_1.getFomDato(), PERIODE_2.getTomDato())));
+
+        assertThat(tjeneste.utled(behandling.getId(), VilkårType.BOSTEDSVILKÅR)).isEmpty();
+    }
+
+    @Test
     void utled_skal_kun_vurdere_avklart_periode_selv_om_avklaringsårsak_trigger_hele_vilkårsperioden() {
         var behandling = opprettBehandlingMedVilkårsperioder(VilkårType.BOSTEDSVILKÅR, PERIODE_1, PERIODE_2);
         leggTilTriggere(behandling,
