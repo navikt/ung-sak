@@ -88,10 +88,6 @@ public class ForutgåendeMedlemskapResultatPeriode extends BaseEntitet {
             vilkårsvurderingResultat.skalSendeVarsel());
     }
 
-    public ForutgåendeMedlemskapResultatPeriode(DatoIntervallEntitet periode, boolean godkjent, ForutgåendeMedlemskapIkkeOppfyltÅrsak ikkeOppfyltÅrsak, boolean manuellVurdering, String begrunnelse, String fritekstVurderingBrev, String vurdertAv, LocalDateTime vurdertTidspunkt, Regelsporing regelsporing) {
-        this(periode, godkjent, ikkeOppfyltÅrsak, manuellVurdering, begrunnelse, fritekstVurderingBrev, vurdertAv, vurdertTidspunkt, regelsporing, true);
-    }
-
     public ForutgåendeMedlemskapResultatPeriode(DatoIntervallEntitet periode, boolean godkjent, ForutgåendeMedlemskapIkkeOppfyltÅrsak ikkeOppfyltÅrsak, boolean manuellVurdering, String begrunnelse, String fritekstVurderingBrev, String vurdertAv, LocalDateTime vurdertTidspunkt, Regelsporing regelsporing, boolean skalSendeVarsel) {
         Objects.requireNonNull(periode, "periode");
         Objects.requireNonNull(vurdertAv, "vurdertAv");

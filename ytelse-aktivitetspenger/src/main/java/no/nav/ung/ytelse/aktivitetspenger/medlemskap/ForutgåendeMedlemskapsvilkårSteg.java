@@ -198,7 +198,8 @@ public class ForutgåendeMedlemskapsvilkårSteg extends VilkårVurderingSteg {
                 new Regelsporing(
                     jsonMapper.writeValueAsString(new RegelInput(utenlandsoppholdTidslinje.mapValue(Landkoder::getKode))),
                     jsonMapper.writeValueAsString(vurdering)
-                )
+                ),
+                false
             ))
             .toList();
 

@@ -96,7 +96,8 @@ public class ForutgåendeMedlemskapOppdaterer implements AksjonspunktOppdaterer<
                 fritekstVurderingBrev,
                 vurdertAv,
                 vurdertTidspunkt,
-                regelsporing
+                regelsporing,
+                false
             ))
             .toList();
         inngangsvilkårVurderingRepository.lagreForutgåendeMedlemskapVurderinger(param.getBehandlingId(), vurderinger);

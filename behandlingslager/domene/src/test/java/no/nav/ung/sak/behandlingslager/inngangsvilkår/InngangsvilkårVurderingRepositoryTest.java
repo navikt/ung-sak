@@ -60,7 +60,7 @@ class InngangsvilkårVurderingRepositoryTest {
 
     @Test
     void skal_lagre_og_hente_bistandsvurdering() {
-        var vurdering = new BistandsvilkårResultatPeriode(PERIODE_1, true, null, true, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null);
+        var vurdering = new BistandsvilkårResultatPeriode(PERIODE_1, true, null, true, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false);
         repository.lagreBistandsVurderinger(behandling.getId(), List.of(vurdering));
 
         var grunnlag = repository.hentEksisterendeGrunnlag(behandling.getId());
@@ -79,7 +79,7 @@ class InngangsvilkårVurderingRepositoryTest {
 
     @Test
     void skal_lagre_bistandsvurdering_med_avslagsårsak() {
-        var vurdering = new BistandsvilkårResultatPeriode(PERIODE_1, false, BistandsvilkårIkkeOppfyltÅrsak.KOMMET_I_ARBEID, true, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null);
+        var vurdering = new BistandsvilkårResultatPeriode(PERIODE_1, false, BistandsvilkårIkkeOppfyltÅrsak.KOMMET_I_ARBEID, true, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false);
         repository.lagreBistandsVurderinger(behandling.getId(), List.of(vurdering));
 
         var holder = repository.hentEksisterendeGrunnlag(behandling.getId())
@@ -94,7 +94,7 @@ class InngangsvilkårVurderingRepositoryTest {
 
     @Test
     void skal_lagre_og_hente_livsoppholdsytelsevurdering() {
-        var vurdering = new AndreLivsoppholdsytelserResultatPeriode(PERIODE_1, false, AndreLivsoppholdsytelserIkkeOppfyltÅrsak.MOTTAR_DAGPENGER, true, null, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null);
+        var vurdering = new AndreLivsoppholdsytelserResultatPeriode(PERIODE_1, false, AndreLivsoppholdsytelserIkkeOppfyltÅrsak.MOTTAR_DAGPENGER, true, null, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false);
         repository.lagreYtelseVurderinger(behandling.getId(), List.of(vurdering));
 
         var grunnlag = repository.hentEksisterendeGrunnlag(behandling.getId());
@@ -111,10 +111,10 @@ class InngangsvilkårVurderingRepositoryTest {
 
     @Test
     void oppdatering_av_bistand_bevarer_livsopphold_holder() {
-        var livsoppholdVurdering = new AndreLivsoppholdsytelserResultatPeriode(PERIODE_1, true, null, true, null, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null);
+        var livsoppholdVurdering = new AndreLivsoppholdsytelserResultatPeriode(PERIODE_1, true, null, true, null, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false);
         repository.lagreYtelseVurderinger(behandling.getId(), List.of(livsoppholdVurdering));
 
-        var bistandVurdering = new BistandsvilkårResultatPeriode(PERIODE_1, true, null, true, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null);
+        var bistandVurdering = new BistandsvilkårResultatPeriode(PERIODE_1, true, null, true, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false);
         repository.lagreBistandsVurderinger(behandling.getId(), List.of(bistandVurdering));
 
         var grunnlag = repository.hentEksisterendeGrunnlag(behandling.getId()).orElseThrow();
@@ -126,10 +126,10 @@ class InngangsvilkårVurderingRepositoryTest {
 
     @Test
     void oppdatering_av_livsopphold_bevarer_bistand_holder() {
-        var bistandVurdering = new BistandsvilkårResultatPeriode(PERIODE_1, true, null, true, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null);
+        var bistandVurdering = new BistandsvilkårResultatPeriode(PERIODE_1, true, null, true, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false);
         repository.lagreBistandsVurderinger(behandling.getId(), List.of(bistandVurdering));
 
-        var livsoppholdVurdering = new AndreLivsoppholdsytelserResultatPeriode(PERIODE_2, false, AndreLivsoppholdsytelserIkkeOppfyltÅrsak.MOTTAR_DAGPENGER, true, null, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null);
+        var livsoppholdVurdering = new AndreLivsoppholdsytelserResultatPeriode(PERIODE_2, false, AndreLivsoppholdsytelserIkkeOppfyltÅrsak.MOTTAR_DAGPENGER, true, null, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false);
         repository.lagreYtelseVurderinger(behandling.getId(), List.of(livsoppholdVurdering));
 
         var grunnlag = repository.hentEksisterendeGrunnlag(behandling.getId()).orElseThrow();
@@ -142,7 +142,7 @@ class InngangsvilkårVurderingRepositoryTest {
     @Test
     void oppdatering_erstatter_tidligere_bistandsvurdering() {
         repository.lagreBistandsVurderinger(behandling.getId(),
-            List.of(new BistandsvilkårResultatPeriode(PERIODE_1, true, null, true, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null)));
+            List.of(new BistandsvilkårResultatPeriode(PERIODE_1, true, null, true, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false)));
 
         repository.lagreBistandsVurderinger(behandling.getId(),
             List.of(
@@ -161,8 +161,8 @@ class InngangsvilkårVurderingRepositoryTest {
     void oppdatering_av_ny_periode_beholder_eksisterende_uberørt_periode() {
         repository.lagreBistandsVurderinger(behandling.getId(),
             List.of(
-                new BistandsvilkårResultatPeriode(PERIODE_1, true, null, true, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null),
-                new BistandsvilkårResultatPeriode(PERIODE_2, true, null, true, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null)
+                new BistandsvilkårResultatPeriode(PERIODE_1, true, null, true, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false),
+                new BistandsvilkårResultatPeriode(PERIODE_2, true, null, true, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false)
             ));
         var opprinneligHolder = repository.hentEksisterendeGrunnlag(behandling.getId())
             .flatMap(AktivitetspengerInngangsvilkårResultatGrunnlag::getBistandsvilkårResultatHolder)
@@ -204,9 +204,9 @@ class InngangsvilkårVurderingRepositoryTest {
     @Test
     void skal_kopiere_grunnlag_til_ny_behandling() {
         repository.lagreBistandsVurderinger(behandling.getId(),
-            List.of(new BistandsvilkårResultatPeriode(PERIODE_1, true, null, true, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null)));
+            List.of(new BistandsvilkårResultatPeriode(PERIODE_1, true, null, true, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false)));
         repository.lagreYtelseVurderinger(behandling.getId(),
-            List.of(new AndreLivsoppholdsytelserResultatPeriode(PERIODE_1, false, AndreLivsoppholdsytelserIkkeOppfyltÅrsak.MOTTAR_DAGPENGER, true, null, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null)));
+            List.of(new AndreLivsoppholdsytelserResultatPeriode(PERIODE_1, false, AndreLivsoppholdsytelserIkkeOppfyltÅrsak.MOTTAR_DAGPENGER, true, null, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false)));
 
         var revurdering = Behandling.nyBehandlingFor(behandling.getFagsak(), BehandlingType.REVURDERING).build();
         behandlingRepository.lagre(revurdering, new BehandlingLås(null));
@@ -319,7 +319,7 @@ class InngangsvilkårVurderingRepositoryTest {
 
     @Test
     void skal_lagre_og_hente_forutgående_medlemskapsvurdering() {
-        var vurdering = new ForutgåendeMedlemskapResultatPeriode(PERIODE_1, false, ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_IKKE_MEDLEM, true, "begrunnelse", "fritekst", VURDERT_AV, VURDERT_TIDSPUNKT, null);
+        var vurdering = new ForutgåendeMedlemskapResultatPeriode(PERIODE_1, false, ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_IKKE_MEDLEM, true, "begrunnelse", "fritekst", VURDERT_AV, VURDERT_TIDSPUNKT, null, false);
         repository.lagreForutgåendeMedlemskapVurderinger(behandling.getId(), List.of(vurdering));
 
         var tidslinje = repository.hentVurderingTidslinje(behandling.getId(), VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET);
@@ -336,12 +336,12 @@ class InngangsvilkårVurderingRepositoryTest {
     @Test
     void lagring_av_andre_vilkår_bevarer_forutgående_medlemskap() {
         repository.lagreForutgåendeMedlemskapVurderinger(behandling.getId(),
-            List.of(new ForutgåendeMedlemskapResultatPeriode(PERIODE_1, true, null, false, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null)));
+            List.of(new ForutgåendeMedlemskapResultatPeriode(PERIODE_1, true, null, false, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false)));
 
         repository.lagreBistandsVurderinger(behandling.getId(),
-            List.of(new BistandsvilkårResultatPeriode(PERIODE_1, true, null, true, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null)));
+            List.of(new BistandsvilkårResultatPeriode(PERIODE_1, true, null, true, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false)));
         repository.lagreYtelseVurderinger(behandling.getId(),
-            List.of(new AndreLivsoppholdsytelserResultatPeriode(PERIODE_1, true, null, true, null, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null)));
+            List.of(new AndreLivsoppholdsytelserResultatPeriode(PERIODE_1, true, null, true, null, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false)));
         repository.fjernResultatForTidslinjer(behandling.getId(),
             Map.of(VilkårType.BISTANDSVILKÅR, new LocalDateTimeline<>(PERIODE_1.getFomDato(), PERIODE_1.getTomDato(), true)));
 
@@ -353,8 +353,8 @@ class InngangsvilkårVurderingRepositoryTest {
     @Test
     void skal_fjerne_forutgående_medlemskap_for_angitt_periode() {
         repository.lagreForutgåendeMedlemskapVurderinger(behandling.getId(), List.of(
-            new ForutgåendeMedlemskapResultatPeriode(PERIODE_1, true, null, false, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null),
-            new ForutgåendeMedlemskapResultatPeriode(PERIODE_2, true, null, false, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null)));
+            new ForutgåendeMedlemskapResultatPeriode(PERIODE_1, true, null, false, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false),
+            new ForutgåendeMedlemskapResultatPeriode(PERIODE_2, true, null, false, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false)));
 
         repository.fjernResultatForTidslinjer(behandling.getId(),
             Map.of(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET, new LocalDateTimeline<>(PERIODE_2.getFomDato(), PERIODE_2.getTomDato(), true)));
@@ -366,7 +366,7 @@ class InngangsvilkårVurderingRepositoryTest {
     @Test
     void skal_kopiere_forutgående_medlemskap_til_ny_behandling() {
         repository.lagreForutgåendeMedlemskapVurderinger(behandling.getId(),
-            List.of(new ForutgåendeMedlemskapResultatPeriode(PERIODE_1, true, null, false, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null)));
+            List.of(new ForutgåendeMedlemskapResultatPeriode(PERIODE_1, true, null, false, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false)));
 
         var revurdering = Behandling.nyBehandlingFor(behandling.getFagsak(), BehandlingType.REVURDERING).build();
         behandlingRepository.lagre(revurdering, new BehandlingLås(null));
