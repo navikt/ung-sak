@@ -3,15 +3,18 @@ package no.nav.ung.ytelse.aktivitetspenger.formidling.innhold;
 import io.opentelemetry.instrumentation.annotations.WithSpan;
 import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Inject;
+import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.formidling.TemplateType;
 import no.nav.ung.kodeverk.vilkår.Avklaringtype;
 import no.nav.ung.kodeverk.vilkår.VilkårType;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
+import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårResultatRepository;
 import no.nav.ung.sak.formidling.innhold.TemplateInnholdResultat;
 import no.nav.ung.sak.formidling.innhold.VedtaksbrevInnholdBygger;
 import no.nav.ung.sak.formidling.vedtak.resultat.DetaljertResultatTidslinje;
 import no.nav.ung.sak.inngangsvilkår.avklaring.VilkårsavklaringOgVurderingTidslinjeUtleder;
 import no.nav.ung.sak.typer.Periode;
+import no.nav.ung.ytelse.aktivitetspenger.formidling.dto.AvslåttMedlemskap;
 import no.nav.ung.ytelse.aktivitetspenger.formidling.dto.EndringAvslagDto;
 
 import java.util.EnumMap;
@@ -25,10 +28,22 @@ import static no.nav.ung.ytelse.aktivitetspenger.formidling.innhold.AvslåttVilk
 public class EndringAvslagInnholdBygger implements VedtaksbrevInnholdBygger {
 
     private final VilkårsavklaringOgVurderingTidslinjeUtleder vilkårsavklaringOgVurderingTidslinjeUtleder;
+    private final VilkårResultatRepository vilkårResultatRepository;
 
     @Inject
-    public EndringAvslagInnholdBygger(VilkårsavklaringOgVurderingTidslinjeUtleder vilkårsavklaringOgVurderingTidslinjeUtleder) {
+    public EndringAvslagInnholdBygger(VilkårsavklaringOgVurderingTidslinjeUtleder vilkårsavklaringOgVurderingTidslinjeUtleder,
+                                      VilkårResultatRepository vilkårResultatRepository) {
         this.vilkårsavklaringOgVurderingTidslinjeUtleder = vilkårsavklaringOgVurderingTidslinjeUtleder;
+        this.vilkårResultatRepository = vilkårResultatRepository;
+    }
+
+    /**
+     * Forutgående medlemskap har ingen vilkårsavklaring. Ved revurdering med årsaken
+     * {@link BehandlingÅrsakType#ENDRET_FORUTGÅENDE_MEDLEMSKAP} omtales avslaget som opphør.
+     */
+    public static boolean erOpphørPgaEndretForutgåendeMedlemskap(DetaljertResultatTidslinje tidslinje) {
+        return tidslinje.harÅrsak(BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP)
+            && !tidslinje.avslåttTidslinjeForVilkår(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET).isEmpty();
     }
 
     @WithSpan
@@ -54,7 +69,14 @@ public class EndringAvslagInnholdBygger implements VedtaksbrevInnholdBygger {
             avslag.put(vilkårType, new AvslåttVurdering(avklaring.vilkårsvurdering(), new Periode(segment.getFom(), segment.getTom())));
         }
 
-        if (avslag.isEmpty()) {
+        AvslåttMedlemskap medlemskap = null;
+        if (erOpphørPgaEndretForutgåendeMedlemskap(tidslinje)) {
+            medlemskap = AvslåttVilkårBrevinnholdHjelper.lagAvslåttMedlemskap(vilkårResultatRepository, behandling,
+                tidslinje.avslåttTidslinjeForVilkår(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET));
+            avklaringstyper.add(Avklaringtype.OPPHØR);
+        }
+
+        if (avslag.isEmpty() && medlemskap == null) {
             throw new IllegalStateException("Fant ingen vilkårsavklaring med avslått periode for vilkår i malen, avklarte avslag: "
                 + avklarteAvslag.keySet() + ", behandlingId: " + behandling.getId());
         }
@@ -67,7 +89,8 @@ public class EndringAvslagInnholdBygger implements VedtaksbrevInnholdBygger {
             AvslåttVilkårBrevinnholdHjelper.lagAvslåttBosted(avslag.get(VilkårType.BOSTEDSVILKÅR)),
             AvslåttVilkårBrevinnholdHjelper.lagAvslåttBistand(avslag.get(VilkårType.BISTANDSVILKÅR)),
             AvslåttVilkårBrevinnholdHjelper.lagAvslåttAktivitet(avslag.get(VilkårType.AKTIVITETSVILKÅR)),
-            AvslåttVilkårBrevinnholdHjelper.lagAvslåttPgaAndreLivsoppholdsytelser(avslag.get(VilkårType.ANDRE_LIVSOPPHOLDSYTELSER_VILKÅR)));
+            AvslåttVilkårBrevinnholdHjelper.lagAvslåttPgaAndreLivsoppholdsytelser(avslag.get(VilkårType.ANDRE_LIVSOPPHOLDSYTELSER_VILKÅR)),
+            medlemskap);
 
         var templateType = avklaringstyper.contains(Avklaringtype.OPPHØR)
             ? TemplateType.AKTIVITETSPENGER_OPPHØR

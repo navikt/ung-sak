@@ -40,11 +40,12 @@ public final class EndringAvslagStrategy implements VedtaksbrevInnholdbyggerStra
         var avklarteAvslag = AvslåttVilkårBrevinnholdHjelper.avklarteAvslag(
             vilkårsavklaringOgVurderingTidslinjeUtleder.utled(behandling.getId()), resultatTidslinje);
 
-        if (avklarteAvslag.isEmpty()) {
+        var opphørPgaMedlemskap = EndringAvslagInnholdBygger.erOpphørPgaEndretForutgåendeMedlemskap(resultatTidslinje);
+        if (avklarteAvslag.isEmpty() && !opphørPgaMedlemskap) {
             return List.of();
         }
 
-        var harAvklaringMedOpphør = avklarteAvslag.values().stream()
+        var harAvklaringMedOpphør = opphørPgaMedlemskap || avklarteAvslag.values().stream()
             .flatMap(LocalDateTimeline::stream)
             .anyMatch(it -> it.getValue().vilkårsavklaring().avklaringtype() == Avklaringtype.OPPHØR);
 
