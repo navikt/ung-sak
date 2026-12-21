@@ -162,14 +162,20 @@ public class BehandlingsoppretterTjeneste {
         }
     }
 
-    public boolean kanOppretteRevurderingPåÅpenBehandling(Fagsak fagsak, BehandlingÅrsakType årsak) {
+    public boolean kanOppretteRevurderingPåÅpenBehandling(Behandling behandling, BehandlingÅrsakType årsak) {
+        if (behandling.erSaksbehandlingAvsluttet() || !behandling.erYtelseBehandling()) {
+            return false;
+        }
+        var fagsak = behandling.getFagsak();
         if (fagsak.getYtelseType() != FagsakYtelseType.AKTIVITETSPENGER
             || årsak != BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP) {
             return false;
         }
-        var harNøyaktigÉnÅpenBehandling = behandlingRepository.hentÅpneBehandlingerForFagsakId(
-            fagsak.getId(), BehandlingType.FØRSTEGANGSSØKNAD, BehandlingType.REVURDERING).size() == 1;
-        return harNøyaktigÉnÅpenBehandling
+        var åpneYtelsesbehandlinger = behandlingRepository.hentÅpneBehandlingerForFagsakId(
+            fagsak.getId(), BehandlingType.FØRSTEGANGSSØKNAD, BehandlingType.REVURDERING);
+        var erBehandlingenSomOppdateres = åpneYtelsesbehandlinger.size() == 1
+            && åpneYtelsesbehandlinger.get(0).getId().equals(behandling.getId());
+        return erBehandlingenSomOppdateres
             && finnStandardperiodeForÅrsak(fagsak, årsak, Optional.empty()).isPresent();
     }
 

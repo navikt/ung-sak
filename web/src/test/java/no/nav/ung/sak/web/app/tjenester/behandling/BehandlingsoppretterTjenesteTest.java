@@ -116,6 +116,7 @@ class BehandlingsoppretterTjenesteTest {
     void setUp() {
         behandlendeEnhetTjeneste = Mockito.mock(BehandlendeEnhetTjeneste.class);
         when(behandlendeEnhetTjeneste.finnBehandlendeEnheterFor(any())).thenReturn(Map.of(BehandlingDel.SENTRAL, new OrganisasjonsEnhet("1234", "Nav Test")));
+        when(behandlendeEnhetTjeneste.finnBehandlendeEnhetFor(any(), any())).thenReturn(new OrganisasjonsEnhet("1234", "Nav Test"));
         var revurderingTjeneste = new RevurderingTjeneste(behandlingskontrollTjeneste, revurderingTjenesteFelles, grunnlagKopierere, historikkinnslagRepository,
             prosessTriggereRepository, repositoryProvider.getBehandlingAnsvarligRepository(), behandlendeEnhetTjeneste);
         behandlingsoppretterTjeneste = new BehandlingsoppretterTjeneste(repositoryProvider, behandlendeEnhetTjeneste, gyldigePerioderForRevurderingUtledere, behandlingskontrollTjeneste, klageVurderingTjeneste, personopplysningRepository, historikkinnslagRepository,
@@ -268,13 +269,22 @@ class BehandlingsoppretterTjenesteTest {
         Fagsak fagsak = behandling.getFagsak();
         lagreStartdatoer(fagsak.getPeriode().getFomDato());
         opprettVilkår(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET, behandling, fagsak.getPeriode());
-        behandlingsoppretterTjeneste.opprettManuellRevurdering(
+        var revurdering = behandlingsoppretterTjeneste.opprettManuellRevurdering(
             fagsak, BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP, Optional.empty());
+        var klage = behandlingsoppretterTjeneste.opprettKlageBehandling(fagsak);
 
         assertTrue(behandlingsoppretterTjeneste.kanOppretteRevurderingPåÅpenBehandling(
-            fagsak, BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP));
+            revurdering, BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP));
         assertFalse(behandlingsoppretterTjeneste.kanOppretteRevurderingPåÅpenBehandling(
-            fagsak, BehandlingÅrsakType.RE_KONTROLL_REGISTER_INNTEKT));
+            klage, BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP));
+        assertFalse(behandlingsoppretterTjeneste.kanOppretteRevurderingPåÅpenBehandling(
+            revurdering, BehandlingÅrsakType.RE_KONTROLL_REGISTER_INNTEKT));
+
+        revurdering.avsluttBehandling();
+        behandlingRepository.lagre(revurdering, behandlingRepository.taSkriveLås(revurdering));
+
+        assertFalse(behandlingsoppretterTjeneste.kanOppretteRevurderingPåÅpenBehandling(
+            revurdering, BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP));
     }
 
     @Test

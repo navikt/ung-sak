@@ -33,7 +33,6 @@ import no.nav.sif.abac.kontrakt.abac.dto.SaksinformasjonDto;
 import no.nav.sif.abac.kontrakt.abac.dto.SaksinformasjonOgPersonerTilgangskontrollInputDto;
 import no.nav.ung.kodeverk.abac.AppAbacAttributtType;
 import no.nav.ung.kodeverk.behandling.BehandlingType;
-import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.sak.behandling.FagsakTjeneste;
 import no.nav.ung.sak.behandling.prosessering.task.TilbakeTilStartBehandlingTask;
@@ -245,22 +244,10 @@ public class FagsakRestTjeneste {
         var perioderMedGjennomførtKontroll = behandlingsoppretterTjeneste.finnGyldigeVurderingsperioderPrÅrsak(fagsak.get());
 
         var erAktivitetspenger = fagsak.get().getYtelseType() == FagsakYtelseType.AKTIVITETSPENGER;
-        var kanOppdatereÅpenBehandling = behandlingsoppretterTjeneste.kanOppretteRevurderingPåÅpenBehandling(
-            fagsak.get(), BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP);
-        var perioderForÅpenBehandling = kanOppdatereÅpenBehandling
-            ? perioderMedGjennomførtKontroll.stream()
-                .filter(årsakOgPerioder -> årsakOgPerioder.årsak() == BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP)
-                .toList()
-            : perioderMedGjennomførtKontroll;
 
         var oppretting = BehandlingType.getYtelseBehandlingTyper().stream()
-            .map(bt -> new BehandlingOpprettingDto(
-                bt,
-                behandlingsoppretterTjeneste.kanOppretteNyBehandlingAvType(fagsakId, bt)
-                    || (bt == BehandlingType.REVURDERING && kanOppdatereÅpenBehandling),
-                bt == BehandlingType.REVURDERING ? perioderForÅpenBehandling : perioderMedGjennomførtKontroll))
-            .filter(dto -> !erAktivitetspenger || revurderingAktivitetspengerEnabled
-                || dto.getBehandlingType() != BehandlingType.REVURDERING)
+            .map(bt -> new BehandlingOpprettingDto(bt, behandlingsoppretterTjeneste.kanOppretteNyBehandlingAvType(fagsakId, bt), perioderMedGjennomførtKontroll))
+            .filter(dto -> !erAktivitetspenger || revurderingAktivitetspengerEnabled || dto.getBehandlingType() != BehandlingType.REVURDERING)
             .collect(Collectors.toList());
 
         if (!erAktivitetspenger || klageAktivitetspengerEnabled) {
