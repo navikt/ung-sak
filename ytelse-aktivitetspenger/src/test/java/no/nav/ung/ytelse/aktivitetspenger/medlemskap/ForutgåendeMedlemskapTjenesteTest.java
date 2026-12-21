@@ -8,6 +8,7 @@ import no.nav.k9.felles.testutilities.cdi.CdiAwareExtension;
 import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.geografisk.Landkoder;
 import no.nav.ung.kodeverk.vilkår.Avslagsårsak;
+import no.nav.ung.kodeverk.vilkår.ForutgåendeMedlemskapIkkeOppfyltÅrsak;
 import no.nav.ung.kodeverk.vilkår.Utfall;
 import no.nav.ung.kodeverk.vilkår.VilkårType;
 import no.nav.ung.sak.behandlingslager.behandling.medlemskap.OppgittForutgåendeMedlemskapPeriode;
@@ -19,6 +20,8 @@ import no.nav.ung.sak.behandlingslager.behandling.startdato.StartdatoRepository;
 import no.nav.ung.sak.behandlingslager.behandling.startdato.Startdatoer;
 import no.nav.ung.sak.behandlingslager.behandling.startdato.SøktStartdato;
 import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårResultatRepository;
+import no.nav.ung.sak.behandlingslager.inngangsvilkår.ForutgåendeMedlemskapResultatPeriode;
+import no.nav.ung.sak.behandlingslager.inngangsvilkår.InngangsvilkårVurderingRepository;
 import no.nav.ung.sak.db.util.JpaExtension;
 import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
 import no.nav.ung.sak.kontrakt.aktivitetspenger.vilkår.medlemskap.MedlemskapAvslagsÅrsakType;
@@ -66,10 +69,13 @@ class ForutgåendeMedlemskapTjenesteTest {
     @Inject
     private MottatteDokumentRepository mottatteDokumentRepository;
 
+    @Inject
+    private InngangsvilkårVurderingRepository inngangsvilkårVurderingRepository;
+
 
     @Test
     void skal_mappe_oppgitt_periode_til_medlemskap_dto() {
-        var tjeneste = new ForutgåendeMedlemskapTjeneste(forutgåendeMedlemskapRepository, behandlingRepository, vilkårResultatRepository, startdatoRepository, perioderTilVurderingTjenester, mottatteDokumentRepository);
+        var tjeneste = new ForutgåendeMedlemskapTjeneste(forutgåendeMedlemskapRepository, behandlingRepository, vilkårResultatRepository, startdatoRepository, perioderTilVurderingTjenester, mottatteDokumentRepository, inngangsvilkårVurderingRepository);
 
         var behandling = AktivitetspengerTestScenarioBuilder.builderMedSøknad()
             .medMottattDokument(new MottattDokumentTestGrunnlag(null, null, LocalDateTime.now(), JP))
@@ -117,7 +123,7 @@ class ForutgåendeMedlemskapTjenesteTest {
 
     @Test
     void skal_koble_riktig_medlemskap_til_riktig_vilkårsperiode_basert_på_startdato_og_journalpost() {
-        var tjeneste = new ForutgåendeMedlemskapTjeneste(forutgåendeMedlemskapRepository, behandlingRepository, vilkårResultatRepository, startdatoRepository, perioderTilVurderingTjenester, mottatteDokumentRepository);
+        var tjeneste = new ForutgåendeMedlemskapTjeneste(forutgåendeMedlemskapRepository, behandlingRepository, vilkårResultatRepository, startdatoRepository, perioderTilVurderingTjenester, mottatteDokumentRepository, inngangsvilkårVurderingRepository);
 
         var periode1 = new Periode(LocalDate.of(2024, 7, 1), LocalDate.of(2024, 7, 31));
         var periode2 = new Periode(LocalDate.of(2025, 8, 1), LocalDate.of(2025, 9, 30));
@@ -169,6 +175,23 @@ class ForutgåendeMedlemskapTjenesteTest {
         prosessTriggereRepository.leggTil(behandling.getId(), Set.of(
             new Trigger(BehandlingÅrsakType.NY_SØKT_PERIODE, DatoIntervallEntitet.fraOgMedTilOgMed(periode1.getFom(), periode1.getTom()))));
 
+        var automatiskVurdertTidspunkt = LocalDateTime.of(2024, 7, 1, 12, 0);
+        var manueltVurdertTidspunkt = LocalDateTime.of(2025, 8, 2, 9, 30);
+        inngangsvilkårVurderingRepository.lagreForutgåendeMedlemskapVurderinger(behandling.getId(), List.of(
+            ForutgåendeMedlemskapResultatPeriode.builder(DatoIntervallEntitet.fraOgMedTilOgMed(periode1.getFom(), periode1.getTom()))
+                .medGodkjent(true)
+                .medVurdertAv("ung-sak")
+                .medVurdertTidspunkt(automatiskVurdertTidspunkt)
+                .build(),
+            ForutgåendeMedlemskapResultatPeriode.builder(DatoIntervallEntitet.fraOgMedTilOgMed(periode2.getFom(), periode2.getTom()))
+                .medGodkjent(false)
+                .medIkkeOppfyltÅrsak(ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP)
+                .medManuellVurdering(true)
+                .medBegrunnelse("begrunnelse")
+                .medVurdertAv("Z123456")
+                .medVurdertTidspunkt(manueltVurdertTidspunkt)
+                .build()));
+
         var response = tjeneste.hentMedlemskapOgVilkårSomDto(behandling.getUuid());
 
         // IKKE_RELEVANT-perioden skal være filtrert bort
@@ -184,6 +207,8 @@ class ForutgåendeMedlemskapTjenesteTest {
         assertThat(infoForPeriode1.medlemskapFraBruker().harBoddINorge()).isTrue();
         assertThat(infoForPeriode1.medlemskapFraBruker().utenlandsopphold()).isEmpty();
         assertThat(infoForPeriode1.vurderesIBehandlingen()).isTrue();
+        assertThat(infoForPeriode1.vurdertAv()).isEqualTo("ung-sak");
+        assertThat(infoForPeriode1.vurdertTidspunkt()).isEqualTo(automatiskVurdertTidspunkt);
 
         var infoForPeriode2 = response.perioder().stream()
             .filter(it -> it.periode().getFom().equals(periode2.getFom()))
@@ -194,5 +219,7 @@ class ForutgåendeMedlemskapTjenesteTest {
         assertThat(infoForPeriode2.medlemskapFraBruker().utenlandsopphold()).hasSize(1);
         assertThat(infoForPeriode2.vurderesIBehandlingen()).isFalse();
         assertThat(infoForPeriode2.avslagsårsak()).isEqualTo(MedlemskapAvslagsÅrsakType.SØKER_IKKE_MEDLEM);
+        assertThat(infoForPeriode2.vurdertAv()).isEqualTo("Z123456");
+        assertThat(infoForPeriode2.vurdertTidspunkt()).isEqualTo(manueltVurdertTidspunkt);
     }
 }

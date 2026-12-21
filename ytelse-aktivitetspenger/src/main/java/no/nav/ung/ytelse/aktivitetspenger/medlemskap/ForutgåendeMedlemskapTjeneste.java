@@ -25,6 +25,9 @@ import no.nav.ung.sak.behandlingslager.behandling.startdato.StartdatoRepository;
 import no.nav.ung.sak.behandlingslager.behandling.startdato.SøktStartdato;
 import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårResultatRepository;
 import no.nav.ung.sak.behandlingslager.behandling.vilkår.periode.VilkårPeriode;
+import no.nav.ung.sak.behandlingslager.inngangsvilkår.AktivitetspengerInngangsvilkårResultatGrunnlag;
+import no.nav.ung.sak.behandlingslager.inngangsvilkår.ForutgåendeMedlemskapResultatPeriode;
+import no.nav.ung.sak.behandlingslager.inngangsvilkår.InngangsvilkårVurderingRepository;
 import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
 import no.nav.ung.sak.domene.typer.tid.TidslinjeUtil;
 import no.nav.ung.sak.kontrakt.aktivitetspenger.vilkår.medlemskap.MedlemskapAvslagsÅrsakType;
@@ -49,6 +52,7 @@ public class ForutgåendeMedlemskapTjeneste {
     private final VilkårResultatRepository vilkårResultatRepository;
     private final Instance<VilkårsPerioderTilVurderingTjeneste> perioderTilVurderingTjenester;
     private final MottatteDokumentRepository mottatteDokumentRepository;
+    private final InngangsvilkårVurderingRepository inngangsvilkårVurderingRepository;
 
     @Inject
     public ForutgåendeMedlemskapTjeneste(
@@ -56,22 +60,29 @@ public class ForutgåendeMedlemskapTjeneste {
         BehandlingRepository behandlingRepository,
         VilkårResultatRepository vilkårResultatRepository,
         StartdatoRepository startdatoRepository,
-        @Any Instance<VilkårsPerioderTilVurderingTjeneste> perioderTilVurderingTjenester, MottatteDokumentRepository mottatteDokumentRepository) {
+        @Any Instance<VilkårsPerioderTilVurderingTjeneste> perioderTilVurderingTjenester,
+        MottatteDokumentRepository mottatteDokumentRepository,
+        InngangsvilkårVurderingRepository inngangsvilkårVurderingRepository) {
         this.forutgåendeMedlemskapRepository = forutgåendeMedlemskapRepository;
         this.behandlingRepository = behandlingRepository;
         this.vilkårResultatRepository = vilkårResultatRepository;
         this.startdatoRepository = startdatoRepository;
         this.perioderTilVurderingTjenester = perioderTilVurderingTjenester;
         this.mottatteDokumentRepository = mottatteDokumentRepository;
+        this.inngangsvilkårVurderingRepository = inngangsvilkårVurderingRepository;
     }
 
 
-    private static LocalDateSegmentCombinator<VilkårPeriode, MedlemskapDto, MedlemskapPeriodeInfoDto> combinatorVilkårPeriodeTilVurderingOgMedlemskapFraBruker(LocalDateTimeline<Boolean> periodeTilVurderingTidslinje) {
+    private static LocalDateSegmentCombinator<VilkårPeriode, MedlemskapDto, MedlemskapPeriodeInfoDto> combinatorVilkårPeriodeTilVurderingOgMedlemskapFraBruker(
+        LocalDateTimeline<Boolean> periodeTilVurderingTidslinje,
+        LocalDateTimeline<ForutgåendeMedlemskapResultatPeriode> vurderingTidslinje) {
         return (LocalDateInterval di, LocalDateSegment<VilkårPeriode> lhs, LocalDateSegment<MedlemskapDto> rhs) -> {
             var vp = lhs.getValue();
             var tilVurdering = !periodeTilVurderingTidslinje.intersection(di).isEmpty();
             var medlemskapFraBruker = rhs != null && rhs.getValue() != null ? rhs.getValue() : null;
             var avslagsårsak = mapAvslagsårsak(vp.getAvslagsårsak());
+            // Perioder som ikke er vurdert ennå, finnes ikke i grunnlaget
+            var vurdering = vurderingTidslinje.intersection(di).stream().findFirst().map(LocalDateSegment::getValue);
             MedlemskapPeriodeInfoDto medlemskapPeriodeInfoDto = new MedlemskapPeriodeInfoDto(
                 new Periode(di.getFomDato(), di.getTomDato()),
                 vp.getGjeldendeUtfall(),
@@ -80,7 +91,9 @@ public class ForutgåendeMedlemskapTjeneste {
                 vp.getFritekstVurderingBrev(),
                 tilVurdering,
                 vp.getErManueltVurdert(),
-                medlemskapFraBruker
+                medlemskapFraBruker,
+                vurdering.map(ForutgåendeMedlemskapResultatPeriode::getVurdertAv).orElse(null),
+                vurdering.map(ForutgåendeMedlemskapResultatPeriode::getVurdertTidspunkt).orElse(null)
             );
             return new LocalDateSegment<>(di, medlemskapPeriodeInfoDto);
         };
@@ -103,9 +116,12 @@ public class ForutgåendeMedlemskapTjeneste {
 
         var oppgittMedlemskapTidslinje = lagOppgittMedlemskapTidslinjeFraStartdatoer(medlemskap, behandling);
         var periodeTilVurderingTidslinje = lagPeriodeTilVurderingTidslinje(behandling);
+        var resultatTidslinje = inngangsvilkårVurderingRepository.hentEksisterendeGrunnlag(behandling.getId())
+            .map(AktivitetspengerInngangsvilkårResultatGrunnlag::hentForutgåendeMedlemskapResultatPeriodeTidslinje)
+            .orElse(LocalDateTimeline.empty());
         var medlemskapsInfoTidslinje = vilkårTidslinje
             .combine(oppgittMedlemskapTidslinje,
-                combinatorVilkårPeriodeTilVurderingOgMedlemskapFraBruker(periodeTilVurderingTidslinje),
+                combinatorVilkårPeriodeTilVurderingOgMedlemskapFraBruker(periodeTilVurderingTidslinje, resultatTidslinje),
                 LocalDateTimeline.JoinStyle.LEFT_JOIN);
 
         return new ForutgåendeMedlemskapResponse(TidslinjeUtil.values(medlemskapsInfoTidslinje));

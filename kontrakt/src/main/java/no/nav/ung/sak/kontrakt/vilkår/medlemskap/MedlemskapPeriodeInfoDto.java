@@ -5,6 +5,8 @@ import no.nav.ung.kodeverk.vilkår.Utfall;
 import no.nav.ung.sak.kontrakt.aktivitetspenger.vilkår.medlemskap.MedlemskapAvslagsÅrsakType;
 import no.nav.ung.sak.typer.Periode;
 
+import java.time.LocalDateTime;
+
 public record MedlemskapPeriodeInfoDto(
     @JsonProperty(required = true)
     Periode periode,
@@ -24,6 +26,10 @@ public record MedlemskapPeriodeInfoDto(
     @JsonProperty(required = true)
     boolean erManueltVurdert,
 
-    MedlemskapDto medlemskapFraBruker
+    MedlemskapDto medlemskapFraBruker,
+
+    String vurdertAv,
+
+    LocalDateTime vurdertTidspunkt
 ) {
 }
