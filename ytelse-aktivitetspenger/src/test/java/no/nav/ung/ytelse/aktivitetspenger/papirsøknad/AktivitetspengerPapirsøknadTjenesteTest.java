@@ -13,10 +13,12 @@ import no.nav.ung.domenetjenester.arkiv.journal.FerdigstillJournalpostTask;
 import no.nav.ung.domenetjenester.arkiv.journal.TilJournalføringTjeneste;
 import no.nav.ung.kodeverk.behandling.BehandlingDel;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
+import no.nav.ung.kodeverk.dokument.Brevkode;
 import no.nav.ung.kodeverk.produksjonsstyring.OmrådeTema;
 import no.nav.ung.kodeverk.produksjonsstyring.OrganisasjonsEnhet;
 import no.nav.ung.sak.behandling.FagsakTjeneste;
 import no.nav.ung.sak.behandlingslager.aktør.Personinfo;
+import no.nav.ung.sak.behandlingslager.behandling.motattdokument.MottattDokument;
 import no.nav.ung.sak.behandlingslager.fagsak.Fagsak;
 import no.nav.ung.sak.dokument.arkiv.DokumentArkivTjeneste;
 import no.nav.ung.sak.domene.person.pdl.PersoninfoAdapter;
@@ -27,11 +29,17 @@ import no.nav.ung.sak.formidling.dokarkiv.dto.OpprettJournalpostResponse;
 import no.nav.ung.sak.formidling.pdfgen.PdfGenDokument;
 import no.nav.ung.sak.formidling.pdfgen.PdfGenKlient;
 import no.nav.ung.sak.mottak.SøknadMottakTjeneste;
+import no.nav.ung.sak.mottak.dokumentmottak.DokumentValidatorProvider;
+import no.nav.ung.sak.mottak.dokumentmottak.HåndterMottattDokumentTask;
+import no.nav.ung.sak.mottak.dokumentmottak.MottatteDokumentTjeneste;
+import no.nav.ung.sak.mottak.dokumentmottak.SaksbehandlingDokumentmottakTjeneste;
+import no.nav.ung.sak.mottak.dokumentmottak.SøknadParser;
 import no.nav.ung.sak.produksjonsstyring.behandlingenhet.BehandlendeEnhetTjeneste;
 import no.nav.ung.sak.typer.AktørId;
 import no.nav.ung.sak.typer.JournalpostId;
 import no.nav.ung.sak.typer.PersonIdent;
 import no.nav.ung.sak.typer.Saksnummer;
+import no.nav.ung.ytelse.aktivitetspenger.mottak.AktivitetspengerSøknadDokumentValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -67,6 +75,10 @@ class AktivitetspengerPapirsøknadTjenesteTest {
     private final PdfGenKlient pdfGenKlient = mock(PdfGenKlient.class);
     private final DokArkivKlient dokArkivKlient = mock(DokArkivKlient.class);
     private final ProsessTaskTjeneste prosessTaskTjeneste = mock(ProsessTaskTjeneste.class);
+    private final DokumentValidatorProvider dokumentValidatorProvider = mock(DokumentValidatorProvider.class);
+    private final MottatteDokumentTjeneste mottatteDokumentTjeneste = mock(MottatteDokumentTjeneste.class);
+    private final SaksbehandlingDokumentmottakTjeneste dokumentmottakTjeneste = new SaksbehandlingDokumentmottakTjeneste(
+        prosessTaskTjeneste, dokumentValidatorProvider, mottatteDokumentTjeneste);
 
     private final JournalpostInfo original = new JournalpostInfo();
     private final Fagsak fagsak = mock(Fagsak.class);
@@ -79,7 +91,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
         when(mottakere.get()).thenReturn(søknadMottaker);
         tjeneste = new AktivitetspengerPapirsøknadTjeneste(arkivTjeneste, dokumentArkivTjeneste, journalføringTjeneste,
             journalpostKontroll, personinfoAdapter, tpsTjeneste, fagsakTjeneste, mottakere,
-            pdfGenKlient, dokArkivKlient, prosessTaskTjeneste);
+            pdfGenKlient, dokArkivKlient, prosessTaskTjeneste, dokumentmottakTjeneste);
 
         when(personinfoAdapter.hentAktørIdForPersonIdent(PersonIdent.fra(FNR))).thenReturn(Optional.of(AKTØR_ID));
         when(tpsTjeneste.hentBrukerForFnr(PersonIdent.fra(FNR), FagsakYtelseType.AKTIVITETSPENGER)).thenReturn(Optional.of(new Personinfo.Builder()
@@ -95,6 +107,9 @@ class AktivitetspengerPapirsøknadTjenesteTest {
         when(fagsakTjeneste.finnesEnFagsakSomOverlapper(eq(FagsakYtelseType.AKTIVITETSPENGER), eq(AKTØR_ID), any(), any())).thenReturn(Optional.of(fagsak));
         when(pdfGenKlient.lagDokument(anyString(), anyString(), any(), anyBoolean())).thenReturn(new PdfGenDokument(new byte[]{1}, "<html/>"));
         when(dokArkivKlient.opprettJournalpostOgFerdigstill(any())).thenReturn(new OpprettJournalpostResponse("1001", List.of(), true, null));
+        when(dokumentValidatorProvider.finnValidator(Brevkode.AKTIVITETSPENGER_SOKNAD))
+            .thenReturn(new AktivitetspengerSøknadDokumentValidator(new SøknadParser()));
+        when(mottatteDokumentTjeneste.lagreMottattDokumentPåFagsak(any())).thenReturn(456L);
         original.setType("I");
         original.setJournalstatus(Journalstatus.MOTTATT);
     }
@@ -218,7 +233,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
     void registrerSøknad_avviser_kombinasjoner_som_ikke_støttes(boolean harBoddINorge, boolean harJobbetUtenforNorge) {
         assertThatThrownBy(() -> tjeneste.registrerSøknad(papirsøknad(harBoddINorge, harJobbetUtenforNorge)))
             .isInstanceOfSatisfying(PapirsøknadAvvistException.class, e -> assertThat(e.getÅrsak()).isEqualTo(PapirsøknadAvvistException.Årsak.UGYLDIG));
-        verifyNoInteractions(dokArkivKlient);
+        verifyNoInteractions(dokArkivKlient, mottatteDokumentTjeneste);
     }
 
     @Test
@@ -244,6 +259,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
 
         assertThatThrownBy(() -> tjeneste.registrerSøknad(papirsøknad(true, false)))
             .isInstanceOfSatisfying(PapirsøknadAvvistException.class, e -> assertThat(e.getÅrsak()).isEqualTo(PapirsøknadAvvistException.Årsak.KONFLIKT));
+        verifyNoInteractions(mottatteDokumentTjeneste, prosessTaskTjeneste);
     }
 
     @Test
@@ -254,6 +270,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
         assertThatThrownBy(() -> tjeneste.registrerSøknad(papirsøknad(true, false)))
             .isInstanceOf(IllegalStateException.class)
             .hasMessage("Journalpost 1001 ble opprettet, men ikke ferdigstilt.");
+        verifyNoInteractions(mottatteDokumentTjeneste, prosessTaskTjeneste);
     }
 
     @Test
@@ -263,6 +280,36 @@ class AktivitetspengerPapirsøknadTjenesteTest {
 
         assertThatThrownBy(() -> tjeneste.registrerSøknad(papirsøknad(true, false)))
             .isSameAs(feil);
+        verifyNoInteractions(mottatteDokumentTjeneste, prosessTaskTjeneste);
+    }
+
+    @Test
+    void registrerSøknad_sender_ferdigstilt_søknad_til_mottaket_og_oppretter_behandlingstask() {
+        tjeneste.registrerSøknad(papirsøknad(true, false));
+
+        var journalpostCaptor = ArgumentCaptor.forClass(OpprettJournalpostRequest.class);
+        var dokumentCaptor = ArgumentCaptor.forClass(MottattDokument.class);
+        var taskCaptor = ArgumentCaptor.forClass(ProsessTaskData.class);
+        var rekkefølge = inOrder(dokArkivKlient, mottatteDokumentTjeneste, prosessTaskTjeneste);
+        rekkefølge.verify(dokArkivKlient).opprettJournalpostOgFerdigstill(journalpostCaptor.capture());
+        rekkefølge.verify(mottatteDokumentTjeneste).lagreMottattDokumentPåFagsak(dokumentCaptor.capture());
+        rekkefølge.verify(prosessTaskTjeneste).lagre(taskCaptor.capture());
+
+        var dokument = dokumentCaptor.getValue();
+        assertThat(dokument.getFagsakId()).isEqualTo(123L);
+        assertThat(dokument.getJournalpostId()).isEqualTo(new JournalpostId("1001"));
+        assertThat(dokument.getType()).isEqualTo(Brevkode.AKTIVITETSPENGER_SOKNAD);
+        assertThat(dokument.getMottattDato()).isEqualTo(SØKNADSDATO);
+        assertThat(dokument.getMottattTidspunkt()).isEqualTo(SØKNADSDATO.atStartOfDay());
+        var arkivertJson = journalpostCaptor.getValue().dokumenter().getFirst().dokumentvarianter().get(1).fysiskDokument();
+        assertThat(JsonUtils.fromString(dokument.getPayload(), Søknad.class))
+            .usingRecursiveComparison()
+            .isEqualTo(JsonUtils.fromString(new String(arkivertJson, StandardCharsets.UTF_8), Søknad.class));
+
+        var task = taskCaptor.getValue();
+        assertThat(task.getTaskType()).isEqualTo(HåndterMottattDokumentTask.TASKTYPE);
+        assertThat(task.getFagsakId()).isEqualTo(123L);
+        assertThat(task.getPropertyValue(HåndterMottattDokumentTask.MOTTATT_DOKUMENT_ID_KEY)).isEqualTo("456");
     }
 
     private static AktivitetspengerPapirsøknad papirsøknad(boolean harBoddINorge, boolean harJobbetUtenforNorge) {

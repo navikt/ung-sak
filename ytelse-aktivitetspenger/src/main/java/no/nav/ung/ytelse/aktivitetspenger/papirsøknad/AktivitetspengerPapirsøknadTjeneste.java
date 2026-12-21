@@ -39,6 +39,8 @@ import no.nav.ung.sak.formidling.dokarkiv.dto.OpprettJournalpostRequestBuilder;
 import no.nav.ung.sak.formidling.dokarkiv.dto.OpprettJournalpostResponse;
 import no.nav.ung.sak.formidling.pdfgen.PdfGenKlient;
 import no.nav.ung.sak.mottak.SøknadMottakTjeneste;
+import no.nav.ung.sak.mottak.dokumentmottak.InngåendeSaksdokument;
+import no.nav.ung.sak.mottak.dokumentmottak.SaksbehandlingDokumentmottakTjeneste;
 import no.nav.ung.sak.produksjonsstyring.behandlingenhet.BehandlendeEnhetTjeneste;
 import no.nav.ung.sak.typer.AktørId;
 import no.nav.ung.sak.typer.JournalpostId;
@@ -80,6 +82,7 @@ public class AktivitetspengerPapirsøknadTjeneste {
     private PdfGenKlient pdfGenKlient;
     private DokArkivKlient dokArkivKlient;
     private ProsessTaskTjeneste prosessTaskTjeneste;
+    private SaksbehandlingDokumentmottakTjeneste dokumentmottakTjeneste;
 
     public AktivitetspengerPapirsøknadTjeneste() {
         // CDI
@@ -96,7 +99,8 @@ public class AktivitetspengerPapirsøknadTjeneste {
                                                @FagsakYtelseTypeRef(AKTIVITETSPENGER) Instance<SøknadMottakTjeneste> søknadMottaker,
                                                PdfGenKlient pdfGenKlient,
                                                DokArkivKlient dokArkivKlient,
-                                               ProsessTaskTjeneste prosessTaskTjeneste) {
+                                               ProsessTaskTjeneste prosessTaskTjeneste,
+                                               SaksbehandlingDokumentmottakTjeneste dokumentmottakTjeneste) {
         this.arkivTjeneste = arkivTjeneste;
         this.dokumentArkivTjeneste = dokumentArkivTjeneste;
         this.journalføringTjeneste = journalføringTjeneste;
@@ -108,6 +112,7 @@ public class AktivitetspengerPapirsøknadTjeneste {
         this.pdfGenKlient = pdfGenKlient;
         this.dokArkivKlient = dokArkivKlient;
         this.prosessTaskTjeneste = prosessTaskTjeneste;
+        this.dokumentmottakTjeneste = dokumentmottakTjeneste;
     }
 
     public PapirsøknadDokument hentOriginal(PersonIdent søker, JournalpostId journalpostId) {
@@ -173,9 +178,19 @@ public class AktivitetspengerPapirsøknadTjeneste {
         journalpostKontroll.verifiserJournalførtMotSaken(original, fagsak.getSaksnummer());
 
         byte[] pdf = lagPdf(papirsøknad, personinfo.getNavn());
-        byte[] json = JsonUtils.toString(søknad).getBytes(StandardCharsets.UTF_8);
+        String json = JsonUtils.toString(søknad);
 
-        OpprettJournalpostResponse respons = opprettJournalpost(papirsøknad, personinfo.getNavn(), pdf, json, fagsak.getSaksnummer());
+        OpprettJournalpostResponse respons = opprettJournalpost(papirsøknad, personinfo.getNavn(), pdf, json.getBytes(StandardCharsets.UTF_8), fagsak.getSaksnummer());
+        var dokument = InngåendeSaksdokument.builder()
+            .medFagsak(fagsak.getId(), AKTIVITETSPENGER)
+            .medElektroniskSøknad(true)
+            .medType(Brevkode.AKTIVITETSPENGER_SOKNAD)
+            .medJournalpostId(new JournalpostId(respons.journalpostId()))
+            .medPayload(json)
+            .medForsendelseMottatt(papirsøknad.søknadsdato())
+            .medForsendelseMottatt(papirsøknad.søknadsdato().atStartOfDay())
+            .build();
+        dokumentmottakTjeneste.dokumenterAnkommet(List.of(dokument));
         LOG.info("Papirsøknad AVP registrert. saksnummer={}, originalJournalpostId={}, nyJournalpostId={}, porten={}",
             fagsak.getSaksnummer(), papirsøknad.originalJournalpostId().getVerdi(), respons.journalpostId(), papirsøknad.portenReferanse());
         return respons;
