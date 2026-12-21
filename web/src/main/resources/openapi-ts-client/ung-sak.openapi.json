@@ -3578,6 +3578,9 @@
           "behandlingKanSettesPaVent" : {
             "type" : "boolean"
           },
+          "behandlingKanVurdereForutgaendeMedlemskapPaaNytt" : {
+            "type" : "boolean"
+          },
           "behandlingTilGodkjenning" : {
             "type" : "boolean"
           },
@@ -3774,6 +3777,19 @@
             "type" : "array"
           }
         },
+        "type" : "object"
+      },
+      "ung.sak.kontrakt.behandling.LeggTilBehandlingÅrsakDto" : {
+        "properties" : {
+          "behandlingUuid" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "årsak" : {
+            "$ref" : "#/components/schemas/ung.kodeverk.behandling.BehandlingÅrsakType"
+          }
+        },
+        "required" : [ "behandlingUuid", "årsak" ],
         "type" : "object"
       },
       "ung.sak.kontrakt.behandling.NyBehandlingDto" : {
@@ -8027,6 +8043,33 @@
         "tags" : [ "kontroll" ]
       }
     },
+    "/api/behandling/legg-til-aarsak" : {
+      "post" : {
+        "description" : "Legger til behandlingsårsak på åpen behandling",
+        "operationId" : "leggTilBehandlingsårsak",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ung.sak.kontrakt.behandling.LeggTilBehandlingÅrsakDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Tillegg av behandlingsårsak pågår",
+            "headers" : {
+              "Location" : {
+                "style" : "simple"
+              }
+            }
+          }
+        },
+        "tags" : [ "behandlinger" ]
+      }
+    },
     "/api/behandling/medlemskap" : {
       "get" : {
         "description" : "Hent informasjon om forutgående medlemskap",
@@ -8752,7 +8795,7 @@
         "tags" : [ "behandlinger" ]
       },
       "put" : {
-        "description" : "Opprette eller oppdatere behandling",
+        "description" : "Opprette ny behandling",
         "operationId" : "opprettNyBehandling",
         "requestBody" : {
           "content" : {
@@ -8766,7 +8809,7 @@
         },
         "responses" : {
           "202" : {
-            "description" : "Opprettelse eller oppdatering av behandling pågår",
+            "description" : "Opprett ny behandling pågår",
             "headers" : {
               "Location" : {
                 "style" : "simple"
