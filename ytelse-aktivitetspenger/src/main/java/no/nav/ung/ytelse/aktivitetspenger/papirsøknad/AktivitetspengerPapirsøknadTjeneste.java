@@ -52,6 +52,7 @@ import java.util.stream.Collectors;
 
 import static no.nav.ung.kodeverk.behandling.FagsakYtelseType.AKTIVITETSPENGER;
 import static no.nav.ung.ytelse.aktivitetspenger.papirsøknad.PapirsøknadAvvistException.Årsak.KONFLIKT;
+import static no.nav.ung.ytelse.aktivitetspenger.papirsøknad.PapirsøknadAvvistException.Årsak.TEKNISK_FEIL;
 import static no.nav.ung.ytelse.aktivitetspenger.papirsøknad.PapirsøknadAvvistException.Årsak.UGYLDIG;
 
 /**
@@ -134,15 +135,21 @@ public class AktivitetspengerPapirsøknadTjeneste {
 
         journalpostKontroll.validerIkkeJournalførMotAnnenSak(original, saksnummer);
 
-        JournalpostId journalførtJournalpostId;
-        if (original.getJournalstatus() == Journalstatus.JOURNALFOERT) {
-            journalførtJournalpostId = journalføringTjeneste.knyttTilSak(journalpostId, saksnummer, OmrådeTema.AVP, aktørId.getAktørId());
-        } else {
-            journalføringTjeneste.tilJournalføring(journalpostId, Optional.of(saksnummer.getVerdi()), OmrådeTema.AVP, aktørId.getAktørId());
-            journalførtJournalpostId = journalpostId;
+        try {
+            JournalpostId journalførtJournalpostId;
+            if (original.getJournalstatus() == Journalstatus.JOURNALFOERT) {
+                journalførtJournalpostId = journalføringTjeneste.knyttTilSak(journalpostId, saksnummer, OmrådeTema.AVP, aktørId.getAktørId());
+            } else {
+                journalføringTjeneste.tilJournalføring(journalpostId, Optional.of(saksnummer.getVerdi()), OmrådeTema.AVP, aktørId.getAktørId());
+                journalførtJournalpostId = journalpostId;
+            }
+            LOG.info("Papirsøknad AVP: originalen er journalført mot saken. saksnummer={}, journalpostId={}", saksnummer, journalførtJournalpostId.getVerdi());
+            return new JournalførtOriginal(saksnummer, journalførtJournalpostId);
+        } catch (RuntimeException e) {
+            throw new PapirsøknadAvvistException(TEKNISK_FEIL,
+                "Klarte ikke å ferdigstille journalføringen. Prøv på nytt med samme journalpost og søknadsdato.",
+                saksnummer, e);
         }
-        LOG.info("Papirsøknad AVP: originalen er journalført mot saken. saksnummer={}, journalpostId={}", saksnummer, journalførtJournalpostId.getVerdi());
-        return new JournalførtOriginal(saksnummer, journalførtJournalpostId);
     }
 
     public record JournalførtOriginal(Saksnummer saksnummer, JournalpostId journalpostId) {
