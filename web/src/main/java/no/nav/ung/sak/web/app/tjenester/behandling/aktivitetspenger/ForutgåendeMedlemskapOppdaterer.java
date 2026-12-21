@@ -163,7 +163,7 @@ public class ForutgåendeMedlemskapOppdaterer implements AksjonspunktOppdaterer<
 
     private ForutgåendeMedlemskapIkkeOppfyltÅrsak mapIkkeOppfyltÅrsak(MedlemskapAvslagsÅrsakType medlemskapAvslagsÅrsakType) {
         return switch (medlemskapAvslagsÅrsakType) {
-            case SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP -> ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP;
+            case SØKER_IKKE_MEDLEM -> ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP;
         };
     }
 

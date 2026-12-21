@@ -1,7 +1,7 @@
 package no.nav.ung.sak.kontrakt.aktivitetspenger.vilkår.medlemskap;
 
 public enum MedlemskapAvslagsÅrsakType {
-    SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP("Søker oppfyller ikke krav om forutgående medlemskap.");
+    SØKER_IKKE_MEDLEM("Søker oppfyller ikke krav om forutgående medlemskap.");
 
     private final String beskrivelse;
 

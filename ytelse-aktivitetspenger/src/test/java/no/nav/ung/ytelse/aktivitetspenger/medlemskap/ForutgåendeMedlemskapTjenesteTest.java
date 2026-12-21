@@ -193,6 +193,6 @@ class ForutgåendeMedlemskapTjenesteTest {
         assertThat(infoForPeriode2.medlemskapFraBruker().harBoddINorge()).isFalse();
         assertThat(infoForPeriode2.medlemskapFraBruker().utenlandsopphold()).hasSize(1);
         assertThat(infoForPeriode2.vurderesIBehandlingen()).isFalse();
-        assertThat(infoForPeriode2.avslagsårsak()).isEqualTo(MedlemskapAvslagsÅrsakType.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP);
+        assertThat(infoForPeriode2.avslagsårsak()).isEqualTo(MedlemskapAvslagsÅrsakType.SØKER_IKKE_MEDLEM);
     }
 }

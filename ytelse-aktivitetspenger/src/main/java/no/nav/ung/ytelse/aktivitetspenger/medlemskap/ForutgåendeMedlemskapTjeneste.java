@@ -167,7 +167,7 @@ public class ForutgåendeMedlemskapTjeneste {
     private static MedlemskapAvslagsÅrsakType mapAvslagsårsak(Avslagsårsak avslagsårsak) {
         if (avslagsårsak == null) return null;
         return switch (avslagsårsak) {
-            case SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP -> MedlemskapAvslagsÅrsakType.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP;
+            case SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP -> MedlemskapAvslagsÅrsakType.SØKER_IKKE_MEDLEM;
             default -> throw new IllegalStateException("Unexpected value: " + avslagsårsak);
         };
     }
