@@ -4,10 +4,12 @@ import jakarta.enterprise.context.Dependent;
 import jakarta.enterprise.inject.Any;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
+import no.nav.k9.felles.konfigurasjon.konfig.KonfigVerdi;
 import no.nav.k9.sikkerhet.context.SubjectHandler;
 import no.nav.ung.kodeverk.behandling.BehandlingDel;
 import no.nav.ung.kodeverk.behandling.BehandlingStatus;
 import no.nav.ung.kodeverk.behandling.BehandlingType;
+import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.kodeverk.geografisk.Språkkode;
 import no.nav.ung.sak.behandling.BehandlingReferanse;
@@ -71,6 +73,8 @@ public class BehandlingDtoTjeneste {
     private final TotrinnTjeneste totrinnTjeneste;
     private final UngdomsprogramPeriodeRepository ungdomsprogramPeriodeRepository;
     private final VilkårsavklaringPåVentTjeneste vilkårsavklaringPåVentTjeneste;
+    private final BehandlingsoppretterTjeneste behandlingsoppretterTjeneste;
+    private final boolean revurderingAktivitetspengerEnabled;
 
     private final Instance<InformasjonselementerUtleder> informasjonselementer;
 
@@ -84,6 +88,8 @@ public class BehandlingDtoTjeneste {
                                  TotrinnTjeneste totrinnTjeneste,
                                  UngdomsprogramPeriodeRepository ungdomsprogramPeriodeRepository,
                                  VilkårsavklaringPåVentTjeneste vilkårsavklaringPåVentTjeneste,
+                                 BehandlingsoppretterTjeneste behandlingsoppretterTjeneste,
+                                 @KonfigVerdi(value = "REVURDERING_AVP_ENABLED", defaultVerdi = "false") boolean revurderingAktivitetspengerEnabled,
                                  @Any Instance<InformasjonselementerUtleder> informasjonselementer) {
         this.behandlingAnsvarligRepository = behandlingAnsvarligRepository;
 
@@ -95,6 +101,8 @@ public class BehandlingDtoTjeneste {
         this.totrinnTjeneste = totrinnTjeneste;
         this.ungdomsprogramPeriodeRepository = ungdomsprogramPeriodeRepository;
         this.vilkårsavklaringPåVentTjeneste = vilkårsavklaringPåVentTjeneste;
+        this.behandlingsoppretterTjeneste = behandlingsoppretterTjeneste;
+        this.revurderingAktivitetspengerEnabled = revurderingAktivitetspengerEnabled;
         this.informasjonselementer = informasjonselementer;
     }
 
@@ -369,12 +377,18 @@ public class BehandlingDtoTjeneste {
             boolean tilgokjenning = behandlingAnsvarligSentralDel != null
                 && behandlingAnsvarligSentralDel.getAnsvarligSaksbehandler() != null
                 && !behandlingAnsvarligSentralDel.getAnsvarligSaksbehandler().equalsIgnoreCase(SubjectHandler.getSubjectHandler().getUid());
-            return BehandlingOperasjonerDto.builder(b.getUuid()).medTilGodkjenning(tilgokjenning).build();
+            return BehandlingOperasjonerDto.builder(b.getUuid())
+                .medTilGodkjenning(tilgokjenning)
+                .medKanVurdereForutgaendeMedlemskapPaaNytt(kanVurdereForutgåendeMedlemskapPåNytt(b))
+                .build();
         } else if (BehandlingStatus.NAV_KONTOR_BESLUTTER_VILKÅR == b.getStatus()) {
             boolean tilgokjenning = behandlingAnsvarligLokalDel != null
                 && behandlingAnsvarligLokalDel.getAnsvarligSaksbehandler() != null
                 && !behandlingAnsvarligLokalDel.getAnsvarligSaksbehandler().equalsIgnoreCase(SubjectHandler.getSubjectHandler().getUid());
-            return BehandlingOperasjonerDto.builder(b.getUuid()).medTilGodkjenningVedNavKontor(tilgokjenning).build();
+            return BehandlingOperasjonerDto.builder(b.getUuid())
+                .medTilGodkjenningVedNavKontor(tilgokjenning)
+                .medKanVurdereForutgaendeMedlemskapPaaNytt(kanVurdereForutgåendeMedlemskapPåNytt(b))
+                .build();
         } else {
             boolean kanÅpnesForEndring = b.erRevurdering() && !b.isBehandlingPåVent();
             boolean totrinnRetur = totrinnTjeneste.hentTotrinnaksjonspunktvurderinger(b).stream()
@@ -390,8 +404,15 @@ public class BehandlingDtoTjeneste {
                 .medKanOpnesForEndringer(kanÅpnesForEndring)
                 .medKanApneVilkarsavklaring(vilkårsavklaringPåVentTjeneste.kanÅpnes(b))
                 .medKanSendeMelding(!b.isBehandlingPåVent())
+                .medKanVurdereForutgaendeMedlemskapPaaNytt(kanVurdereForutgåendeMedlemskapPåNytt(b))
                 .build();
         }
+    }
+
+    private boolean kanVurdereForutgåendeMedlemskapPåNytt(Behandling behandling) {
+        return revurderingAktivitetspengerEnabled
+            && behandlingsoppretterTjeneste.kanOppretteRevurderingPåÅpenBehandling(
+                behandling, BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP);
     }
 
 }

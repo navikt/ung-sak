@@ -65,6 +65,9 @@ public class BehandlingDtoTjenesteImplTest {
     private VilkårsavklaringPåVentTjeneste vilkårsavklaringPåVentTjeneste;
 
     @Inject
+    private BehandlingsoppretterTjeneste behandlingsoppretterTjeneste;
+
+    @Inject
     @Any
     private Instance<InformasjonselementerUtleder> informasjonselementer;
 
@@ -76,7 +79,7 @@ public class BehandlingDtoTjenesteImplTest {
     public void setUp() {
         existingRoutes = RestUtils.getRoutes();
         tjeneste = new BehandlingDtoTjeneste(behandlingRepository, behandlingAnsvarligRepository, behandlingVedtakRepository, søknadRepository, tilbakekrevingRepository, vilkårResultatRepository,
-            totrinnTjeneste, ungdomsprogramPeriodeRepository, vilkårsavklaringPåVentTjeneste, informasjonselementer);
+            totrinnTjeneste, ungdomsprogramPeriodeRepository, vilkårsavklaringPåVentTjeneste, behandlingsoppretterTjeneste, false, informasjonselementer);
     }
 
     @Test
