@@ -9,10 +9,12 @@ import no.nav.ung.kodeverk.varsel.EndringType;
 import no.nav.ung.kodeverk.varsel.EtterlysningStatus;
 import no.nav.ung.kodeverk.varsel.EtterlysningType;
 import no.nav.ung.sak.behandlingslager.behandling.motattdokument.MottatteDokumentRepository;
+import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepository;
 import no.nav.ung.sak.behandlingslager.etterlysning.Etterlysning;
 import no.nav.ung.sak.behandlingslager.etterlysning.EtterlysningRepository;
 import no.nav.ung.sak.behandlingslager.uttalelse.UttalelseRepository;
 import no.nav.ung.sak.behandlingslager.uttalelse.UttalelseV2;
+import no.nav.ung.sak.etterlysning.VilkårsavklaringPåVentTjeneste;
 import no.nav.ung.sak.mottak.dokumentmottak.Trigger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,12 +40,20 @@ public class GenerellOppgaveBekreftelseHåndterer implements BekreftelseHåndter
     private final MottatteDokumentRepository mottatteDokumentRepository;
     private final EtterlysningRepository etterlysningRepository;
     private final UttalelseRepository uttalelseRepository;
+    private final BehandlingRepository behandlingRepository;
+    private final VilkårsavklaringPåVentTjeneste vilkårsavklaringPåVentTjeneste;
 
     @Inject
-    public GenerellOppgaveBekreftelseHåndterer(MottatteDokumentRepository mottatteDokumentRepository, EtterlysningRepository etterlysningRepository, UttalelseRepository uttalelseRepository) {
+    public GenerellOppgaveBekreftelseHåndterer(MottatteDokumentRepository mottatteDokumentRepository,
+                                               EtterlysningRepository etterlysningRepository,
+                                               UttalelseRepository uttalelseRepository,
+                                               BehandlingRepository behandlingRepository,
+                                               VilkårsavklaringPåVentTjeneste vilkårsavklaringPåVentTjeneste) {
         this.mottatteDokumentRepository = mottatteDokumentRepository;
         this.etterlysningRepository = etterlysningRepository;
         this.uttalelseRepository = uttalelseRepository;
+        this.behandlingRepository = behandlingRepository;
+        this.vilkårsavklaringPåVentTjeneste = vilkårsavklaringPåVentTjeneste;
     }
 
     @Override
@@ -81,6 +91,7 @@ public class GenerellOppgaveBekreftelseHåndterer implements BekreftelseHåndter
             );
             uttalelseRepository.lagre(etterlysning.getBehandlingId(), nyUttalelse);
 
+            vilkårsavklaringPåVentTjeneste.lukkÅpentFaktaaksjonspunkt(behandlingRepository.hentBehandling(etterlysning.getBehandlingId()), etterlysning.getType());
         }
 
         mottatteDokumentRepository.oppdaterStatus(List.of(oppgaveBekreftelse.mottattDokument()), DokumentStatus.GYLDIG);

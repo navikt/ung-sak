@@ -116,16 +116,9 @@ public class VurderAndreLivsoppholdsytelserSteg extends VilkårVurderingSteg {
             return BehandleStegResultat.utførtUtenAksjonspunkter();
         }
 
-        List<EtterlysningData> etterlysninger = etterlysningTjeneste.hentGjeldendeEtterlysninger(
-            behandlingId, kontekst.getFagsakId(), ETTERLYSNING_TYPE);
+        var etterlysningTidslinje = etterlysningTjeneste.hentGyldigeEtterlysningTidslinje(behandlingId, ETTERLYSNING_TYPE);
 
         HistorikkinnslagInput historikkinnslagInput = vilkårsvurderingHistorikkinnslagTjeneste.hentInitielleVerdier(behandlingId, getAktuellVilkårType());
-
-        var etterlysningTidslinje = new LocalDateTimeline<>(
-            etterlysninger.stream().map(e ->
-                new LocalDateSegment<>(e.periode().getFomDato(), e.periode().getTomDato(), e)
-            ).collect(Collectors.toList())
-        ).intersection(tidslinjeTilVurdering);
 
         var avklaringTidslinje = hentForeslåttAvklaringTidslinje(behandlingId).intersection(tidslinjeTilVurdering);
         var nyeSøknadsperioder = aktivitetspengerVilkårsPerioderTilVurderingTjeneste.utledPerÅrsak(behandlingId, getAktuellVilkårType())
@@ -139,7 +132,7 @@ public class VurderAndreLivsoppholdsytelserSteg extends VilkårVurderingSteg {
                 LocalDateTimeline.JoinStyle.LEFT_JOIN)
             .combine(
                 etterlysningTidslinje,
-                leggTilEtterlysning(),
+                leggTilEtterlysninger(),
                 LocalDateTimeline.JoinStyle.LEFT_JOIN)
             .combine(
                 nyeSøknadsperioder,
@@ -159,13 +152,6 @@ public class VurderAndreLivsoppholdsytelserSteg extends VilkårVurderingSteg {
                 var foreslåttAvklaring = s.getValue().getForeslåttAvklaring();
                 if (foreslåttAvklaring == null) {
                     throw new IllegalStateException("Foreslått avklaring mangler for periode " + s.getLocalDateInterval());
-                }
-
-                if (s.getValue().getEtterlysning() != null) {
-                    if (!s.getValue().getEtterlysning().grunnlagsreferanse().equals(foreslåttAvklaring.getReferanse())) {
-                        throw new IllegalStateException("Avklaring og etterlysning har ulik grunnlagsreferanse "
-                            + s.getLocalDateInterval() + ", " + s.getValue().getEtterlysning().grunnlagsreferanse() + ", " + foreslåttAvklaring.getReferanse());
-                    }
                 }
 
                 var ikkeOppfyltÅrsak = AndreLivsoppholdsytelserIkkeOppfyltÅrsak.fraKode(foreslåttAvklaring.getIkkeOppfyltÅrsakKode());
@@ -225,11 +211,10 @@ public class VurderAndreLivsoppholdsytelserSteg extends VilkårVurderingSteg {
             new LocalDateSegment<>(di, new VilkårsavklaringUtfallUtleder(VilkårType.ANDRE_LIVSOPPHOLDSYTELSER_VILKÅR, rhs != null ? rhs.getValue() : null));
     }
 
-    private static LocalDateSegmentCombinator<VilkårsavklaringUtfallUtleder, EtterlysningData, VilkårsavklaringUtfallUtleder> leggTilEtterlysning() {
-        return (di, lhs, rhs) -> {
-            var vurdering = rhs != null ? lhs.getValue().medEtterlysning(rhs.getValue()) : lhs.getValue();
-            return new LocalDateSegment<>(di, vurdering);
-        };
+    private static LocalDateSegmentCombinator<VilkårsavklaringUtfallUtleder, List<EtterlysningData>, VilkårsavklaringUtfallUtleder> leggTilEtterlysninger() {
+        return (di, lhs, rhs) -> new LocalDateSegment<>(
+            di,
+            lhs.getValue().medEtterlysninger(rhs != null ? rhs.getValue() : List.of()));
     }
 
     private static LocalDateSegmentCombinator<VilkårsavklaringUtfallUtleder, Boolean, VilkårsavklaringUtfallUtleder> leggTilNySøknadsperiode() {

@@ -32,6 +32,9 @@ public class BehandlingOperasjonerDto {
     @JsonProperty(value = "behandlingKanOpnesForEndringer")
     private boolean behandlingKanOpnesForEndringer;
 
+    @JsonProperty(value = "behandlingKanApneVilkarsavklaring")
+    private boolean behandlingKanApneVilkarsavklaring;
+
     @JsonProperty(value = "behandlingKanSettesPaVent")
     private boolean behandlingKanSettesPaVent;
 
@@ -65,6 +68,10 @@ public class BehandlingOperasjonerDto {
 
     public boolean isBehandlingKanOpnesForEndringer() {
         return behandlingKanOpnesForEndringer;
+    }
+
+    public boolean isBehandlingKanApneVilkarsavklaring() {
+        return behandlingKanApneVilkarsavklaring;
     }
 
     public boolean isBehandlingKanSettesPaVent() {
@@ -122,6 +129,11 @@ public class BehandlingOperasjonerDto {
 
         public Builder medKanOpnesForEndringer(boolean opnes) {
             this.kladd.behandlingKanOpnesForEndringer = opnes;
+            return this;
+        }
+
+        public Builder medKanApneVilkarsavklaring(boolean kanApnes) {
+            this.kladd.behandlingKanApneVilkarsavklaring = kanApnes;
             return this;
         }
 
