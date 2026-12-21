@@ -8752,7 +8752,7 @@
         "tags" : [ "behandlinger" ]
       },
       "put" : {
-        "description" : "Opprette ny behandling",
+        "description" : "Opprette eller oppdatere behandling",
         "operationId" : "opprettNyBehandling",
         "requestBody" : {
           "content" : {
@@ -8766,7 +8766,7 @@
         },
         "responses" : {
           "202" : {
-            "description" : "Opprett ny behandling pågår",
+            "description" : "Opprettelse eller oppdatering av behandling pågår",
             "headers" : {
               "Location" : {
                 "style" : "simple"
