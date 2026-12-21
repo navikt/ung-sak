@@ -236,6 +236,7 @@ public class AktivitetspengerPapirsøknadTjeneste {
             .kanal(KANAL)
             .datoMottatt(papirsøknad.søknadsdato().atStartOfDay())
             .journalfoerendeEnhet(DokTjeneste.MASKINELL_JOURNALFØRENDE_ENHET)
+            .sak(OpprettJournalpostRequest.Sak.forSaksnummer(saksnummer.getVerdi()))
             .eksternReferanseId(eksternReferanseId(papirsøknad))
             .dokumenter(List.of(new OpprettJournalpostRequest.Dokument(
                 tittel,
@@ -248,7 +249,11 @@ public class AktivitetspengerPapirsøknadTjeneste {
             .build();
 
         try {
-            return dokArkivKlient.opprettJournalpost(request);
+            var respons = dokArkivKlient.opprettJournalpostOgFerdigstill(request);
+            if (!respons.journalpostferdigstilt()) {
+                throw new IllegalStateException("Journalpost " + respons.journalpostId() + " ble opprettet, men ikke ferdigstilt.");
+            }
+            return respons;
         } catch (HttpStatuskodeException e) {
             if (e.getHttpStatuskode() == 409) {
                 LOG.warn("Papirsøknad AVP er allerede registrert. saksnummer={}, originalJournalpostId={}, porten={}",

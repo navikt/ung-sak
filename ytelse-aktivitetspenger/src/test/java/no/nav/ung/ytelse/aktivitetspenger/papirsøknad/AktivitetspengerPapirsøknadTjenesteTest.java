@@ -94,7 +94,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
         when(søknadMottaker.finnEllerOpprettFagsakForIkkeDigitalBruker(FagsakYtelseType.AKTIVITETSPENGER, AKTØR_ID, SØKNADSDATO, null)).thenReturn(fagsak);
         when(fagsakTjeneste.finnesEnFagsakSomOverlapper(eq(FagsakYtelseType.AKTIVITETSPENGER), eq(AKTØR_ID), any(), any())).thenReturn(Optional.of(fagsak));
         when(pdfGenKlient.lagDokument(anyString(), anyString(), any(), anyBoolean())).thenReturn(new PdfGenDokument(new byte[]{1}, "<html/>"));
-        when(dokArkivKlient.opprettJournalpost(any())).thenReturn(new OpprettJournalpostResponse("1001", List.of(), false, null));
+        when(dokArkivKlient.opprettJournalpostOgFerdigstill(any())).thenReturn(new OpprettJournalpostResponse("1001", List.of(), true, null));
         original.setType("I");
         original.setJournalstatus(Journalstatus.MOTTATT);
     }
@@ -189,18 +189,20 @@ class AktivitetspengerPapirsøknadTjenesteTest {
     }
 
     @Test
-    void registrerSøknad_oppretter_journalpost_som_mottaket_behandler_som_avp_søknad() {
+    void registrerSøknad_oppretter_og_ferdigstiller_journalpost_på_saken_som_avp_søknad() {
         var respons = tjeneste.registrerSøknad(papirsøknad(true, false));
 
         assertThat(respons.journalpostId()).isEqualTo("1001");
         ArgumentCaptor<OpprettJournalpostRequest> captor = ArgumentCaptor.forClass(OpprettJournalpostRequest.class);
-        verify(dokArkivKlient).opprettJournalpost(captor.capture());
+        verify(dokArkivKlient).opprettJournalpostOgFerdigstill(captor.capture());
+        verify(dokArkivKlient, never()).opprettJournalpost(any());
         OpprettJournalpostRequest request = captor.getValue();
         assertThat(request.tema()).isEqualTo("AVP");
         assertThat(request.kanal()).isEqualTo("NAV_NO");
         assertThat(request.datoMottatt()).isEqualTo(SØKNADSDATO.atStartOfDay());
         assertThat(request.eksternReferanseId()).isEqualTo("ABC-123-999");
         assertThat(request.journalfoerendeEnhet()).isEqualTo("9999");
+        assertThat(request.sak()).isEqualTo(OpprettJournalpostRequest.Sak.forSaksnummer(SAKSNUMMER.getVerdi()));
         assertThat(request.bruker().id()).isEqualTo(FNR);
 
         OpprettJournalpostRequest.Dokument dokument = request.dokumenter().getFirst();
@@ -238,10 +240,29 @@ class AktivitetspengerPapirsøknadTjenesteTest {
 
     @Test
     void registrerSøknad_gir_konflikt_når_søknaden_allerede_er_registrert() {
-        when(dokArkivKlient.opprettJournalpost(any())).thenThrow(new HttpStatuskodeException("F-1", "Conflict", 409));
+        when(dokArkivKlient.opprettJournalpostOgFerdigstill(any())).thenThrow(new HttpStatuskodeException("F-1", "Conflict", 409));
 
         assertThatThrownBy(() -> tjeneste.registrerSøknad(papirsøknad(true, false)))
             .isInstanceOfSatisfying(PapirsøknadAvvistException.class, e -> assertThat(e.getÅrsak()).isEqualTo(PapirsøknadAvvistException.Årsak.KONFLIKT));
+    }
+
+    @Test
+    void registrerSøknad_feiler_når_journalposten_ikke_ble_ferdigstilt() {
+        when(dokArkivKlient.opprettJournalpostOgFerdigstill(any()))
+            .thenReturn(new OpprettJournalpostResponse("1001", List.of(), false, null));
+
+        assertThatThrownBy(() -> tjeneste.registrerSøknad(papirsøknad(true, false)))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("Journalpost 1001 ble opprettet, men ikke ferdigstilt.");
+    }
+
+    @Test
+    void registrerSøknad_viderefører_andre_feil_fra_dokarkiv() {
+        var feil = new HttpStatuskodeException("F-1", "Service unavailable", 503);
+        when(dokArkivKlient.opprettJournalpostOgFerdigstill(any())).thenThrow(feil);
+
+        assertThatThrownBy(() -> tjeneste.registrerSøknad(papirsøknad(true, false)))
+            .isSameAs(feil);
     }
 
     private static AktivitetspengerPapirsøknad papirsøknad(boolean harBoddINorge, boolean harJobbetUtenforNorge) {

@@ -93,7 +93,8 @@ public class AktivitetspengerPapirSøknadRestTjeneste {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(summary = "Kall 2: registrerer søknadsopplysningene",
-        description = "Lager PDF og JSON i k9-format, og oppretter en journalpost som behandles som en søknad om aktivitetspenger. "
+        description = "Lager PDF og JSON i k9-format, og oppretter og ferdigstiller en journalpost på saken i samme kall til dokarkiv. "
+            + "Journalposten behandles som en søknad om aktivitetspenger. "
             + "Støtter bare søkere som har bodd sammenhengende i Norge og ikke har jobbet utenfor Norge de siste 5 årene.",
         tags = TAG)
     @BeskyttetRessurs(action = BeskyttetRessursActionType.CREATE, resource = BeskyttetRessursResourceType.DRIFT)
