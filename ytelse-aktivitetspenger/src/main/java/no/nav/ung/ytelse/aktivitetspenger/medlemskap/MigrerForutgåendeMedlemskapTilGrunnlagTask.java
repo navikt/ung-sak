@@ -37,7 +37,7 @@ import java.util.*;
  * vr_vilkar_periode                      forutg_medl_resultat_periode
  * fom, tom                            -> periode
  * utfall OPPFYLT / IKKE_OPPFYLT       -> godkjent true / false
- * avslag_kode SØKER_ER_IKKE_MEDLEM    -> ikke_oppfylt_aarsak SØKER_IKKE_MEDLEM (bare ved avslag)
+ * avslag_kode 4001                    -> ikke_oppfylt_aarsak SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP (bare ved avslag)
  * manuelt_vurdert                     -> manuell_vurdering
  * begrunnelse                         -> begrunnelse
  * fritekst_vurdering_brev             -> fritekst_vurdering_brev
@@ -225,8 +225,8 @@ public class MigrerForutgåendeMedlemskapTilGrunnlagTask implements ProsessTaskH
     }
 
     private static ForutgåendeMedlemskapIkkeOppfyltÅrsak mapIkkeOppfyltÅrsak(Avslagsårsak avslagsårsak) {
-        if (avslagsårsak == Avslagsårsak.SØKER_ER_IKKE_MEDLEM) {
-            return ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_IKKE_MEDLEM;
+        if (avslagsårsak == Avslagsårsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP) {
+            return ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP;
         }
         throw new IllegalStateException("Ukjent avslagsårsak for forutgående medlemskap: " + avslagsårsak);
     }

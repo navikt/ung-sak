@@ -319,7 +319,7 @@ class InngangsvilkårVurderingRepositoryTest {
 
     @Test
     void skal_lagre_og_hente_forutgående_medlemskapsvurdering() {
-        var vurdering = new ForutgåendeMedlemskapResultatPeriode(PERIODE_1, false, ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_IKKE_MEDLEM, true, "begrunnelse", "fritekst", VURDERT_AV, VURDERT_TIDSPUNKT, null, false);
+        var vurdering = new ForutgåendeMedlemskapResultatPeriode(PERIODE_1, false, ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP, true, "begrunnelse", "fritekst", VURDERT_AV, VURDERT_TIDSPUNKT, null, false);
         repository.lagreForutgåendeMedlemskapVurderinger(behandling.getId(), List.of(vurdering));
 
         var tidslinje = repository.hentVurderingTidslinje(behandling.getId(), VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET);
@@ -328,7 +328,7 @@ class InngangsvilkårVurderingRepositoryTest {
         var resultat = tidslinje.toSegments().first().getValue();
         assertThat(resultat.vilkårType()).isEqualTo(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET);
         assertThat(resultat.godkjent()).isFalse();
-        assertThat(resultat.ikkeOppfyltÅrsak()).isEqualTo(ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_IKKE_MEDLEM);
+        assertThat(resultat.ikkeOppfyltÅrsak()).isEqualTo(ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP);
         assertThat(resultat.begrunnelse()).isEqualTo("begrunnelse");
         assertThat(resultat.fritekstVurderingBrev()).isEqualTo("fritekst");
     }

@@ -127,7 +127,7 @@ class ForutgåendeMedlemskapTjenesteTest {
 
         var behandling = AktivitetspengerTestScenarioBuilder.builderMedSøknad()
             .leggTilVilkår(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET, Utfall.OPPFYLT, periode1)
-            .leggTilVilkår(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET, Utfall.IKKE_OPPFYLT, periode2, Avslagsårsak.SØKER_ER_IKKE_MEDLEM, null)
+            .leggTilVilkår(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET, Utfall.IKKE_OPPFYLT, periode2, Avslagsårsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP, null)
             .leggTilVilkår(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET, Utfall.IKKE_RELEVANT, ikkeRelevantPeriode)
             .medMottattDokument(new MottattDokumentTestGrunnlag(null, null, LocalDateTime.now(), jp1))
             .medMottattDokument(new MottattDokumentTestGrunnlag(null, null, LocalDateTime.now().plusHours(1), jp2))
@@ -193,6 +193,6 @@ class ForutgåendeMedlemskapTjenesteTest {
         assertThat(infoForPeriode2.medlemskapFraBruker().harBoddINorge()).isFalse();
         assertThat(infoForPeriode2.medlemskapFraBruker().utenlandsopphold()).hasSize(1);
         assertThat(infoForPeriode2.vurderesIBehandlingen()).isFalse();
-        assertThat(infoForPeriode2.avslagsårsak()).isEqualTo(MedlemskapAvslagsÅrsakType.SØKER_IKKE_MEDLEM);
+        assertThat(infoForPeriode2.avslagsårsak()).isEqualTo(MedlemskapAvslagsÅrsakType.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP);
     }
 }

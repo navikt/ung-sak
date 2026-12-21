@@ -27,14 +27,14 @@ class BekreftErMedlemVurderingDtoTest {
 
     @Test
     void avslag_med_fritekst_er_gyldig() {
-        var dto = new BekreftErMedlemVurderingDto("begrunnelse", false, MedlemskapAvslagsÅrsakType.SØKER_IKKE_MEDLEM, PERIODER, "Du har ikke vært medlem i folketrygden.");
+        var dto = new BekreftErMedlemVurderingDto("begrunnelse", false, MedlemskapAvslagsÅrsakType.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP, PERIODER, "Du har ikke vært medlem i folketrygden.");
 
         assertThat(validator.validate(dto)).isEmpty();
     }
 
     @Test
     void avslag_uten_fritekst_gir_valideringsfeil() {
-        var dto = new BekreftErMedlemVurderingDto("begrunnelse", false, MedlemskapAvslagsÅrsakType.SØKER_IKKE_MEDLEM, PERIODER, null);
+        var dto = new BekreftErMedlemVurderingDto("begrunnelse", false, MedlemskapAvslagsÅrsakType.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP, PERIODER, null);
 
         assertThat(validator.validate(dto)).extracting(ConstraintViolation::getMessage)
             .containsExactly("fritekstVurderingBrev må være satt hvis erVilkårInnvilget er false");
@@ -42,7 +42,7 @@ class BekreftErMedlemVurderingDtoTest {
 
     @Test
     void avslag_med_blank_fritekst_gir_valideringsfeil() {
-        var dto = new BekreftErMedlemVurderingDto("begrunnelse", false, MedlemskapAvslagsÅrsakType.SØKER_IKKE_MEDLEM, PERIODER, "   ");
+        var dto = new BekreftErMedlemVurderingDto("begrunnelse", false, MedlemskapAvslagsÅrsakType.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP, PERIODER, "   ");
 
         assertThat(validator.validate(dto)).extracting(ConstraintViolation::getMessage)
             .contains("fritekstVurderingBrev må være satt hvis erVilkårInnvilget er false");

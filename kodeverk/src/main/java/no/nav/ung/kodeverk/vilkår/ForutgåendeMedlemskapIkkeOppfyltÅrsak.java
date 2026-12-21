@@ -6,7 +6,7 @@ import java.util.Optional;
 
 public enum ForutgåendeMedlemskapIkkeOppfyltÅrsak implements IkkeOppfyltDetaljertÅrsak {
 
-    SØKER_IKKE_MEDLEM(Avslagsårsak.SØKER_ER_IKKE_MEDLEM, false),
+    SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP(Avslagsårsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP, false),
     ;
 
     private final Avslagsårsak avslagsårsak;

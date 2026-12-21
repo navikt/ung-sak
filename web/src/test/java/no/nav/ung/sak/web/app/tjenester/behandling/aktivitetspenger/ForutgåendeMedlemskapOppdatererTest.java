@@ -111,7 +111,7 @@ class ForutgåendeMedlemskapOppdatererTest {
     @Test
     void avslag_skal_lagres_som_manuell_vurdering_i_grunnlaget_og_settes_på_vilkåret() {
         var behandling = opprettFørstegangsbehandling(PERIODE_1, PERIODE_2);
-        var dto = new BekreftErMedlemVurderingDto("ikke medlem", false, MedlemskapAvslagsÅrsakType.SØKER_IKKE_MEDLEM,
+        var dto = new BekreftErMedlemVurderingDto("ikke medlem", false, MedlemskapAvslagsÅrsakType.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP,
             List.of(PERIODE_1, PERIODE_2), "fritekst til brev");
 
         var vilkårTidslinje = utførOppdatering(behandling, dto);
@@ -120,7 +120,7 @@ class ForutgåendeMedlemskapOppdatererTest {
         assertThat(vurderinger).hasSize(2);
         assertThat(vurderinger).allSatisfy(v -> {
             assertThat(v.isGodkjent()).isFalse();
-            assertThat(v.getIkkeOppfyltÅrsak()).isEqualTo(ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_IKKE_MEDLEM);
+            assertThat(v.getIkkeOppfyltÅrsak()).isEqualTo(ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP);
             assertThat(v.erManuellVurdering()).isTrue();
             assertThat(v.getBegrunnelse()).isEqualTo("ikke medlem");
             assertThat(v.getFritekstVurderingBrev()).isEqualTo("fritekst til brev");
@@ -131,7 +131,7 @@ class ForutgåendeMedlemskapOppdatererTest {
             var vilkårPeriode = hentVilkårsperiode(vilkårTidslinje, periode);
             assertThat(vilkårPeriode.getGjeldendeUtfall()).isEqualTo(Utfall.IKKE_OPPFYLT);
             assertThat(vilkårPeriode.getErManueltVurdert()).isTrue();
-            assertThat(vilkårPeriode.getAvslagsårsak()).isEqualTo(Avslagsårsak.SØKER_ER_IKKE_MEDLEM);
+            assertThat(vilkårPeriode.getAvslagsårsak()).isEqualTo(Avslagsårsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP);
             assertThat(vilkårPeriode.getBegrunnelse()).isEqualTo("ikke medlem");
         }
     }

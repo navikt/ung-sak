@@ -84,7 +84,7 @@ class MigrerForutgåendeMedlemskapTilGrunnlagTaskTest {
         var behandling = lagBehandling();
         var aksjonspunkt = leggTilUtførtMedlemskapAksjonspunkt(behandling);
         lagreMedlemskap(behandling, p -> p.medUtfallManuell(Utfall.IKKE_OPPFYLT)
-            .medAvslagsårsak(Avslagsårsak.SØKER_ER_IKKE_MEDLEM)
+            .medAvslagsårsak(Avslagsårsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP)
             .medBegrunnelse("Bodde i Canada")
             .medFritekstVurderingBrev("Du har ikke vært medlem"));
 
@@ -93,7 +93,7 @@ class MigrerForutgåendeMedlemskapTilGrunnlagTaskTest {
         var vurdering = hentEnesteVurdering(behandling);
         assertThat(vurdering.isGodkjent()).isFalse();
         assertThat(vurdering.erManuellVurdering()).isTrue();
-        assertThat(vurdering.getIkkeOppfyltÅrsak()).isEqualTo(ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_IKKE_MEDLEM);
+        assertThat(vurdering.getIkkeOppfyltÅrsak()).isEqualTo(ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP);
         assertThat(vurdering.getBegrunnelse()).isEqualTo("Bodde i Canada");
         assertThat(vurdering.getFritekstVurderingBrev()).isEqualTo("Du har ikke vært medlem");
         assertThat(vurdering.getVurdertAv()).isNotNull().isEqualTo(aksjonspunkt.getEndretAv());
@@ -141,7 +141,7 @@ class MigrerForutgåendeMedlemskapTilGrunnlagTaskTest {
     @Test
     void automatisk_vurdering_med_nytt_utfall_i_revurdering_får_eget_tidspunkt() {
         var førstegangsbehandling = lagBehandling();
-        lagreMedlemskap(førstegangsbehandling, p -> p.medUtfall(Utfall.IKKE_OPPFYLT).medAvslagsårsak(Avslagsårsak.SØKER_ER_IKKE_MEDLEM));
+        lagreMedlemskap(førstegangsbehandling, p -> p.medUtfall(Utfall.IKKE_OPPFYLT).medAvslagsårsak(Avslagsårsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP));
         settOpprettetTidForMedlemskapsperioder(førstegangsbehandling, LocalDateTime.of(2026, 1, 15, 10, 0));
         var revurdering = AktivitetspengerTestScenarioBuilder.builderMedSøknad()
             .medOriginalBehandling(førstegangsbehandling, BehandlingÅrsakType.ENDRET_BOSTED)

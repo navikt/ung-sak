@@ -146,7 +146,7 @@ class InngangsvilkårVurderingTjenesteTest {
 
         inngangsvilkårVurderingRepository.lagreForutgåendeMedlemskapVurderinger(behandling.getId(), List.of(
             new ForutgåendeMedlemskapResultatPeriode(tilIntervall(PERIODE_1), true, null, false, "automatisk", null, "VL", LocalDateTime.now(), null, false),
-            new ForutgåendeMedlemskapResultatPeriode(tilIntervall(PERIODE_2), false, ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_IKKE_MEDLEM, true, "begrunnelse", null, "A111111", LocalDateTime.now(), null, false)));
+            new ForutgåendeMedlemskapResultatPeriode(tilIntervall(PERIODE_2), false, ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP, true, "begrunnelse", null, "A111111", LocalDateTime.now(), null, false)));
 
         tjeneste.oppdaterVilkårResultatFraVurdering(behandling.getId(), VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET);
 
@@ -157,8 +157,8 @@ class InngangsvilkårVurderingTjenesteTest {
         var avslått = hentVilkårPeriode(tidslinje, PERIODE_2);
         assertThat(avslått.getGjeldendeUtfall()).isEqualTo(Utfall.IKKE_OPPFYLT);
         assertThat(avslått.getErManueltVurdert()).isTrue();
-        assertThat(avslått.getAvslagsårsak()).isEqualTo(Avslagsårsak.SØKER_ER_IKKE_MEDLEM);
-        assertThat(avslått.getIkkeOppfyltÅrsak()).isEqualTo("SØKER_IKKE_MEDLEM");
+        assertThat(avslått.getAvslagsårsak()).isEqualTo(Avslagsårsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP);
+        assertThat(avslått.getIkkeOppfyltÅrsak()).isEqualTo("SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP");
     }
 
     @Test
