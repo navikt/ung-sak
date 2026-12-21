@@ -22,7 +22,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -68,24 +67,24 @@ class AktivitetspengerUtsattDokumentVurdererTest {
 
     @ParameterizedTest
     @MethodSource("alleRelevanteÅrsaker")
-    void skal_ikke_utsette_når_søknadsperioden_overlapper_hver_relevant_årsak(BehandlingÅrsakType årsak) {
+    void skal_utsette_når_søknadsperioden_overlapper_hver_relevant_årsak(BehandlingÅrsakType årsak) {
         var behandling = behandling(10L, true);
         aktiveBehandlinger(behandling);
         tidslinje(10L, tidslinje(JAN_10, JAN_20, Set.of(årsak)));
         var søknad = søknad(DokumentStatus.MOTTATT, JAN_1);
 
-        assertVurdering(List.of(), List.of(søknad), vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(søknad)));
+        assertVurdering(List.of(søknad), List.of(), vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(søknad)));
     }
 
     @Test
-    void skal_ikke_utsette_når_relevant_årsak_finnes_sammen_med_irrelevant_årsak() {
+    void skal_utsette_når_relevant_årsak_finnes_sammen_med_irrelevant_årsak() {
         var behandling = behandling(10L, true);
         aktiveBehandlinger(behandling);
         tidslinje(10L, tidslinje(JAN_10, JAN_20,
             Set.of(BehandlingÅrsakType.ENDRET_BOSTED, BehandlingÅrsakType.NY_SØKT_PERIODE)));
         var søknad = søknad(DokumentStatus.MOTTATT, JAN_1);
 
-        assertVurdering(List.of(), List.of(søknad), vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(søknad)));
+        assertVurdering(List.of(søknad), List.of(), vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(søknad)));
     }
 
     @Test
@@ -133,7 +132,7 @@ class AktivitetspengerUtsattDokumentVurdererTest {
     }
 
     @Test
-    void skal_ikke_utsette_både_ved_fullt_og_delvis_periodetreff() {
+    void skal_utsette_både_ved_fullt_og_delvis_periodetreff() {
         var behandling = behandling(10L, true);
         aktiveBehandlinger(behandling);
         tidslinje(10L, new LocalDateTimeline<>(List.of(
@@ -142,27 +141,26 @@ class AktivitetspengerUtsattDokumentVurdererTest {
         var fulltTreff = søknad(DokumentStatus.MOTTATT, JAN_1);
         var delvisTreff = søknad(DokumentStatus.MOTTATT, JAN_15.plusDays(1));
 
-        assertVurdering(List.of(), List.of(fulltTreff, delvisTreff),
+        assertVurdering(List.of(fulltTreff, delvisTreff), List.of(),
             vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(fulltTreff, delvisTreff)));
     }
 
     @ParameterizedTest
-    @CsvSource({
-        "2026-01-17, false",
-        "2027-01-20, false",
-        "2026-01-16, true",
-        "2027-01-21, true"
+    @ValueSource(strings = {
+        "2026-01-17",
+        "2027-01-20",
+        "2026-01-16",
+        "2027-01-21"
     })
-    void skal_utsette_bare_når_søknadsperioden_ikke_overlapper(LocalDate fra, boolean skalUtsettes) {
+    void skal_utsette_både_med_og_uten_overlapp(String fra) {
         var behandling = behandling(10L, true);
         aktiveBehandlinger(behandling);
         tidslinje(10L, tidslinje(JAN_15, JAN_20, Set.of(BehandlingÅrsakType.ENDRET_BOSTED)));
-        var dokument = søknad(DokumentStatus.MOTTATT, fra);
+        var dokument = søknad(DokumentStatus.MOTTATT, LocalDate.parse(fra));
 
         var vurdering = vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(dokument));
 
-        assertVurdering(skalUtsettes ? List.of(dokument) : List.of(), skalUtsettes ? List.of() : List.of(dokument),
-            vurdering);
+        assertVurdering(List.of(dokument), List.of(), vurdering);
     }
 
     @Test
@@ -173,13 +171,13 @@ class AktivitetspengerUtsattDokumentVurdererTest {
         var treffer = søknad(DokumentStatus.MOTTATT, JAN_1);
         var utenTreff = søknad(DokumentStatus.MOTTATT, LocalDate.of(2027, 2, 1));
 
-        assertVurdering(List.of(utenTreff), List.of(treffer),
+        assertVurdering(List.of(treffer, utenTreff), List.of(),
             vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(treffer, utenTreff)));
     }
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    void skal_ikke_utsette_når_behandlingers_triggerperioder_overlapper(boolean relevantFørst) {
+    void skal_utsette_når_behandlingers_triggerperioder_overlapper(boolean relevantFørst) {
         var relevantBehandling = behandling(10L, true);
         var annenBehandling = behandling(20L, true);
         if (relevantFørst) {
@@ -191,7 +189,7 @@ class AktivitetspengerUtsattDokumentVurdererTest {
         tidslinje(20L, tidslinje(JAN_15, JAN_31, Set.of(BehandlingÅrsakType.NY_SØKT_PERIODE)));
         var søknad = søknad(DokumentStatus.MOTTATT, JAN_15);
 
-        assertVurdering(List.of(), List.of(søknad), vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(søknad)));
+        assertVurdering(List.of(søknad), List.of(), vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(søknad)));
     }
 
     @Test
@@ -233,13 +231,13 @@ class AktivitetspengerUtsattDokumentVurdererTest {
 
     @ParameterizedTest
     @EnumSource(value = DokumentStatus.class, names = {"MOTTATT", "UTSATT_BEHANDLING"})
-    void skal_ikke_utsette_mottatte_og_utsatte_dokumenter_med_overlapp(DokumentStatus status) {
+    void skal_utsette_mottatte_og_utsatte_dokumenter_med_overlapp(DokumentStatus status) {
         var behandling = behandling(10L, true);
         aktiveBehandlinger(behandling);
         tidslinje(10L, tidslinje(JAN_10, JAN_20, Set.of(BehandlingÅrsakType.ENDRET_BOSTED)));
         var søknad = søknad(status, JAN_1);
 
-        assertVurdering(List.of(), List.of(søknad), vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(søknad)));
+        assertVurdering(List.of(søknad), List.of(), vurderer.vurderUtsettelseAvDokumenter(fagsak, List.of(søknad)));
     }
 
     @ParameterizedTest

@@ -23,6 +23,8 @@ import no.nav.ung.sak.mottak.dokumentmottak.UtsattDokumentVurderer;
 import no.nav.ung.sak.mottak.dokumentmottak.UtsattDokumentVurdering;
 import no.nav.ung.sak.perioder.ProsessTriggerPeriodeUtleder;
 import no.nav.ung.ytelse.aktivitetspenger.perioder.AktivitetspengerSøknadsperiodeTjeneste;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +33,8 @@ import java.util.Set;
 @ApplicationScoped
 @FagsakYtelseTypeRef(FagsakYtelseType.AKTIVITETSPENGER)
 public class AktivitetspengerUtsattDokumentVurderer implements UtsattDokumentVurderer {
+
+    private static final Logger log = LoggerFactory.getLogger(AktivitetspengerUtsattDokumentVurderer.class);
 
     private BehandlingRepository behandlingRepository;
     private Instance<ProsessTriggerPeriodeUtleder> prosessTriggerPeriodeUtledere;
@@ -59,9 +63,10 @@ public class AktivitetspengerUtsattDokumentVurderer implements UtsattDokumentVur
                 skalIkkeUtsettes.add(dokument);
             } else {
                 var søknadsperiode = finnSøknadsperiode(dokument);
-                boolean overlapperSøknadMedEndringer = endringerTilVurdering.intersects(søknadsperiode);
-                if (overlapperSøknadMedEndringer) {
-                    skalIkkeUtsettes.add(dokument);
+                var overlappendePerioder = endringerTilVurdering.intersection(søknadsperiode);
+                if (!overlappendePerioder.isEmpty()) {
+                    log.warn("Utsetter behandling av søknad som overlapper med endringer til vurdering. Overlappende perioder til vurdering var " + overlappendePerioder.getLocalDateIntervals());
+                    skalUtsettes.add(dokument);
                 } else {
                     skalUtsettes.add(dokument);
                 }
