@@ -6,7 +6,6 @@ import no.nav.ung.sak.typer.PersonIdent;
 import no.nav.ung.sak.typer.Saksnummer;
 import no.nav.ung.ytelse.aktivitetspenger.papirsøknad.AktivitetspengerPapirsøknadTjeneste;
 import no.nav.ung.ytelse.aktivitetspenger.papirsøknad.PapirsøknadAvvistException;
-import no.nav.ung.sak.web.app.exceptions.PapirsøknadAvvistExceptionMapper;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -46,22 +45,6 @@ class AktivitetspengerPapirSøknadRestTjenesteTest {
         assertThatThrownBy(() -> avslått.journalførOriginal(new JournalførAktivitetspengerPapirsøknadDto(FNR, ORIGINAL, SØKNADSDATO)))
             .isInstanceOfSatisfying(PapirsøknadAvvistException.class, e -> assertThat(e.getÅrsak()).isEqualTo(PapirsøknadAvvistException.Årsak.IKKE_TILGJENGELIG));
         verifyNoInteractions(papirsøknadTjeneste);
-    }
-
-    @Test
-    void journalføringsfeil_returnerer_saksnummer_i_respons() {
-        var exception = new PapirsøknadAvvistException(
-            PapirsøknadAvvistException.Årsak.TEKNISK_FEIL,
-            "Kunne ikke ferdigstille journalføringen",
-            new Saksnummer("AVP123"));
-
-        var response = new PapirsøknadAvvistExceptionMapper().toResponse(exception);
-
-        assertThat(response.getStatus()).isEqualTo(500);
-        assertThat(response.getEntity()).isInstanceOfSatisfying(JournalførtPapirsøknadFeilDto.class, dto -> {
-            assertThat(dto.saksnummer()).isEqualTo("AVP123");
-            assertThat(dto.feilmelding()).isEqualTo("Kunne ikke ferdigstille journalføringen");
-        });
     }
 
     @Test

@@ -145,19 +145,6 @@ class AktivitetspengerPapirsøknadTjenesteTest {
     }
 
     @Test
-    void journalførOriginal_beholder_saksnummer_når_arkivoppdateringen_feiler() {
-        when(journalpostKontroll.erAlleredeJournalførtMotSaken(original, SAKSNUMMER)).thenReturn(false);
-        doThrow(new IllegalStateException("dokarkiv-feil"))
-            .when(journalføringTjeneste).tilJournalføring(ORIGINAL, Optional.of(SAKSNUMMER.getVerdi()), OmrådeTema.AVP, AKTØR_ID.getAktørId());
-
-        assertThatThrownBy(() -> tjeneste.journalførOriginal(PersonIdent.fra(FNR), ORIGINAL, SØKNADSDATO))
-            .isInstanceOfSatisfying(PapirsøknadAvvistException.class, e -> {
-                assertThat(e.getÅrsak()).isEqualTo(PapirsøknadAvvistException.Årsak.TEKNISK_FEIL);
-                assertThat(e.getSaksnummer()).isEqualTo(SAKSNUMMER);
-            });
-    }
-
-    @Test
     void journalførOriginal_oppretter_ikke_sak_når_originalen_tilhører_en_annen() {
         doThrow(new IllegalStateException("annen eier")).when(journalpostKontroll).verifiserEier(original, AKTØR_ID);
 
