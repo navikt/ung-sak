@@ -11,6 +11,7 @@ import no.nav.k9.felles.feil.deklarasjon.FunksjonellFeil;
 import no.nav.ung.kodeverk.behandling.BehandlingDel;
 import no.nav.ung.kodeverk.behandling.BehandlingType;
 import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
+import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.kodeverk.historikk.HistorikkAktør;
 import no.nav.ung.kodeverk.produksjonsstyring.OrganisasjonsEnhet;
 import no.nav.ung.sak.behandling.revurdering.RevurderingFeil;
@@ -106,9 +107,9 @@ public class BehandlingsoppretterTjeneste {
             : revurderingTjeneste.opprettAutomatiskRevurdering(origBehandling, behandlingÅrsakType);
     }
 
-    private Optional<DatoIntervallEntitet> finnStandardperiodeForÅrsak(Fagsak fagsak,
-                                                                       BehandlingÅrsakType behandlingÅrsakType,
-                                                                       Optional<DatoIntervallEntitet> periode) {
+    public Optional<DatoIntervallEntitet> finnStandardperiodeForÅrsak(Fagsak fagsak,
+                                                                      BehandlingÅrsakType behandlingÅrsakType,
+                                                                      Optional<DatoIntervallEntitet> periode) {
         if (periode.isPresent()) {
             return periode;
         }
@@ -159,6 +160,17 @@ public class BehandlingsoppretterTjeneste {
             default:
                 return false;
         }
+    }
+
+    public boolean kanOppretteRevurderingPåÅpenBehandling(Fagsak fagsak, BehandlingÅrsakType årsak) {
+        if (fagsak.getYtelseType() != FagsakYtelseType.AKTIVITETSPENGER
+            || årsak != BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP) {
+            return false;
+        }
+        var harNøyaktigÉnÅpenBehandling = behandlingRepository.hentÅpneBehandlingerForFagsakId(
+            fagsak.getId(), BehandlingType.FØRSTEGANGSSØKNAD, BehandlingType.REVURDERING).size() == 1;
+        return harNøyaktigÉnÅpenBehandling
+            && finnStandardperiodeForÅrsak(fagsak, årsak, Optional.empty()).isPresent();
     }
 
     public List<ÅrsakOgPerioderDto> finnGyldigeVurderingsperioderPrÅrsak(Fagsak fagsak) {

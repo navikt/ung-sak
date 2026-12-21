@@ -35,6 +35,8 @@ import no.nav.k9.felles.sikkerhet.abac.BeskyttetRessurs;
 import no.nav.k9.felles.sikkerhet.abac.BeskyttetRessursResourceType;
 import no.nav.k9.felles.sikkerhet.abac.TilpassetAbacAttributt;
 import no.nav.k9.prosesstask.api.PollTaskAfterTransaction;
+import no.nav.k9.prosesstask.api.ProsessTaskData;
+import no.nav.k9.prosesstask.api.ProsessTaskTjeneste;
 import no.nav.ung.kodeverk.behandling.BehandlingDel;
 import no.nav.ung.kodeverk.behandling.BehandlingResultatType;
 import no.nav.ung.kodeverk.behandling.BehandlingType;
@@ -42,6 +44,7 @@ import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.historikk.HistorikkAktør;
 import no.nav.ung.kodeverk.produksjonsstyring.OrganisasjonsEnhet;
 import no.nav.ung.sak.behandling.FagsakTjeneste;
+import no.nav.ung.sak.behandling.revurdering.OpprettRevurderingEllerOpprettDiffTask;
 import no.nav.ung.sak.behandling.prosessering.BehandlingsprosessApplikasjonTjeneste;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.behandling.BehandlingAnsvarlig;
@@ -65,10 +68,13 @@ import no.nav.ung.sak.kontrakt.behandling.SaksnummerDto;
 import no.nav.ung.sak.kontrakt.behandling.SettBehandlingPaVentDto;
 import no.nav.ung.sak.typer.Saksnummer;
 import no.nav.ung.sak.web.app.rest.Redirect;
+import no.nav.ung.sak.web.app.tjenester.fagsak.FagsakRestTjeneste;
 import no.nav.ung.sak.web.app.tjenester.behandling.aksjonspunkt.BehandlingsutredningApplikasjonTjeneste;
 import no.nav.ung.sak.web.server.abac.AbacAttributtSupplier;
 
 import java.net.URISyntaxException;
+import java.net.URI;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
@@ -108,6 +114,7 @@ public class BehandlingRestTjeneste {
     private BehandlingDtoTjeneste behandlingDtoTjeneste;
     private SjekkProsessering sjekkProsessering;
     private VilkårsavklaringPåVentTjeneste vilkårsavklaringPåVentTjeneste;
+    private ProsessTaskTjeneste prosessTaskTjeneste;
 
 
     BehandlingRestTjeneste() {
@@ -122,7 +129,8 @@ public class BehandlingRestTjeneste {
                                   HenleggBehandlingTjeneste henleggBehandlingTjeneste,
                                   BehandlingDtoTjeneste behandlingDtoTjeneste,
                                   SjekkProsessering sjekkProsessering,
-                                  VilkårsavklaringPåVentTjeneste vilkårsavklaringPåVentTjeneste) {
+                                  VilkårsavklaringPåVentTjeneste vilkårsavklaringPåVentTjeneste,
+                                  ProsessTaskTjeneste prosessTaskTjeneste) {
         this.behandlingsutredningApplikasjonTjeneste = behandlingsutredningApplikasjonTjeneste;
         this.behandlingAnsvarligRepository = behandlingAnsvarligRepository;
         this.behandlingsprosessTjeneste = behandlingsprosessTjeneste;
@@ -132,6 +140,7 @@ public class BehandlingRestTjeneste {
         this.behandlingDtoTjeneste = behandlingDtoTjeneste;
         this.sjekkProsessering = sjekkProsessering;
         this.vilkårsavklaringPåVentTjeneste = vilkårsavklaringPåVentTjeneste;
+        this.prosessTaskTjeneste = prosessTaskTjeneste;
     }
 
     @POST
@@ -351,8 +360,9 @@ public class BehandlingRestTjeneste {
     @PUT
     @Path(BEHANDLINGER_PATH)
     @Consumes(MediaType.APPLICATION_JSON)
-    @Operation(description = "Opprette ny behandling", tags = "behandlinger", responses = {
-        @ApiResponse(responseCode = "202", description = "Opprett ny behandling pågår", headers = @Header(name = HttpHeaders.LOCATION))
+    @PollTaskAfterTransaction
+    @Operation(description = "Opprette eller oppdatere behandling", tags = "behandlinger", responses = {
+        @ApiResponse(responseCode = "202", description = "Opprettelse eller oppdatering av behandling pågår", headers = @Header(name = HttpHeaders.LOCATION))
     })
     @BeskyttetRessurs(action = CREATE, resource = BeskyttetRessursResourceType.FAGSAK)
     @SuppressWarnings("findsecbugs:JAXRS_ENDPOINT")
@@ -370,6 +380,22 @@ public class BehandlingRestTjeneste {
         Fagsak fagsak = funnetFagsak.get();
         if (BehandlingType.REVURDERING.getKode().equals(behandlingType.getKode())) {
             BehandlingÅrsakType behandlingÅrsakType = BehandlingÅrsakType.fraKode(dto.getBehandlingArsakType().getKode());
+            if (behandlingsoppretterTjeneste.kanOppretteRevurderingPåÅpenBehandling(fagsak, behandlingÅrsakType)) {
+                var periode = behandlingsoppretterTjeneste
+                    .finnStandardperiodeForÅrsak(fagsak, behandlingÅrsakType, Optional.empty())
+                    .orElseThrow(() -> BehandlingRestTjenesteFeil.FACTORY
+                        .manglerVilkårsperiode(fagsak.getSaksnummer(), behandlingÅrsakType).toException());
+                var task = ProsessTaskData.forProsessTask(OpprettRevurderingEllerOpprettDiffTask.class);
+                task.setFagsakId(fagsak.getId());
+                task.setProperty(OpprettRevurderingEllerOpprettDiffTask.BEHANDLING_ÅRSAK, behandlingÅrsakType.getKode());
+                task.setProperty(OpprettRevurderingEllerOpprettDiffTask.PERIODER,
+                    periode.getFomDato().format(DateTimeFormatter.ISO_LOCAL_DATE) + "/"
+                        + periode.getTomDato().format(DateTimeFormatter.ISO_LOCAL_DATE));
+                prosessTaskTjeneste.lagre(task);
+                return Response.accepted()
+                    .location(URI.create(FagsakRestTjeneste.STATUS_PATH + "?saksnummer=" + fagsak.getSaksnummer().getVerdi()))
+                    .build();
+            }
             Behandling behandling = behandlingsoppretterTjeneste.opprettManuellRevurdering(fagsak, behandlingÅrsakType, dto.getPeriode() == null ? Optional.empty() : Optional.of(DatoIntervallEntitet.fra(dto.getPeriode())));
             String gruppe = behandlingsprosessTjeneste.asynkStartBehandlingsprosess(behandling);
             return Redirect.tilBehandlingPollStatus(request, behandling.getUuid(), Optional.of(gruppe));
@@ -463,6 +489,9 @@ public class BehandlingRestTjeneste {
 
         @FunksjonellFeil(feilkode = "K9-722320", feilmelding = "Behandling må tas av vent før den kan åpnes", løsningsforslag = "Ta behandling av vent")
         Feil måTaAvVent(Long behandlingId);
+
+        @FunksjonellFeil(feilkode = "K9-722321", feilmelding = "Fagsak med saksnummer %s har ingen vilkårsperiode for %s", løsningsforslag = "Opprett revurderingen fra en behandling med en gyldig vilkårsperiode")
+        Feil manglerVilkårsperiode(Saksnummer saksnummer, BehandlingÅrsakType behandlingsårsak);
 
     }
 

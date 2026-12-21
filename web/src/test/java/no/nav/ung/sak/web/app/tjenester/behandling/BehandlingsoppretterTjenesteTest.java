@@ -263,6 +263,21 @@ class BehandlingsoppretterTjenesteTest {
     }
 
     @Test
+    void skalBareTillateEndretForutgåendeMedlemskapNårBehandlingErÅpen() {
+        behandling = opprettRevurderingsKandidat(FagsakYtelseType.AKTIVITETSPENGER);
+        Fagsak fagsak = behandling.getFagsak();
+        lagreStartdatoer(fagsak.getPeriode().getFomDato());
+        opprettVilkår(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET, behandling, fagsak.getPeriode());
+        behandlingsoppretterTjeneste.opprettManuellRevurdering(
+            fagsak, BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP, Optional.empty());
+
+        assertTrue(behandlingsoppretterTjeneste.kanOppretteRevurderingPåÅpenBehandling(
+            fagsak, BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP));
+        assertFalse(behandlingsoppretterTjeneste.kanOppretteRevurderingPåÅpenBehandling(
+            fagsak, BehandlingÅrsakType.RE_KONTROLL_REGISTER_INNTEKT));
+    }
+
+    @Test
     void skalReturnerePerioderMedGjennomfortKontroll() {
         behandling = opprettRevurderingsKandidat(FagsakYtelseType.UNGDOMSYTELSE);
         Fagsak fagsak = behandling.getFagsak();
