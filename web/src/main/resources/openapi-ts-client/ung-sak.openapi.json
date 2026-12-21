@@ -3131,9 +3131,9 @@
         "type" : "object"
       },
       "ung.sak.kontrakt.aktivitetspenger.vilkår.medlemskap.MedlemskapAvslagsÅrsakType" : {
-        "enum" : [ "SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP" ],
+        "enum" : [ "SØKER_IKKE_MEDLEM" ],
         "type" : "string",
-        "x-enum-varnames" : [ "SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP" ]
+        "x-enum-varnames" : [ "SØKER_IKKE_MEDLEM" ]
       },
       "ung.sak.kontrakt.aktivitetspenger.vilkår.vurdering.AndreLivsoppholdsytelserVurderingDto" : {
         "properties" : {
