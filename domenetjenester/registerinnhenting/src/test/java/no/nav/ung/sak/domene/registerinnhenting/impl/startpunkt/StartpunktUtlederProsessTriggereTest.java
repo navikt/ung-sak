@@ -1,6 +1,7 @@
 package no.nav.ung.sak.domene.registerinnhenting.impl.startpunkt;
 
 import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
+import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.sak.behandling.BehandlingReferanse;
 import no.nav.ung.sak.behandlingslager.hendelser.StartpunktType;
 import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
@@ -93,6 +94,32 @@ class StartpunktUtlederProsessTriggereTest {
         var resultat = utleder.utledStartpunkt(ref, NYESTE_ID, ELDSTE_ID);
 
         assertThat(resultat).isEqualTo(StartpunktType.BEREGNING);
+    }
+
+    @Test
+    void endret_forutgående_medlemskap_trigger_gir_forutgående_medlemskap_for_aktivitetspenger() {
+        when(ref.getFagsakYtelseType()).thenReturn(FagsakYtelseType.AKTIVITETSPENGER);
+        mockGrunnlag(ELDSTE_ID, Set.of());
+        mockGrunnlag(NYESTE_ID, Set.of(
+            new Trigger(BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP, DatoIntervallEntitet.fraOgMedTilOgMed(FOM, TOM))
+        ));
+
+        var resultat = utleder.utledStartpunkt(ref, NYESTE_ID, ELDSTE_ID);
+
+        assertThat(resultat).isEqualTo(StartpunktType.FORUTGÅENDE_MEDLEMSKAP);
+    }
+
+    @Test
+    void endret_forutgående_medlemskap_trigger_påvirker_ikke_ungdomsytelse() {
+        when(ref.getFagsakYtelseType()).thenReturn(FagsakYtelseType.UNGDOMSYTELSE);
+        mockGrunnlag(ELDSTE_ID, Set.of());
+        mockGrunnlag(NYESTE_ID, Set.of(
+            new Trigger(BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP, DatoIntervallEntitet.fraOgMedTilOgMed(FOM, TOM))
+        ));
+
+        var resultat = utleder.utledStartpunkt(ref, NYESTE_ID, ELDSTE_ID);
+
+        assertThat(resultat).isEqualTo(StartpunktType.START);
     }
 
     private void mockGrunnlag(Long id, Set<Trigger> triggere) {
