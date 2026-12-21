@@ -1,7 +1,7 @@
-create sequence seq_f_medlemskap_resultat_holder increment by 50 minvalue 1000000;
-create sequence seq_f_medlemskap_resultat_periode increment by 50 minvalue 1000000;
+create sequence seq_forutg_medl_resultat_holder increment by 50 minvalue 1000000;
+create sequence seq_forutg_medl_resultat_periode increment by 50 minvalue 1000000;
 
-create table f_medlemskap_resultat_holder
+create table forutg_medl_resultat_holder
 (
     id            bigint                                 not null primary key,
     opprettet_av  varchar(20)  default 'VL'              not null,
@@ -10,10 +10,10 @@ create table f_medlemskap_resultat_holder
     endret_tid    timestamp(3)
 );
 
-create table f_medlemskap_resultat_periode
+create table forutg_medl_resultat_periode
 (
     id                              bigint                                              not null primary key,
-    f_medlemskap_resultat_holder_id bigint references f_medlemskap_resultat_holder (id) not null,
+    forutg_medl_resultat_holder_id  bigint references forutg_medl_resultat_holder (id) not null,
     periode                         daterange                                           not null,
     godkjent                        boolean                                             not null,
     ikke_oppfylt_aarsak             varchar(100),
@@ -31,9 +31,9 @@ create table f_medlemskap_resultat_periode
     endret_tid                      timestamp(3)
 );
 
-comment on table f_medlemskap_resultat_periode is 'Periodisert vurdering av forutgående medlemskap.';
+comment on table forutg_medl_resultat_periode is 'Periodisert vurdering av forutgående medlemskap.';
 
-create index idx_f_medlemskap_resultat_periode_holder on f_medlemskap_resultat_periode (f_medlemskap_resultat_holder_id);
+create index idx_forutg_medl_resultat_periode_holder on forutg_medl_resultat_periode (forutg_medl_resultat_holder_id);
 
 alter table gr_akt_inngangsvilkaar_res
-    add column f_medlemskap_resultat_holder_id bigint references f_medlemskap_resultat_holder (id);
+    add column forutg_medl_resultat_holder_id bigint references forutg_medl_resultat_holder (id);

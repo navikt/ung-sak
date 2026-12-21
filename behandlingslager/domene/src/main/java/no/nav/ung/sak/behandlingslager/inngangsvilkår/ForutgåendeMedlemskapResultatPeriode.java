@@ -17,12 +17,12 @@ import java.util.Optional;
 
 @Immutable
 @Entity(name = "ForutgåendeMedlemskapResultatPeriode")
-@Table(name = "f_medlemskap_resultat_periode")
+@Table(name = "forutg_medl_resultat_periode")
 public class ForutgåendeMedlemskapResultatPeriode extends BaseEntitet {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "SEQ_F_MEDLEMSKAP_RESULTAT_PERIODE")
-    @SequenceGenerator(name = "SEQ_F_MEDLEMSKAP_RESULTAT_PERIODE", sequenceName = "seq_f_medlemskap_resultat_periode", allocationSize = 50)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "SEQ_FORUTG_MEDL_RESULTAT_PERIODE")
+    @SequenceGenerator(name = "SEQ_FORUTG_MEDL_RESULTAT_PERIODE", sequenceName = "seq_forutg_medl_resultat_periode", allocationSize = 50)
     private Long id;
 
     @Type(PostgreSQLRangeType.class)

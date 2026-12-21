@@ -8,16 +8,16 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Entity(name = "ForutgåendeMedlemskapResultatHolder")
-@Table(name = "f_medlemskap_resultat_holder")
+@Table(name = "forutg_medl_resultat_holder")
 public class ForutgåendeMedlemskapResultatHolder extends BaseEntitet {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "SEQ_F_MEDLEMSKAP_RESULTAT_HOLDER")
-    @SequenceGenerator(name = "SEQ_F_MEDLEMSKAP_RESULTAT_HOLDER", sequenceName = "seq_f_medlemskap_resultat_holder")
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "SEQ_FORUTG_MEDL_RESULTAT_HOLDER")
+    @SequenceGenerator(name = "SEQ_FORUTG_MEDL_RESULTAT_HOLDER", sequenceName = "seq_forutg_medl_resultat_holder")
     private Long id;
 
     @BatchSize(size = 20)
-    @JoinColumn(name = "f_medlemskap_resultat_holder_id", nullable = false)
+    @JoinColumn(name = "forutg_medl_resultat_holder_id", nullable = false)
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<ForutgåendeMedlemskapResultatPeriode> vurderinger = new HashSet<>();
 

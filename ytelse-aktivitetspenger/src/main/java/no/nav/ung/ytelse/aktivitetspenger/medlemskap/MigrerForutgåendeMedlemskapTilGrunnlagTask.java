@@ -32,9 +32,9 @@ import java.util.*;
  * <p>
  * Før ble vurderingen lagret bare i vilkåret ({@code vr_vilkar_periode} med {@code vilkar_type = 'AKT_VK_3'}).
  * Tasken kopierer hver periode med utfall OPPFYLT eller IKKE_OPPFYLT til grunnlaget
- * ({@code f_medlemskap_resultat_periode}, koblet til aktivt {@code gr_akt_inngangsvilkaar_res}) i samme behandling:
+ * ({@code forutg_medl_resultat_periode}, koblet til aktivt {@code gr_akt_inngangsvilkaar_res}) i samme behandling:
  * <pre>
- * vr_vilkar_periode                      f_medlemskap_resultat_periode
+ * vr_vilkar_periode                      forutg_medl_resultat_periode
  * fom, tom                            -> periode
  * utfall OPPFYLT / IKKE_OPPFYLT       -> godkjent true / false
  * avslag_kode SØKER_ER_IKKE_MEDLEM    -> ikke_oppfylt_aarsak SØKER_IKKE_MEDLEM (bare ved avslag)

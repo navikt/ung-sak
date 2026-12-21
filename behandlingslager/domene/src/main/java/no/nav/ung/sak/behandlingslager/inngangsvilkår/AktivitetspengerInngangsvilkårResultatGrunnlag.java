@@ -38,7 +38,7 @@ public class AktivitetspengerInngangsvilkårResultatGrunnlag extends BaseEntitet
     private BostedsvilkårResultatHolder bostedsvilkårResultatHolder;
 
     @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.REFRESH})
-    @JoinColumn(name = "f_medlemskap_resultat_holder_id", updatable = false)
+    @JoinColumn(name = "forutg_medl_resultat_holder_id", updatable = false)
     private ForutgåendeMedlemskapResultatHolder forutgåendeMedlemskapResultatHolder;
 
     @Column(name = "aktiv", nullable = false)
