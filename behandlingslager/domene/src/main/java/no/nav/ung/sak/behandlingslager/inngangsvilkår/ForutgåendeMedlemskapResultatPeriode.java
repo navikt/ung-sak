@@ -88,7 +88,7 @@ public class ForutgåendeMedlemskapResultatPeriode extends BaseEntitet {
             vilkårsvurderingResultat.skalSendeVarsel());
     }
 
-    public ForutgåendeMedlemskapResultatPeriode(DatoIntervallEntitet periode, boolean godkjent, ForutgåendeMedlemskapIkkeOppfyltÅrsak ikkeOppfyltÅrsak, boolean manuellVurdering, String begrunnelse, String fritekstVurderingBrev, String vurdertAv, LocalDateTime vurdertTidspunkt, Regelsporing regelsporing, boolean skalSendeVarsel) {
+    private ForutgåendeMedlemskapResultatPeriode(DatoIntervallEntitet periode, boolean godkjent, ForutgåendeMedlemskapIkkeOppfyltÅrsak ikkeOppfyltÅrsak, boolean manuellVurdering, String begrunnelse, String fritekstVurderingBrev, String vurdertAv, LocalDateTime vurdertTidspunkt, Regelsporing regelsporing, boolean skalSendeVarsel) {
         Objects.requireNonNull(periode, "periode");
         Objects.requireNonNull(vurdertAv, "vurdertAv");
         Objects.requireNonNull(vurdertTidspunkt, "vurdertTidspunkt");
@@ -179,5 +179,76 @@ public class ForutgåendeMedlemskapResultatPeriode extends BaseEntitet {
     @Override
     public int hashCode() {
         return Objects.hash(DatoIntervallEntitet.fra(periode), vurdertTidspunkt);
+    }
+
+    public static Builder builder(DatoIntervallEntitet periode) {
+        return new Builder(periode);
+    }
+
+    public static class Builder {
+        private final DatoIntervallEntitet periode;
+        private boolean godkjent;
+        private ForutgåendeMedlemskapIkkeOppfyltÅrsak ikkeOppfyltÅrsak;
+        private boolean manuellVurdering;
+        private String begrunnelse;
+        private String fritekstVurderingBrev;
+        private String vurdertAv;
+        private LocalDateTime vurdertTidspunkt;
+        private Regelsporing regelsporing;
+        private boolean skalSendeVarsel;
+
+        private Builder(DatoIntervallEntitet periode) {
+            this.periode = periode;
+        }
+
+        public Builder medGodkjent(boolean godkjent) {
+            this.godkjent = godkjent;
+            return this;
+        }
+
+        public Builder medIkkeOppfyltÅrsak(ForutgåendeMedlemskapIkkeOppfyltÅrsak ikkeOppfyltÅrsak) {
+            this.ikkeOppfyltÅrsak = ikkeOppfyltÅrsak;
+            return this;
+        }
+
+        public Builder medManuellVurdering(boolean manuellVurdering) {
+            this.manuellVurdering = manuellVurdering;
+            return this;
+        }
+
+        public Builder medBegrunnelse(String begrunnelse) {
+            this.begrunnelse = begrunnelse;
+            return this;
+        }
+
+        public Builder medFritekstVurderingBrev(String fritekstVurderingBrev) {
+            this.fritekstVurderingBrev = fritekstVurderingBrev;
+            return this;
+        }
+
+        public Builder medVurdertAv(String vurdertAv) {
+            this.vurdertAv = vurdertAv;
+            return this;
+        }
+
+        public Builder medVurdertTidspunkt(LocalDateTime vurdertTidspunkt) {
+            this.vurdertTidspunkt = vurdertTidspunkt;
+            return this;
+        }
+
+        public Builder medRegelsporing(Regelsporing regelsporing) {
+            this.regelsporing = regelsporing;
+            return this;
+        }
+
+        public Builder medSkalSendeVarsel(boolean skalSendeVarsel) {
+            this.skalSendeVarsel = skalSendeVarsel;
+            return this;
+        }
+
+        public ForutgåendeMedlemskapResultatPeriode build() {
+            return new ForutgåendeMedlemskapResultatPeriode(periode, godkjent, ikkeOppfyltÅrsak, manuellVurdering, begrunnelse,
+                fritekstVurderingBrev, vurdertAv, vurdertTidspunkt, regelsporing, skalSendeVarsel);
+        }
     }
 }

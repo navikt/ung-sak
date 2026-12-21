@@ -159,17 +159,17 @@ public class MigrerForutgåendeMedlemskapTilGrunnlagTask implements ProsessTaskH
         }
 
         var godkjent = periode.getUtfall() == Utfall.OPPFYLT;
-        return new ForutgåendeMedlemskapResultatPeriode(
-            periode.getPeriode(),
-            godkjent,
-            godkjent ? null : mapIkkeOppfyltÅrsak(periode.getAvslagsårsak()),
-            periode.getErManueltVurdert(),
-            periode.getBegrunnelse(),
-            periode.getFritekstVurderingBrev(),
-            vurdertAv,
-            vurdertTidspunkt,
-            tilRegelsporing(periode),
-            false);
+        return ForutgåendeMedlemskapResultatPeriode.builder(periode.getPeriode())
+            .medGodkjent(godkjent)
+            .medIkkeOppfyltÅrsak(godkjent ? null : mapIkkeOppfyltÅrsak(periode.getAvslagsårsak()))
+            .medManuellVurdering(periode.getErManueltVurdert())
+            .medBegrunnelse(periode.getBegrunnelse())
+            .medFritekstVurderingBrev(periode.getFritekstVurderingBrev())
+            .medVurdertAv(vurdertAv)
+            .medVurdertTidspunkt(vurdertTidspunkt)
+            .medRegelsporing(tilRegelsporing(periode))
+            .medSkalSendeVarsel(false)
+            .build();
     }
 
     // Vilkårsperiodene i en revurdering er kopiert fra originalbehandlingen, så aksjonspunktet kan ligge der.

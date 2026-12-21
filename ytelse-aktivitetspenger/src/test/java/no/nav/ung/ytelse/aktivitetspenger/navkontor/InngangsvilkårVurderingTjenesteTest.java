@@ -145,8 +145,8 @@ class InngangsvilkårVurderingTjenesteTest {
             vilkår(PERIODE_1, Utfall.IKKE_VURDERT), vilkår(PERIODE_2, Utfall.IKKE_VURDERT));
 
         inngangsvilkårVurderingRepository.lagreForutgåendeMedlemskapVurderinger(behandling.getId(), List.of(
-            new ForutgåendeMedlemskapResultatPeriode(tilIntervall(PERIODE_1), true, null, false, "automatisk", null, "VL", LocalDateTime.now(), null, false),
-            new ForutgåendeMedlemskapResultatPeriode(tilIntervall(PERIODE_2), false, ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP, true, "begrunnelse", null, "A111111", LocalDateTime.now(), null, false)));
+            ForutgåendeMedlemskapResultatPeriode.builder(tilIntervall(PERIODE_1)).medGodkjent(true).medBegrunnelse("automatisk").medVurdertAv("VL").medVurdertTidspunkt(LocalDateTime.now()).build(),
+            ForutgåendeMedlemskapResultatPeriode.builder(tilIntervall(PERIODE_2)).medGodkjent(false).medIkkeOppfyltÅrsak(ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP).medManuellVurdering(true).medBegrunnelse("begrunnelse").medVurdertAv("A111111").medVurdertTidspunkt(LocalDateTime.now()).build()));
 
         tjeneste.oppdaterVilkårResultatFraVurdering(behandling.getId(), VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET);
 

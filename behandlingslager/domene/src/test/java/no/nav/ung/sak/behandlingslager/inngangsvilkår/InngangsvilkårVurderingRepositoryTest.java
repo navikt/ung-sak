@@ -319,7 +319,7 @@ class InngangsvilkårVurderingRepositoryTest {
 
     @Test
     void skal_lagre_og_hente_forutgående_medlemskapsvurdering() {
-        var vurdering = new ForutgåendeMedlemskapResultatPeriode(PERIODE_1, false, ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP, true, "begrunnelse", "fritekst", VURDERT_AV, VURDERT_TIDSPUNKT, null, false);
+        var vurdering = ForutgåendeMedlemskapResultatPeriode.builder(PERIODE_1).medGodkjent(false).medIkkeOppfyltÅrsak(ForutgåendeMedlemskapIkkeOppfyltÅrsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP).medManuellVurdering(true).medBegrunnelse("begrunnelse").medFritekstVurderingBrev("fritekst").medVurdertAv(VURDERT_AV).medVurdertTidspunkt(VURDERT_TIDSPUNKT).build();
         repository.lagreForutgåendeMedlemskapVurderinger(behandling.getId(), List.of(vurdering));
 
         var tidslinje = repository.hentVurderingTidslinje(behandling.getId(), VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET);
@@ -336,7 +336,7 @@ class InngangsvilkårVurderingRepositoryTest {
     @Test
     void lagring_av_andre_vilkår_bevarer_forutgående_medlemskap() {
         repository.lagreForutgåendeMedlemskapVurderinger(behandling.getId(),
-            List.of(new ForutgåendeMedlemskapResultatPeriode(PERIODE_1, true, null, false, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false)));
+            List.of(ForutgåendeMedlemskapResultatPeriode.builder(PERIODE_1).medGodkjent(true).medVurdertAv(VURDERT_AV).medVurdertTidspunkt(VURDERT_TIDSPUNKT).build()));
 
         repository.lagreBistandsVurderinger(behandling.getId(),
             List.of(new BistandsvilkårResultatPeriode(PERIODE_1, true, null, true, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false)));
@@ -353,8 +353,8 @@ class InngangsvilkårVurderingRepositoryTest {
     @Test
     void skal_fjerne_forutgående_medlemskap_for_angitt_periode() {
         repository.lagreForutgåendeMedlemskapVurderinger(behandling.getId(), List.of(
-            new ForutgåendeMedlemskapResultatPeriode(PERIODE_1, true, null, false, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false),
-            new ForutgåendeMedlemskapResultatPeriode(PERIODE_2, true, null, false, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false)));
+            ForutgåendeMedlemskapResultatPeriode.builder(PERIODE_1).medGodkjent(true).medVurdertAv(VURDERT_AV).medVurdertTidspunkt(VURDERT_TIDSPUNKT).build(),
+            ForutgåendeMedlemskapResultatPeriode.builder(PERIODE_2).medGodkjent(true).medVurdertAv(VURDERT_AV).medVurdertTidspunkt(VURDERT_TIDSPUNKT).build()));
 
         repository.fjernResultatForTidslinjer(behandling.getId(),
             Map.of(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET, new LocalDateTimeline<>(PERIODE_2.getFomDato(), PERIODE_2.getTomDato(), true)));
@@ -366,7 +366,7 @@ class InngangsvilkårVurderingRepositoryTest {
     @Test
     void skal_kopiere_forutgående_medlemskap_til_ny_behandling() {
         repository.lagreForutgåendeMedlemskapVurderinger(behandling.getId(),
-            List.of(new ForutgåendeMedlemskapResultatPeriode(PERIODE_1, true, null, false, null, null, VURDERT_AV, VURDERT_TIDSPUNKT, null, false)));
+            List.of(ForutgåendeMedlemskapResultatPeriode.builder(PERIODE_1).medGodkjent(true).medVurdertAv(VURDERT_AV).medVurdertTidspunkt(VURDERT_TIDSPUNKT).build()));
 
         var revurdering = Behandling.nyBehandlingFor(behandling.getFagsak(), BehandlingType.REVURDERING).build();
         behandlingRepository.lagre(revurdering, new BehandlingLås(null));

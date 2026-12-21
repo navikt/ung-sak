@@ -186,21 +186,16 @@ public class ForutgåendeMedlemskapsvilkårSteg extends VilkårVurderingSteg {
         var jsonMapper = new VilkårJsonObjectMapper();
 
         List<ForutgåendeMedlemskapResultatPeriode> automatiskVurdering = stegVurderinger.stream()
-            .map(vurdering -> new ForutgåendeMedlemskapResultatPeriode(
-                DatoIntervallEntitet.fra(vurdering.periode()),
-                true,
-                null,
-                false,
-                null,
-                null,
-                "ung-sak",
-                LocalDateTime.now(),
-                new Regelsporing(
+            .map(vurdering -> ForutgåendeMedlemskapResultatPeriode.builder(DatoIntervallEntitet.fra(vurdering.periode()))
+                .medGodkjent(true)
+                .medManuellVurdering(false)
+                .medVurdertAv("ung-sak")
+                .medVurdertTidspunkt(LocalDateTime.now())
+                .medRegelsporing(new Regelsporing(
                     jsonMapper.writeValueAsString(new RegelInput(utenlandsoppholdTidslinje.mapValue(Landkoder::getKode))),
-                    jsonMapper.writeValueAsString(vurdering)
-                ),
-                false
-            ))
+                    jsonMapper.writeValueAsString(vurdering)))
+                .medSkalSendeVarsel(false)
+                .build())
             .toList();
 
         var vilkåreneOptional = vilkårResultatRepository.hentHvisEksisterer(behandlingId);

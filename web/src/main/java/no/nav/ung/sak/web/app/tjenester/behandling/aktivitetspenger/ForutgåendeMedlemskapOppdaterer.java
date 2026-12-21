@@ -87,18 +87,17 @@ public class ForutgåendeMedlemskapOppdaterer implements AksjonspunktOppdaterer<
         String vurdertAv = SubjectHandler.getSubjectHandler().getUid();
         LocalDateTime vurdertTidspunkt = LocalDateTime.now();
         var vurderinger = perioderVurdert.stream()
-            .map(periode -> new ForutgåendeMedlemskapResultatPeriode(
-                periode,
-                godkjent,
-                ikkeOppfyltÅrsak,
-                true,
-                dto.getBegrunnelse(),
-                fritekstVurderingBrev,
-                vurdertAv,
-                vurdertTidspunkt,
-                regelsporing,
-                false
-            ))
+            .map(periode -> ForutgåendeMedlemskapResultatPeriode.builder(periode)
+                .medGodkjent(godkjent)
+                .medIkkeOppfyltÅrsak(ikkeOppfyltÅrsak)
+                .medManuellVurdering(true)
+                .medBegrunnelse(dto.getBegrunnelse())
+                .medFritekstVurderingBrev(fritekstVurderingBrev)
+                .medVurdertAv(vurdertAv)
+                .medVurdertTidspunkt(vurdertTidspunkt)
+                .medRegelsporing(regelsporing)
+                .medSkalSendeVarsel(false)
+                .build())
             .toList();
         inngangsvilkårVurderingRepository.lagreForutgåendeMedlemskapVurderinger(param.getBehandlingId(), vurderinger);
         inngangsvilkårVurderingTjeneste.settForutgåendeMedlemskapsvilkårResultat(param.getBehandlingId(), param.getVilkårResultatBuilder());

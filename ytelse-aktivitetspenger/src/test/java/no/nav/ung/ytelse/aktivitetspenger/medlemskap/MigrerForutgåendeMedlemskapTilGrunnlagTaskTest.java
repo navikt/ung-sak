@@ -176,8 +176,7 @@ class MigrerForutgåendeMedlemskapTilGrunnlagTaskTest {
     void periode_som_finnes_i_grunnlaget_overskrives_ikke_og_ny_kjøring_endrer_ingenting() {
         var behandling = lagBehandling();
         lagreMedlemskap(behandling, p -> p.medUtfall(Utfall.OPPFYLT));
-        var eksisterende = new ForutgåendeMedlemskapResultatPeriode(DatoIntervallEntitet.fraOgMedTilOgMed(FOM, TOM),
-            true, null, false, null, null, "eksisterende", LocalDateTime.now(), null, false);
+        var eksisterende = ForutgåendeMedlemskapResultatPeriode.builder(DatoIntervallEntitet.fraOgMedTilOgMed(FOM, TOM)).medGodkjent(true).medVurdertAv("eksisterende").medVurdertTidspunkt(LocalDateTime.now()).build();
         inngangsvilkårVurderingRepository.lagreForutgåendeMedlemskapVurderinger(behandling.getId(), List.of(eksisterende));
         var grunnlagIdFør = inngangsvilkårVurderingRepository.hentEksisterendeGrunnlag(behandling.getId()).orElseThrow().getId();
 
