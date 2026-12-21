@@ -1,10 +1,19 @@
 package no.nav.ung.domenetjenester.arkiv.dok;
 
-import java.io.IOException;
-import java.io.UnsupportedEncodingException;
-import java.net.URI;
-import java.util.Objects;
-
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.enterprise.context.Dependent;
+import jakarta.inject.Inject;
+import no.nav.k9.felles.integrasjon.rest.DefaultJsonMapper;
+import no.nav.k9.felles.integrasjon.rest.OidcRestClient;
+import no.nav.k9.felles.integrasjon.rest.ScopedRestIntegration;
+import no.nav.k9.felles.konfigurasjon.konfig.KonfigVerdi;
+import no.nav.k9.søknad.JsonUtils;
+import no.nav.k9.søknad.JsonUtilsJackson2;
+import no.nav.ung.domenetjenester.arkiv.dok.model.FerdigstillJournalpostRequest;
+import no.nav.ung.domenetjenester.arkiv.dok.model.KnyttTilAnnenSakRequest;
+import no.nav.ung.domenetjenester.arkiv.dok.model.OppdaterJournalpostRequest;
+import no.nav.ung.sak.typer.JournalpostId;
 import org.apache.http.HttpStatus;
 import org.apache.http.client.methods.HttpPatch;
 import org.apache.http.client.methods.HttpPut;
@@ -15,15 +24,10 @@ import org.apache.http.util.EntityUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import jakarta.enterprise.context.Dependent;
-import jakarta.inject.Inject;
-import no.nav.k9.felles.integrasjon.rest.OidcRestClient;
-import no.nav.k9.felles.integrasjon.rest.ScopedRestIntegration;
-import no.nav.k9.felles.konfigurasjon.konfig.KonfigVerdi;
-import no.nav.k9.søknad.JsonUtils;
-import no.nav.ung.domenetjenester.arkiv.dok.model.FerdigstillJournalpostRequest;
-import no.nav.ung.domenetjenester.arkiv.dok.model.OppdaterJournalpostRequest;
-import no.nav.ung.sak.typer.JournalpostId;
+import java.io.IOException;
+import java.io.UnsupportedEncodingException;
+import java.net.URI;
+import java.util.Objects;
 
 @Dependent
 @ScopedRestIntegration(scopeKey = "DOKARKIV_SCOPE", defaultScope = "api://prod-fss.teamdokumenthandtering.dokarkiv/.default")
@@ -35,6 +39,7 @@ public class DokTjeneste {
     private OidcRestClient restKlient;
     private String ferdigstillJournalpostEndpoint;
     private String oppdaterJournalpostEndpoint;
+    private String knyttTilAnnenSakEndpoint;
 
     @Inject
     public DokTjeneste(
@@ -42,6 +47,7 @@ public class DokTjeneste {
         OidcRestClient restKlient) {
         this.restKlient = restKlient;
         this.ferdigstillJournalpostEndpoint = endpoint.toString() + "/rest/journalpostapi/v1/journalpost/%s/ferdigstill";
+        this.knyttTilAnnenSakEndpoint = endpoint + "/rest/journalpostapi/v1/journalpost/%s/knyttTilAnnenSak";
         this.oppdaterJournalpostEndpoint = endpoint.toString() + "/rest/journalpostapi/v1/journalpost/%s";
     }
 
@@ -73,6 +79,30 @@ public class DokTjeneste {
         }
 
         utførForespørsel(httpPut, ForventetStatusCodeResponseHandler.of(200));
+    }
+
+
+    public JournalpostId knyttTilAnnenSak(JournalpostId journalpostId, KnyttTilAnnenSakRequest request) {
+        Objects.requireNonNull(journalpostId);
+        valider(journalpostId);
+        var httpPut = new HttpPut(String.format(knyttTilAnnenSakEndpoint, journalpostId.getVerdi()));
+        try {
+            var string = JsonUtils.toString(request);
+            LOG.debug("KnyttTilAnnenSak journalpostId={}", journalpostId.getVerdi());
+            httpPut.setEntity(new StringEntity(string));
+        } catch (UnsupportedEncodingException e) {
+            throw new DokarkivException("Serialisering av request feilet", e);
+        }
+
+        final String result = Objects.requireNonNull(utførForespørsel(httpPut, ForventetStatusCodeResponseHandler.of(200)));
+        try {
+            JsonNode nyJournalpostId = DefaultJsonMapper.getObjectMapper().readTree(result).path("nyJournalpostId");
+            return new JournalpostId(Long.parseLong(nyJournalpostId.asText()));
+        } catch (JsonProcessingException e) {
+            throw new DokarkivException("Kunne ikke lese svar fra dokarkiv", e);
+        } catch (NumberFormatException e) {
+            throw new DokarkivException("Svar fra dokarkiv mangler gyldig nyJournalpostId");
+        }
     }
 
     public void valider(JournalpostId journalpostId) {

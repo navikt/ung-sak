@@ -1,0 +1,54 @@
+<!DOCTYPE html PUBLIC
+        "-//OPENHTMLTOPDF//DOC XHTML Character Entities Only 1.0//EN" "">
+
+<html lang="no">
+
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="subject" content="Punsjet søknad om aktivitetspenger"/>
+    <meta name="description" content="Punsjet søknad om aktivitetspenger"/>
+    <meta name="keywords" content="Papirsøknad Nav aktivitetspenger" />
+    <meta name="author" content="NAV IT"/>
+    <title>Punsjet søknad om aktivitetspenger</title>
+    {{> felles/style }}
+</head>
+
+<body>
+<header>
+    <div id="nav_logo_container" >
+        <img id="nav_logo" src="{{ image "Navlogo.png" }}" alt="nav logo"/>
+    </div>
+
+    <p style="text-align: right">
+        {{registrertDato}}
+    </p>
+
+    <div style="margin-top: -20mm; min-height: 20mm;">
+        <div class="uten-mellomrom">
+            <p>Søker: {{søkerNavn}}</p>
+            <p>Fødselsnummer: {{søkerIdent}}</p>
+        </div>
+    </div>
+
+</header>
+
+<section>
+    <h1>Punsjet søknad om aktivitetspenger</h1>
+
+    <h2>Søknadsdato</h2>
+    <p>{{søknadsdato}}</p>
+
+    <h2>Bosted</h2>
+    <p>Bor du i Trondheim kommune? {{#if erBosattITrondheim}}Ja{{else}}Nei{{/if}}</p>
+
+    <h2>Medlemskap</h2>
+    <p>Har du bodd sammenhengende i Norge de siste 5 årene? {{#if harBoddINorge}}Ja{{else}}Nei{{/if}}</p>
+    <p>Har du jobbet utenfor Norge de siste 5 årene? {{#if harJobbetUtenforNorge}}Ja{{else}}Nei{{/if}}</p>
+</section>
+
+<footer style="position: running(footer)">
+    <span class="sidetall">side <span id="pagenumber"></span> av <span id="pagecount"></span></span>
+</footer>
+
+</body>
+</html>

@@ -5,6 +5,12 @@ import static no.nav.ung.domenetjenester.arkiv.JournalpostProjectionBuilder.bygg
 
 import java.util.Optional;
 
+import no.nav.ung.domenetjenester.arkiv.dok.model.Bruker;
+import no.nav.ung.domenetjenester.arkiv.dok.model.BrukerIdType;
+import no.nav.ung.domenetjenester.arkiv.dok.model.KnyttTilAnnenSakRequest;
+import no.nav.ung.domenetjenester.arkiv.dok.model.OppdaterJournalpostRequest;
+import no.nav.ung.domenetjenester.arkiv.dok.model.Sak;
+import no.nav.ung.domenetjenester.arkiv.dok.model.Sakstype;
 import no.nav.ung.kodeverk.Fagsystem;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,12 +21,9 @@ import no.nav.k9.felles.integrasjon.saf.JournalpostQueryRequest;
 import no.nav.k9.felles.integrasjon.saf.Journalstatus;
 import no.nav.k9.felles.integrasjon.saf.SafTjeneste;
 import no.nav.ung.domenetjenester.arkiv.dok.DokTjeneste;
-import no.nav.ung.domenetjenester.arkiv.dok.model.Bruker;
-import no.nav.ung.domenetjenester.arkiv.dok.model.BrukerIdType;
-import no.nav.ung.domenetjenester.arkiv.dok.model.OppdaterJournalpostRequest;
-import no.nav.ung.domenetjenester.arkiv.dok.model.Sak;
 import no.nav.ung.kodeverk.produksjonsstyring.OmrådeTema;
 import no.nav.ung.sak.typer.JournalpostId;
+import no.nav.ung.sak.typer.Saksnummer;
 
 
 @Dependent
@@ -46,6 +49,16 @@ public class TilJournalføringTjeneste {
 
         dokTjeneste.ferdigstillJournalpost(journalpostId);
         return true;
+    }
+
+    public JournalpostId knyttTilSak(JournalpostId journalpostId, Saksnummer saksnummer, OmrådeTema tema, String aktørId) {
+        if (aktørId.isEmpty()) {
+            throw new IllegalArgumentException("AktørId er påkrevd");
+        }
+        var request = new KnyttTilAnnenSakRequest(Sakstype.FAGSAK, saksnummer.getVerdi(),
+            Fagsystem.UNG_SAK.getOffisiellKode(), tema.getOffisiellKode(), new Bruker(aktørId, BrukerIdType.AKTOERID),
+            DokTjeneste.MASKINELL_JOURNALFØRENDE_ENHET);
+        return dokTjeneste.knyttTilAnnenSak(journalpostId, request);
     }
 
     public boolean erAlleredeJournalført(JournalpostId journalpostId) {
