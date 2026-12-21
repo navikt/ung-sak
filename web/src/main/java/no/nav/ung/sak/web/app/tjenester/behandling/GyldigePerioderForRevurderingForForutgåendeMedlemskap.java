@@ -5,6 +5,7 @@ import jakarta.inject.Inject;
 import no.nav.fpsak.tidsserie.LocalDateInterval;
 import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
+import no.nav.ung.kodeverk.vilkår.Utfall;
 import no.nav.ung.kodeverk.vilkår.VilkårType;
 import no.nav.ung.sak.behandlingskontroll.FagsakYtelseTypeRef;
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepository;
@@ -52,6 +53,7 @@ public class GyldigePerioderForRevurderingForForutgåendeMedlemskap implements G
             .flatMap(resultat -> resultat.getVilkår(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET))
             .stream()
             .flatMap(vilkår -> vilkår.getPerioder().stream())
+            .filter(periode -> periode.getUtfall() == Utfall.OPPFYLT)
             .map(VilkårPeriode::getPeriode)
             .max(Comparator.comparing(DatoIntervallEntitet::getFomDato));
     }
