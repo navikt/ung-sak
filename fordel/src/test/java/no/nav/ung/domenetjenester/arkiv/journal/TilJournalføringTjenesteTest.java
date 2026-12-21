@@ -33,7 +33,7 @@ class TilJournalføringTjenesteTest {
     private final TilJournalføringTjeneste tjeneste = new TilJournalføringTjeneste(dokTjeneste, mock(SafTjeneste.class));
 
     @Test
-    void knytter_til_saken_og_ferdigstiller_den_nye_journalposten() {
+    void knytter_til_saken_uten_å_ferdigstille_den_nye_journalposten() {
         when(dokTjeneste.knyttTilAnnenSak(eq(ORIGINAL), any())).thenReturn(KOPI);
 
         assertThat(tjeneste.knyttTilSak(ORIGINAL, SAKSNUMMER, OmrådeTema.AVP, AKTØR_ID.getAktørId())).isEqualTo(KOPI);
@@ -41,7 +41,6 @@ class TilJournalføringTjenesteTest {
         var request = ArgumentCaptor.forClass(KnyttTilAnnenSakRequest.class);
         var rekkefølge = inOrder(dokTjeneste);
         rekkefølge.verify(dokTjeneste).knyttTilAnnenSak(eq(ORIGINAL), request.capture());
-        rekkefølge.verify(dokTjeneste).ferdigstillJournalpost(KOPI);
         rekkefølge.verifyNoMoreInteractions();
         assertThat(request.getValue().getSakstype()).isEqualTo(Sakstype.FAGSAK);
         assertThat(request.getValue().getFagsakId()).isEqualTo(SAKSNUMMER.getVerdi());

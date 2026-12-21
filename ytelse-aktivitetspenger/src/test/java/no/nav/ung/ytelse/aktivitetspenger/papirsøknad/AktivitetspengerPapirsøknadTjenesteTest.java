@@ -3,10 +3,13 @@ package no.nav.ung.ytelse.aktivitetspenger.papirsøknad;
 import jakarta.enterprise.inject.Instance;
 import no.nav.k9.felles.exception.HttpStatuskodeException;
 import no.nav.k9.felles.integrasjon.saf.Journalstatus;
+import no.nav.k9.prosesstask.api.ProsessTaskData;
+import no.nav.k9.prosesstask.api.ProsessTaskTjeneste;
 import no.nav.k9.søknad.JsonUtils;
 import no.nav.k9.søknad.Søknad;
 import no.nav.ung.domenetjenester.arkiv.ArkivTjeneste;
 import no.nav.ung.domenetjenester.arkiv.JournalpostInfo;
+import no.nav.ung.domenetjenester.arkiv.journal.FerdigstillJournalpostTask;
 import no.nav.ung.domenetjenester.arkiv.journal.TilJournalføringTjeneste;
 import no.nav.ung.kodeverk.behandling.BehandlingDel;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
@@ -63,6 +66,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
     private final SøknadMottakTjeneste søknadMottaker = mock(SøknadMottakTjeneste.class);
     private final PdfGenKlient pdfGenKlient = mock(PdfGenKlient.class);
     private final DokArkivKlient dokArkivKlient = mock(DokArkivKlient.class);
+    private final ProsessTaskTjeneste prosessTaskTjeneste = mock(ProsessTaskTjeneste.class);
 
     private final JournalpostInfo original = new JournalpostInfo();
     private final Fagsak fagsak = mock(Fagsak.class);
@@ -75,7 +79,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
         when(mottakere.get()).thenReturn(søknadMottaker);
         tjeneste = new AktivitetspengerPapirsøknadTjeneste(arkivTjeneste, dokumentArkivTjeneste, journalføringTjeneste,
             journalpostKontroll, personinfoAdapter, tpsTjeneste, fagsakTjeneste, mottakere,
-            pdfGenKlient, dokArkivKlient);
+            pdfGenKlient, dokArkivKlient, prosessTaskTjeneste);
 
         when(personinfoAdapter.hentAktørIdForPersonIdent(PersonIdent.fra(FNR))).thenReturn(Optional.of(AKTØR_ID));
         when(tpsTjeneste.hentBrukerForFnr(PersonIdent.fra(FNR), FagsakYtelseType.AKTIVITETSPENGER)).thenReturn(Optional.of(new Personinfo.Builder()
@@ -86,6 +90,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
             .build()));
         when(arkivTjeneste.hentJournalpostInfo(ORIGINAL)).thenReturn(original);
         when(fagsak.getSaksnummer()).thenReturn(SAKSNUMMER);
+        when(fagsak.getId()).thenReturn(123L);
         when(søknadMottaker.finnEllerOpprettFagsakForIkkeDigitalBruker(FagsakYtelseType.AKTIVITETSPENGER, AKTØR_ID, SØKNADSDATO, null)).thenReturn(fagsak);
         when(fagsakTjeneste.finnesEnFagsakSomOverlapper(eq(FagsakYtelseType.AKTIVITETSPENGER), eq(AKTØR_ID), any(), any())).thenReturn(Optional.of(fagsak));
         when(pdfGenKlient.lagDokument(anyString(), anyString(), any(), anyBoolean())).thenReturn(new PdfGenDokument(new byte[]{1}, "<html/>"));
@@ -104,6 +109,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
         assertThat(journalført.journalpostId()).isEqualTo(ORIGINAL);
         verify(søknadMottaker).finnEllerOpprettFagsakForIkkeDigitalBruker(FagsakYtelseType.AKTIVITETSPENGER, AKTØR_ID, SØKNADSDATO, null);
         verify(journalføringTjeneste).tilJournalføring(ORIGINAL, Optional.of(SAKSNUMMER.getVerdi()), OmrådeTema.AVP, AKTØR_ID.getAktørId());
+        verifyNoInteractions(prosessTaskTjeneste);
     }
 
     @Test
@@ -114,11 +120,11 @@ class AktivitetspengerPapirsøknadTjenesteTest {
 
         assertThat(journalført.saksnummer()).isEqualTo(SAKSNUMMER);
         assertThat(journalført.journalpostId()).isEqualTo(ORIGINAL);
-        verifyNoInteractions(journalføringTjeneste);
+        verifyNoInteractions(journalføringTjeneste, prosessTaskTjeneste);
     }
 
     @Test
-    void journalførOriginal_knytter_allerede_journalført_original_til_saken_og_returnerer_ny_journalpostId() {
+    void journalførOriginal_knytter_originalen_synkront_og_oppretter_task_for_ferdigstilling_av_kopien() {
         original.setJournalstatus(Journalstatus.JOURNALFOERT);
         var nyJournalpostId = new JournalpostId("1000");
         when(journalføringTjeneste.knyttTilSak(ORIGINAL, SAKSNUMMER, OmrådeTema.AVP, AKTØR_ID.getAktørId())).thenReturn(nyJournalpostId);
@@ -131,6 +137,27 @@ class AktivitetspengerPapirsøknadTjenesteTest {
         verify(journalpostKontroll).validerIkkeJournalførMotAnnenSak(original, SAKSNUMMER);
         verify(journalføringTjeneste).knyttTilSak(ORIGINAL, SAKSNUMMER, OmrådeTema.AVP, AKTØR_ID.getAktørId());
         verify(journalføringTjeneste, never()).tilJournalføring(any(), any(), any(), any());
+        var taskCaptor = ArgumentCaptor.forClass(ProsessTaskData.class);
+        var rekkefølge = inOrder(søknadMottaker, journalføringTjeneste, prosessTaskTjeneste);
+        rekkefølge.verify(søknadMottaker).finnEllerOpprettFagsakForIkkeDigitalBruker(FagsakYtelseType.AKTIVITETSPENGER, AKTØR_ID, SØKNADSDATO, null);
+        rekkefølge.verify(journalføringTjeneste).knyttTilSak(ORIGINAL, SAKSNUMMER, OmrådeTema.AVP, AKTØR_ID.getAktørId());
+        rekkefølge.verify(prosessTaskTjeneste).lagre(taskCaptor.capture());
+        assertThat(taskCaptor.getValue().getTaskType()).isEqualTo(FerdigstillJournalpostTask.TASKTYPE);
+        assertThat(taskCaptor.getValue().getFagsakId()).isEqualTo(123L);
+        assertThat(taskCaptor.getValue().getAktørId()).isEqualTo(AKTØR_ID.getId());
+        assertThat(taskCaptor.getValue().getPropertyValue(FerdigstillJournalpostTask.JOURNALPOST_ID)).isEqualTo(nyJournalpostId.getVerdi());
+    }
+
+    @Test
+    void journalførOriginal_oppretter_ikke_ferdigstillingstask_når_koblingen_feiler() {
+        original.setJournalstatus(Journalstatus.JOURNALFOERT);
+        when(journalføringTjeneste.knyttTilSak(ORIGINAL, SAKSNUMMER, OmrådeTema.AVP, AKTØR_ID.getAktørId()))
+            .thenThrow(new IllegalStateException("kobling feilet"));
+
+        assertThatThrownBy(() -> tjeneste.journalførOriginal(PersonIdent.fra(FNR), ORIGINAL, SØKNADSDATO))
+            .hasMessage("kobling feilet");
+
+        verifyNoInteractions(prosessTaskTjeneste);
     }
 
     @Test
@@ -141,7 +168,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
 
         assertThatThrownBy(() -> tjeneste.journalførOriginal(PersonIdent.fra(FNR), ORIGINAL, SØKNADSDATO))
             .hasMessage("annen sak");
-        verifyNoInteractions(journalføringTjeneste);
+        verifyNoInteractions(journalføringTjeneste, prosessTaskTjeneste);
     }
 
     @Test
@@ -150,7 +177,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
 
         assertThatThrownBy(() -> tjeneste.journalførOriginal(PersonIdent.fra(FNR), ORIGINAL, SØKNADSDATO))
             .hasMessage("annen eier");
-        verifyNoInteractions(søknadMottaker, journalføringTjeneste);
+        verifyNoInteractions(søknadMottaker, journalføringTjeneste, prosessTaskTjeneste);
     }
 
     @Test

@@ -8,6 +8,8 @@ import no.nav.k9.felles.integrasjon.saf.Journalstatus;
 import no.nav.k9.felles.integrasjon.saf.Kanal;
 import no.nav.k9.felles.integrasjon.saf.Tema;
 import no.nav.k9.felles.konfigurasjon.konfig.Tid;
+import no.nav.k9.prosesstask.api.ProsessTaskData;
+import no.nav.k9.prosesstask.api.ProsessTaskTjeneste;
 import no.nav.k9.søknad.JsonUtils;
 import no.nav.k9.søknad.Søknad;
 import no.nav.k9.søknad.felles.Feil;
@@ -15,6 +17,7 @@ import no.nav.k9.søknad.ytelse.aktivitetspenger.v1.AktivitetspengerSøknadValid
 import no.nav.ung.domenetjenester.arkiv.ArkivTjeneste;
 import no.nav.ung.domenetjenester.arkiv.JournalpostInfo;
 import no.nav.ung.domenetjenester.arkiv.dok.DokTjeneste;
+import no.nav.ung.domenetjenester.arkiv.journal.FerdigstillJournalpostTask;
 import no.nav.ung.domenetjenester.arkiv.journal.TilJournalføringTjeneste;
 import no.nav.ung.kodeverk.behandling.BehandlingDel;
 import no.nav.ung.kodeverk.dokument.ArkivFilType;
@@ -76,6 +79,7 @@ public class AktivitetspengerPapirsøknadTjeneste {
     private SøknadMottakTjeneste søknadMottaker;
     private PdfGenKlient pdfGenKlient;
     private DokArkivKlient dokArkivKlient;
+    private ProsessTaskTjeneste prosessTaskTjeneste;
 
     public AktivitetspengerPapirsøknadTjeneste() {
         // CDI
@@ -91,7 +95,8 @@ public class AktivitetspengerPapirsøknadTjeneste {
                                                FagsakTjeneste fagsakTjeneste,
                                                @FagsakYtelseTypeRef(AKTIVITETSPENGER) Instance<SøknadMottakTjeneste> søknadMottaker,
                                                PdfGenKlient pdfGenKlient,
-                                               DokArkivKlient dokArkivKlient) {
+                                               DokArkivKlient dokArkivKlient,
+                                               ProsessTaskTjeneste prosessTaskTjeneste) {
         this.arkivTjeneste = arkivTjeneste;
         this.dokumentArkivTjeneste = dokumentArkivTjeneste;
         this.journalføringTjeneste = journalføringTjeneste;
@@ -102,6 +107,7 @@ public class AktivitetspengerPapirsøknadTjeneste {
         this.søknadMottaker = søknadMottaker.get();
         this.pdfGenKlient = pdfGenKlient;
         this.dokArkivKlient = dokArkivKlient;
+        this.prosessTaskTjeneste = prosessTaskTjeneste;
     }
 
     public PapirsøknadDokument hentOriginal(PersonIdent søker, JournalpostId journalpostId) {
@@ -117,6 +123,7 @@ public class AktivitetspengerPapirsøknadTjeneste {
 
     /**
      * Finner eller oppretter en sak for ikke-digital bruker og journalfører originalen mot den.
+     * Er originalen allerede journalført et annet sted, knyttes en kopi til saken og ferdigstilles asynkront.
      * Returnerer journalposten som er knyttet til saken. Bruk denne ved registrering av søknaden og ved gjentatte kall.
      */
     public JournalførtOriginal journalførOriginal(PersonIdent søker, JournalpostId journalpostId, LocalDate søknadsdato) {
@@ -137,11 +144,16 @@ public class AktivitetspengerPapirsøknadTjeneste {
         JournalpostId journalførtJournalpostId;
         if (original.getJournalstatus() == Journalstatus.JOURNALFOERT) {
             journalførtJournalpostId = journalføringTjeneste.knyttTilSak(journalpostId, saksnummer, OmrådeTema.AVP, aktørId.getAktørId());
+            var task = ProsessTaskData.forProsessTask(FerdigstillJournalpostTask.class);
+            task.setFagsak(fagsak.getId(), aktørId.getId());
+            task.setProperty(FerdigstillJournalpostTask.JOURNALPOST_ID, journalførtJournalpostId.getVerdi());
+            task.setCallIdFraEksisterende();
+            prosessTaskTjeneste.lagre(task);
         } else {
             journalføringTjeneste.tilJournalføring(journalpostId, Optional.of(saksnummer.getVerdi()), OmrådeTema.AVP, aktørId.getAktørId());
             journalførtJournalpostId = journalpostId;
         }
-        LOG.info("Papirsøknad AVP: originalen er journalført mot saken. saksnummer={}, journalpostId={}", saksnummer, journalførtJournalpostId.getVerdi());
+        LOG.info("Papirsøknad AVP: originalen er knyttet til saken. saksnummer={}, journalpostId={}", saksnummer, journalførtJournalpostId.getVerdi());
         return new JournalførtOriginal(saksnummer, journalførtJournalpostId);
     }
 

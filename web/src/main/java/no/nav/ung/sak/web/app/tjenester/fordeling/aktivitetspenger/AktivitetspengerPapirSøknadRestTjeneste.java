@@ -76,7 +76,8 @@ public class AktivitetspengerPapirSøknadRestTjeneste {
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(summary = "Kall 1: journalfører papirsøknaden mot saken",
         description = "Finner eller oppretter en sak for ikke-digital bruker og journalfører den skannede papirsøknaden mot saken. "
-            + "Er dokumentet allerede journalført et annet sted, knyttes en kopi til saken. "
+            + "Er dokumentet allerede journalført et annet sted, knyttes en kopi til saken og ferdigstilles asynkront. "
+            + "Vent til kopien er journalført før kall 2. "
             + "Bruk journalpostId fra svaret i kall 2 og ved gjentatte kall. "
             + "Oppgaven i Gosys for papirsøknaden må lukkes manuelt.",
         tags = TAG)
