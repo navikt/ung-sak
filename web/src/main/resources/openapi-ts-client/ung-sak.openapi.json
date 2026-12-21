@@ -10991,7 +10991,7 @@
     },
     "/api/papir/aktivitetspenger/registrer-soknad" : {
       "post" : {
-        "description" : "Lager PDF og JSON i k9-format, og oppretter og ferdigstiller en journalpost på saken i samme kall til dokarkiv. Journalposten behandles som en søknad om aktivitetspenger. Støtter bare søkere som har bodd sammenhengende i Norge og ikke har jobbet utenfor Norge de siste 5 årene.",
+        "description" : "Lager PDF og JSON i k9-format, og oppretter og ferdigstiller en journalpost på saken i samme kall til dokarkiv. Sender deretter søknaden direkte til dokumentmottaket for behandling. Støtter bare søkere som har bodd sammenhengende i Norge og ikke har jobbet utenfor Norge de siste 5 årene.",
         "operationId" : "registrerSøknad",
         "parameters" : [ {
           "description" : "Bor søkeren i Trondheim kommune?",
