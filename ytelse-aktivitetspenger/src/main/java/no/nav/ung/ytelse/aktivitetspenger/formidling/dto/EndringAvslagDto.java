@@ -6,5 +6,6 @@ public record EndringAvslagDto(
     AvslåttBosted bosted,
     AvslåttBistand bistand,
     AvslåttAktivitet aktivitet,
-    AvslåttAndreLivsoppholdsytelser andreLivsoppholdsytelser
+    AvslåttAndreLivsoppholdsytelser andreLivsoppholdsytelser,
+    AvslåttMedlemskap medlemskap
 ) implements TemplateInnholdDto { }

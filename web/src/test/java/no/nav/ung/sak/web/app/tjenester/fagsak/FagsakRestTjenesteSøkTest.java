@@ -44,7 +44,7 @@ class FagsakRestTjenesteSøkTest {
         tpsTjeneste = mock(TpsTjeneste.class);
         abacPdpRestKlient = mock(SifAbacPdpRestKlient.class);
         tjeneste = new FagsakRestTjeneste(fagsakApplikasjonTjeneste, mock(FagsakTjeneste.class), mock(BehandlingsoppretterTjeneste.class),
-            false, false, mock(BehandlingRepository.class), mock(ProsessTaskTjeneste.class), mock(FagsakRepository.class),
+            false, false, false, mock(BehandlingRepository.class), mock(ProsessTaskTjeneste.class), mock(FagsakRepository.class),
             abacPdpRestKlient, mock(PipRepository.class), tpsTjeneste, mock(Instance.class));
     }
 

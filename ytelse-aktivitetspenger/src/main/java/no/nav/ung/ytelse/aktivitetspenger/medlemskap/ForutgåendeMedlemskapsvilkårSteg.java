@@ -9,6 +9,7 @@ import no.nav.fpsak.tidsserie.LocalDateSegment;
 import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.fpsak.tidsserie.LocalDateTimeline.JoinStyle;
 import no.nav.ung.kodeverk.behandling.BehandlingType;
+import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.kodeverk.behandling.aksjonspunkt.AksjonspunktDefinisjon;
 import no.nav.ung.kodeverk.behandling.aksjonspunkt.SkjermlenkeType;
@@ -17,6 +18,7 @@ import no.nav.ung.kodeverk.historikk.HistorikkAktør;
 import no.nav.ung.kodeverk.vilkår.Utfall;
 import no.nav.ung.kodeverk.vilkår.VilkårType;
 import no.nav.ung.sak.behandlingskontroll.*;
+import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.behandling.historikk.Historikkinnslag;
 import no.nav.ung.sak.behandlingslager.behandling.historikk.HistorikkinnslagLinjeBuilder;
 import no.nav.ung.sak.behandlingslager.behandling.historikk.HistorikkinnslagRepository;
@@ -105,37 +107,33 @@ public class ForutgåendeMedlemskapsvilkårSteg extends VilkårVurderingSteg {
     @Override
     public BehandleStegResultat utførResten(BehandlingskontrollKontekst kontekst) {
         var behandlingId = kontekst.getBehandlingId();
+        var behandling = behandlingRepository.hentBehandling(behandlingId);
         var tidslinjeTilVurdering = finnPerioderSomSkalVurderes(kontekst);
         if (tidslinjeTilVurdering.isEmpty()) {
             log.info("Ingen perioder til vurdering");
             return BehandleStegResultat.utførtUtenAksjonspunkter();
         }
 
-        return vurderForutgåendeMedlemskap(tidslinjeTilVurdering.segmenter(), behandlingId, kontekst.getFagsakId());
+        return vurderForutgåendeMedlemskap(tidslinjeTilVurdering.segmenter(), behandling, kontekst.getFagsakId());
     }
 
-    private BehandleStegResultat vurderForutgåendeMedlemskap(SequencedCollection<LocalDateSegment<Boolean>> perioderTilVurdering, Long behandlingId, Long fagsakId) {
+    private BehandleStegResultat vurderForutgåendeMedlemskap(SequencedCollection<LocalDateSegment<Boolean>> perioderTilVurdering, Behandling behandling, Long fagsakId) {
+        var behandlingId = behandling.getId();
         var grunnlagOpt = forutgåendeMedlemskapRepository.hentGrunnlagHvisEksisterer(behandlingId);
-        if (grunnlagOpt.isEmpty()) {
-            log.info("Fant ingen grunnlag. Lager aksjonspunkt.");
+        var forutgåendeMedlemskapslandTidslinjeOpt = grunnlagOpt.map(grunnlag -> lagForutgåendeMedlemskapslandTidslinje(grunnlag, fagsakId));
+
+        var stegerVurderinger = forutgåendeMedlemskapslandTidslinjeOpt
+            .map(tidslinje -> perioderTilVurdering.stream()
+                .map(periode -> vurder(periode.getLocalDateInterval(), tidslinje))
+                .toList())
+            .orElse(List.of());
+
+        if (måVurderesManuelt(behandling, grunnlagOpt, stegerVurderinger)) {
+            log.info("Lager aksjonspunkt for manuell vilkårsvurdering.");
             return BehandleStegResultat.utførtMedAksjonspunkter(List.of(AksjonspunktDefinisjon.AVKLAR_GYLDIG_MEDLEMSKAP));
         }
 
-        var grunnlag = grunnlagOpt.get();
-        var forutgåendeMedlemskapslandTidslinje = lagForutgåendeMedlemskapslandTidslinje(grunnlag, fagsakId);
-
-        var stegerVurderinger = perioderTilVurdering.stream()
-            .map(periode -> vurder(periode.getLocalDateInterval(), forutgåendeMedlemskapslandTidslinje))
-            .toList();
-
-        var trengerManuellVurdering = stegerVurderinger.stream()
-            .anyMatch(v -> !v.vurdering().filterValue(u -> u != Utfall.OPPFYLT).isEmpty());
-
-        if (trengerManuellVurdering) {
-            log.info("Fant utenlandsopphold, lager aksjonspunkt for vilkårsvurdering.");
-            return BehandleStegResultat.utførtMedAksjonspunkter(List.of(AksjonspunktDefinisjon.AVKLAR_GYLDIG_MEDLEMSKAP));
-        }
-
+        var forutgåendeMedlemskapslandTidslinje = forutgåendeMedlemskapslandTidslinjeOpt.orElseThrow();
         var perioderMedEndretUtfall = finnPerioderSomIkkeAlleredeErOppfylt(behandlingId, perioderTilVurdering);
 
         lagreResultatPeriodeOgOppfyllVilkår(behandlingId, forutgåendeMedlemskapslandTidslinje, stegerVurderinger);
@@ -145,6 +143,14 @@ public class ForutgåendeMedlemskapsvilkårSteg extends VilkårVurderingSteg {
         }
 
         return BehandleStegResultat.utførtUtenAksjonspunkter();
+    }
+
+    private boolean måVurderesManuelt(Behandling behandling,
+                                      Optional<OppgittForutgåendeMedlemskapGrunnlag> grunnlag,
+                                      List<StegVurdering> stegVurderinger) {
+        return grunnlag.isEmpty()
+            || behandling.harBehandlingÅrsak(BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP)
+            || stegVurderinger.stream().anyMatch(v -> !v.vurdering().filterValue(u -> u != Utfall.OPPFYLT).isEmpty());
     }
 
     private List<LocalDateSegment<Boolean>> finnPerioderSomIkkeAlleredeErOppfylt(Long behandlingId, SequencedCollection<LocalDateSegment<Boolean>> perioderTilVurdering) {

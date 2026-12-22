@@ -144,6 +144,16 @@ public class AktivitetspengerUendretScenarioer {
             .build();
     }
 
+    /**
+     * Revurdering av forutgående medlemskap der saksbehandler vurderer at bruker fortsatt er medlem.
+     * Medlemskap har ikke vilkårsavklaring, så scenarioet har kun trigger og vilkårsresultat.
+     */
+    public static AktivitetspengerTestScenario.Builder uendretForutgåendeMedlemskapBuilder(LocalDate fom) {
+        var p = maksperiode(fom);
+        return uendretBuilder(fom, BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP, p)
+            .medVilkår(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET, new LocalDateTimeline<>(p, VilkårUtfall.oppfylt()));
+    }
+
     private static LocalDateInterval maksperiode(LocalDate fom) {
         return new LocalDateInterval(fom, fom.plusWeeks(52).minusDays(1));
     }

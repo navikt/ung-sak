@@ -295,6 +295,8 @@ spec:
       value: "true"
     - name: REVURDERING_AVP_ENABLED
       value: "true"
+    - name: OPPHOR_FORUTGAENDE_MEDLEMSKAP_AVP_ENABLED
+      value: "true"
     - name: INTEGRASJON_KABAL
       value: "true"
     - name: PUBLISER_KONTROLLERT_INNTEKT_METRIKK_ENABLED

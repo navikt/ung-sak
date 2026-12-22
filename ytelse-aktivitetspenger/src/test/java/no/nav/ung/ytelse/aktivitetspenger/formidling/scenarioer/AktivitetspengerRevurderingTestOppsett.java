@@ -23,6 +23,15 @@ public class AktivitetspengerRevurderingTestOppsett {
                                             AktivitetspengerTestScenario originalScenario,
                                             AktivitetspengerTestScenario revurderingScenario,
                                             BehandlingDel... behandlingsansvarlige) {
+        return lagRevurdering(repositories, originalScenario, revurderingScenario,
+            BehandlingResultatType.INNVILGET, behandlingsansvarlige);
+    }
+
+    public static Behandling lagRevurdering(AktivitetspengerTestRepositories repositories,
+                                            AktivitetspengerTestScenario originalScenario,
+                                            AktivitetspengerTestScenario revurderingScenario,
+                                            BehandlingResultatType revurderingResultat,
+                                            BehandlingDel... behandlingsansvarlige) {
         var original = AktivitetspengerTestScenarioBuilder.builderMedSøknad()
             .medAktivitetspengerTestGrunnlag(originalScenario)
             .buildOgLagreMedAktivitspenger(repositories);
@@ -35,7 +44,7 @@ public class AktivitetspengerRevurderingTestOppsett {
             .medOriginalBehandling(original, førsteÅrsak(revurderingScenario))
             .medBehandlingsansvarlig(behandlingsansvarlige)
             .buildOgLagreMedAktivitspenger(repositories);
-        revurdering.setBehandlingResultatType(BehandlingResultatType.INNVILGET);
+        revurdering.setBehandlingResultatType(revurderingResultat);
         revurdering.avsluttBehandling();
         return revurdering;
     }

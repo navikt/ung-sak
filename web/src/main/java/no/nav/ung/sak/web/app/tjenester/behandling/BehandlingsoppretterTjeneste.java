@@ -91,7 +91,10 @@ public class BehandlingsoppretterTjeneste {
         if (!kanRevurderingOpprettes) {
             throw BehandlingsoppretterTjeneste.BehandlingsoppretterTjenesteFeil.FACTORY.kanIkkeOppretteRevurdering(fagsak.getSaksnummer()).toException();
         }
-        if (!periodeKanRevurderesForÅrsak(fagsak, behandlingÅrsakType, periode)) {
+        var periodeForRevurdering = manuell
+            ? finnStandardperiodeForÅrsak(fagsak, behandlingÅrsakType, periode)
+            : periode;
+        if (!periodeKanRevurderesForÅrsak(fagsak, behandlingÅrsakType, periodeForRevurdering)) {
             throw new IllegalArgumentException("Ikke gyldig periode for revurdering med behandlingsårsak : " + behandlingÅrsakType);
         }
 
@@ -99,8 +102,25 @@ public class BehandlingsoppretterTjeneste {
             .orElseThrow(() -> RevurderingFeil.FACTORY.tjenesteFinnerIkkeBehandlingForRevurdering(fagsak.getId()).toException());
 
         return manuell
-            ? revurderingTjeneste.opprettManuellRevurdering(origBehandling, behandlingÅrsakType, periode)
+            ? revurderingTjeneste.opprettManuellRevurdering(origBehandling, behandlingÅrsakType, periodeForRevurdering)
             : revurderingTjeneste.opprettAutomatiskRevurdering(origBehandling, behandlingÅrsakType);
+    }
+
+    private Optional<DatoIntervallEntitet> finnStandardperiodeForÅrsak(Fagsak fagsak,
+                                                                       BehandlingÅrsakType behandlingÅrsakType,
+                                                                       Optional<DatoIntervallEntitet> periode) {
+        if (periode.isPresent()) {
+            return periode;
+        }
+        var standardperioder = finnUtledereForFagsak(fagsak).stream()
+            .filter(utleder -> utleder.støtterÅrsak(behandlingÅrsakType))
+            .map(utleder -> utleder.standardperiodeForÅrsak(fagsak.getId(), behandlingÅrsakType))
+            .flatMap(Optional::stream)
+            .toList();
+        if (standardperioder.size() > 1) {
+            throw new IllegalStateException("Flere standardperioder for behandlingsårsak: " + behandlingÅrsakType);
+        }
+        return standardperioder.stream().findFirst();
     }
 
 
