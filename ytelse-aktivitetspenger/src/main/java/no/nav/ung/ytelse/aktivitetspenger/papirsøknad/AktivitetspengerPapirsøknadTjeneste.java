@@ -173,9 +173,17 @@ public class AktivitetspengerPapirsøknadTjeneste {
         journalpostKontroll.verifiserJournalførtMotSaken(original, fagsak.getSaksnummer());
 
         byte[] pdf = lagPdf(papirsøknad, personinfo.getNavn());
-        byte[] json = JsonUtils.toString(søknad).getBytes(StandardCharsets.UTF_8);
+        String json = JsonUtils.toString(søknad);
 
-        OpprettJournalpostResponse respons = opprettJournalpost(papirsøknad, personinfo.getNavn(), pdf, json, fagsak.getSaksnummer());
+        OpprettJournalpostResponse respons = opprettJournalpost(papirsøknad, personinfo.getNavn(), pdf, json.getBytes(StandardCharsets.UTF_8), fagsak.getSaksnummer());
+        var task = ProsessTaskData.forProsessTask(SendInnAktivitetspengerPapirsøknadTask.class);
+        task.setFagsakId(fagsak.getId());
+        task.setSaksnummer(fagsak.getSaksnummer().getVerdi());
+        task.setProperty(SendInnAktivitetspengerPapirsøknadTask.JOURNALPOST_ID, respons.journalpostId());
+        task.setProperty(SendInnAktivitetspengerPapirsøknadTask.MOTTATT_DATO, papirsøknad.søknadsdato().toString());
+        task.setPayload(json);
+        task.setCallIdFraEksisterende();
+        prosessTaskTjeneste.lagre(task);
         LOG.info("Papirsøknad AVP registrert. saksnummer={}, originalJournalpostId={}, nyJournalpostId={}, porten={}",
             fagsak.getSaksnummer(), papirsøknad.originalJournalpostId().getVerdi(), respons.journalpostId(), papirsøknad.portenReferanse());
         return respons;
@@ -236,6 +244,7 @@ public class AktivitetspengerPapirsøknadTjeneste {
             .kanal(KANAL)
             .datoMottatt(papirsøknad.søknadsdato().atStartOfDay())
             .journalfoerendeEnhet(DokTjeneste.MASKINELL_JOURNALFØRENDE_ENHET)
+            .sak(OpprettJournalpostRequest.Sak.forSaksnummer(saksnummer.getVerdi()))
             .eksternReferanseId(eksternReferanseId(papirsøknad))
             .dokumenter(List.of(new OpprettJournalpostRequest.Dokument(
                 tittel,
@@ -248,7 +257,11 @@ public class AktivitetspengerPapirsøknadTjeneste {
             .build();
 
         try {
-            return dokArkivKlient.opprettJournalpost(request);
+            var respons = dokArkivKlient.opprettJournalpostOgFerdigstill(request);
+            if (!respons.journalpostferdigstilt()) {
+                throw new IllegalStateException("Journalpost " + respons.journalpostId() + " ble opprettet, men ikke ferdigstilt.");
+            }
+            return respons;
         } catch (HttpStatuskodeException e) {
             if (e.getHttpStatuskode() == 409) {
                 LOG.warn("Papirsøknad AVP er allerede registrert. saksnummer={}, originalJournalpostId={}, porten={}",
