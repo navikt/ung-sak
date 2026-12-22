@@ -205,7 +205,8 @@ class FørstegangsInnvilgelseTest extends AbstractAktivitetspengerVedtaksbrevInn
         var behandling = lagScenario(AktivitetspengerFørstegangsbehandlingScenarioer.innvilgetKunHøySatsMedBesteberegningAvkortetMotSeksGOgBarn(fom));
 
         assertThatHtml(genererVedtaksbrev(behandling.getId()).dokument().html())
-            .asPlainTextContains("i barnetillegg. " + VedtaksbrevVerifikasjon.beregningHjemmelsetning("11 første og andre ledd og § 12 tredje ledd") + "Meld fra til oss");
+            .asPlainTextContains("i barnetillegg.")
+            .asPlainTextContains(VedtaksbrevVerifikasjon.beregningHjemmelsetning("11 første og andre ledd og § 12 tredje ledd") + "Meld fra til oss");
     }
 
     @DisplayName("Førstegangsinnvilgelse med minstesats og barnetillegg viser § 12 i hjemmelsetningen for beregningen")
@@ -215,7 +216,30 @@ class FørstegangsInnvilgelseTest extends AbstractAktivitetspengerVedtaksbrevInn
         var behandling = lagScenario(AktivitetspengerFørstegangsbehandlingScenarioer.innvilgetKunHøySatsMedBarn(fom));
 
         assertThatHtml(genererVedtaksbrev(behandling.getId()).dokument().html())
-            .asPlainTextContains("i barnetillegg. " + VedtaksbrevVerifikasjon.beregningHjemmelsetning("12") + "Meld fra til oss");
+            .asPlainTextContains("i barnetillegg.")
+            .asPlainTextContains(VedtaksbrevVerifikasjon.beregningHjemmelsetning("12") + "Meld fra til oss");
+    }
+
+    @DisplayName("Periode over satsøkning viser gammel sats og informerer om ny sats")
+    @Test
+    void barnetilleggSatsøkningMedEttBarn() {
+        var fom = LocalDate.of(2026, 12, 1);
+        var behandling = lagScenario(AktivitetspengerFørstegangsbehandlingScenarioer.innvilgetKunHøySatsMedBarn(fom));
+
+        assertThatHtml(genererVedtaksbrev(behandling.getId()).dokument().html())
+            .asPlainTextContains("Fordi du har ett barn, får du i tillegg 38 kroner per dag i barnetillegg.")
+            .asPlainTextContains("Fra og med 1. januar 2027 er barnetillegget 39 kroner per dag.");
+    }
+
+    @DisplayName("Periode helt i 2027 viser ny sats uten setning om senere økning")
+    @Test
+    void ingenSatsøkningUtenEndring() {
+        var fom = LocalDate.of(2027, 1, 1);
+        var behandling = lagScenario(AktivitetspengerFørstegangsbehandlingScenarioer.innvilgetKunHøySatsMedBarn(fom));
+
+        assertThatHtml(genererVedtaksbrev(behandling.getId()).dokument().html())
+            .asPlainTextContains("Fordi du har ett barn, får du i tillegg 39 kroner per dag i barnetillegg.")
+            .asPlainTextNotContains("er barnetillegget");
     }
 
     @DisplayName("Førstegangsinnvilgelse med besteberegning og barnetillegg viser § 11 første ledd og § 12 tredje ledd")
@@ -225,7 +249,8 @@ class FørstegangsInnvilgelseTest extends AbstractAktivitetspengerVedtaksbrevInn
         var behandling = lagScenario(AktivitetspengerFørstegangsbehandlingScenarioer.innvilgetKunHøySatsMedBesteberegningOgBarn(fom));
 
         assertThatHtml(genererVedtaksbrev(behandling.getId()).dokument().html())
-            .asPlainTextContains("i barnetillegg. " + VedtaksbrevVerifikasjon.beregningHjemmelsetning("11 første ledd og § 12 tredje ledd") + "Meld fra til oss");
+            .asPlainTextContains("i barnetillegg.")
+            .asPlainTextContains(VedtaksbrevVerifikasjon.beregningHjemmelsetning("11 første ledd og § 12 tredje ledd") + "Meld fra til oss");
     }
 
     @DisplayName("Førstegangsinnvilgelse med besteberegning før 25 år, minstesats etter og barnetillegg viser § 11 første ledd og § 12")
@@ -235,7 +260,8 @@ class FørstegangsInnvilgelseTest extends AbstractAktivitetspengerVedtaksbrevInn
         var behandling = lagScenario(AktivitetspengerFørstegangsbehandlingScenarioer.innvilget24ÅrBle25ÅrLavSatsMedBesteberegningOgBarn(fom));
 
         assertThatHtml(genererVedtaksbrev(behandling.getId()).dokument().html())
-            .asPlainTextContains("i barnetillegg. " + VedtaksbrevVerifikasjon.beregningHjemmelsetning("11 første ledd og § 12") + "Meld fra til oss");
+            .asPlainTextContains("i barnetillegg.")
+            .asPlainTextContains(VedtaksbrevVerifikasjon.beregningHjemmelsetning("11 første ledd og § 12") + "Meld fra til oss");
     }
 
     @DisplayName("Førstegangsinnvilgelse der søker fyller 25 år og besteberegningen er høyere enn høy minstesats, sier ikke at søker får mer penger")
