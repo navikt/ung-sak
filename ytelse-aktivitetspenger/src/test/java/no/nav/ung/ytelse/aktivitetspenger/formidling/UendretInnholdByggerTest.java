@@ -1,8 +1,12 @@
 package no.nav.ung.ytelse.aktivitetspenger.formidling;
 
+import no.nav.fpsak.tidsserie.LocalDateTimeline;
+import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.behandling.BehandlingDel;
 import no.nav.ung.kodeverk.formidling.TemplateType;
 import no.nav.ung.kodeverk.vilkår.*;
+import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
+import no.nav.ung.sak.trigger.Trigger;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.formidling.GenerertBrev;
 import no.nav.ung.sak.typer.Periode;
@@ -10,14 +14,19 @@ import no.nav.ung.ytelse.aktivitetspenger.formidling.scenarioer.Aktivitetspenger
 import no.nav.ung.ytelse.aktivitetspenger.formidling.scenarioer.AktivitetspengerUendretScenarioer;
 import no.nav.ung.ytelse.aktivitetspenger.testdata.AktivitetspengerTestScenario;
 import no.nav.ung.ytelse.aktivitetspenger.testdata.BostedsAvklaringTestData;
+import no.nav.ung.ytelse.aktivitetspenger.testdata.InngangsvilkårVurderingTestData;
 import no.nav.ung.ytelse.aktivitetspenger.testdata.VilkårsavklaringTestData;
+import no.nav.ung.ytelse.aktivitetspenger.testdata.VilkårUtfall;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Set;
 
 import static no.nav.ung.ytelse.aktivitetspenger.formidling.HtmlAssert.assertThatHtml;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class UendretInnholdByggerTest extends AbstractAktivitetspengerVedtaksbrevInnholdByggerTest {
 
@@ -84,7 +93,7 @@ class UendretInnholdByggerTest extends AbstractAktivitetspengerVedtaksbrevInnhol
         assertUendretBrev(genererVedtaksbrev(lagUendretScenario(scenario).getId()));
     }
 
-    @DisplayName("Uendret vedtak krever ikke fritekst fra saksbehandler")
+    @DisplayName("Uendret vedtak kan være uten fritekst fra saksbehandler")
     @Test
     void uendretUtenFritekst() {
         var scenario = AktivitetspengerUendretScenarioer.uendretScenario(
@@ -93,7 +102,66 @@ class UendretInnholdByggerTest extends AbstractAktivitetspengerVedtaksbrevInnhol
             null
         );
 
-        assertUendretBrev(genererVedtaksbrev(lagUendretScenario(scenario).getId()));
+        var generertBrev = genererVedtaksbrev(lagUendretScenario(scenario).getId());
+
+        assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_UENDRET);
+        assertThatHtml(generertBrev.dokument().html())
+            .containsHtmlSubSequenceOnce(
+                "<h1>Nav har ikke endret aktivitetspengene dine</h1>",
+                "<p>Vi har vurdert saken din og kommet frem til at du fyller vilkårene og fortsatt får aktivitetspenger.</p>",
+                "<span class=\"ikke-bryt\">§§ 2–8</span>.</p>",
+                "<h2>Du må melde fra om endringer</h2>"
+            )
+            .asPlainTextNotContains("Hvorfor får du fortsatt aktivitetspenger?");
+    }
+
+    @DisplayName("Uendret vedtak feiler når vilkårsavklaringer har ulik fritekst")
+    @Test
+    void uendretMedFlereVilkårsavklaringerMedFritekst() {
+        var periode = vurdertPeriode(FOM);
+        var scenario = AktivitetspengerUendretScenarioer.uendretScenarioBuilder(
+                FOM,
+                BostedsAvklaringTestData.opphør(periode, BostedsvilkårIkkeOppfyltÅrsak.IKKE_BOSATTADRESSE_I_TRONDHEIM),
+                FRITEKST
+            )
+            .medInngangsvilkårVurderinger(InngangsvilkårVurderingTestData.builder()
+                .medBostedsvilkårResultat(periode, true, null, FRITEKST)
+                .medBistandsvilkårResultat(periode, true, null, "Du har fortsatt behov for hjelp fra Nav.")
+                .build())
+            .medVilkår(VilkårType.BISTANDSVILKÅR, new LocalDateTimeline<>(
+                periode.getFom(), periode.getTom(), VilkårUtfall.oppfylt()))
+            .medVilkårsavklaringer(VilkårType.BISTANDSVILKÅR, List.of(VilkårsavklaringTestData.opphør(
+                periode,
+                BistandsvilkårIkkeOppfyltÅrsak.KOMMET_I_ARBEID,
+                BistandsavklaringKildeType.BRUKER)))
+            .medTriggere(Set.of(
+                new Trigger(BehandlingÅrsakType.ENDRET_BOSTED, DatoIntervallEntitet.fraOgMedTilOgMed(periode.getFom(), periode.getTom())),
+                new Trigger(BehandlingÅrsakType.ENDRET_BISTANDSBEHOV, DatoIntervallEntitet.fraOgMedTilOgMed(periode.getFom(), periode.getTom()))))
+            .build();
+
+        assertThatThrownBy(() -> genererVedtaksbrev(lagUendretScenario(scenario).getId()))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("forventer kun én fritekst fra vilkårsavklaringene");
+    }
+
+    @DisplayName("Fritekst i uendret vedtak støtter markdown")
+    @Test
+    void uendretMedMarkdownFritekst() {
+        var fritekst = "**Viktig:**\n\n- Du oppfyller fortsatt bostedsvilkåret.";
+        var scenario = AktivitetspengerUendretScenarioer.uendretScenario(
+            FOM,
+            BostedsAvklaringTestData.opphør(vurdertPeriode(FOM), BostedsvilkårIkkeOppfyltÅrsak.IKKE_BOSATTADRESSE_I_TRONDHEIM),
+            fritekst
+        );
+
+        var generertBrev = genererVedtaksbrev(lagUendretScenario(scenario).getId());
+
+        assertThatHtml(generertBrev.dokument().html())
+            .containsHtmlSubSequenceOnce(
+                "<strong>Viktig:</strong>",
+                "<ul>",
+                "<li>Du oppfyller fortsatt bostedsvilkåret.</li>"
+            );
     }
 
     @DisplayName("Maksdato er siste dag før en avkortet periode")
@@ -105,7 +173,8 @@ class UendretInnholdByggerTest extends AbstractAktivitetspengerVedtaksbrevInnhol
             VilkårsavklaringTestData.opphør(vurdertPeriode(FOM),
                 BistandsvilkårIkkeOppfyltÅrsak.KOMMET_I_ARBEID,
                 BistandsavklaringKildeType.BRUKER),
-            avkortetFom
+            avkortetFom,
+            FRITEKST
         );
 
         assertUendretBrev(genererVedtaksbrev(lagUendretScenario(scenario).getId()));
@@ -118,7 +187,8 @@ class UendretInnholdByggerTest extends AbstractAktivitetspengerVedtaksbrevInnhol
             FOM,
             VilkårsavklaringTestData.opphør(kortVurdertPeriode(FOM),
                 BistandsvilkårIkkeOppfyltÅrsak.KOMMET_I_ARBEID,
-                BistandsavklaringKildeType.BRUKER)
+                BistandsavklaringKildeType.BRUKER),
+            FRITEKST
         );
 
         assertUendretBrev(genererVedtaksbrev(lagUendretScenario(scenario).getId()));
@@ -133,7 +203,8 @@ class UendretInnholdByggerTest extends AbstractAktivitetspengerVedtaksbrevInnhol
             VilkårsavklaringTestData.opphør(kortVurdertPeriode(FOM),
                 BistandsvilkårIkkeOppfyltÅrsak.KOMMET_I_ARBEID,
                 BistandsavklaringKildeType.BRUKER),
-            avkortetFom
+            avkortetFom,
+            FRITEKST
         );
 
         assertUendretBrev(genererVedtaksbrev(lagUendretScenario(scenario).getId()));
@@ -145,11 +216,10 @@ class UendretInnholdByggerTest extends AbstractAktivitetspengerVedtaksbrevInnhol
             .containsHtmlSubSequenceOnce(
                 "<h1>Nav har ikke endret aktivitetspengene dine</h1>",
                 "<p>Vi har vurdert saken din og kommet frem til at du fyller vilkårene og fortsatt får aktivitetspenger.</p>",
+                FRITEKST,
                 "<span class=\"ikke-bryt\">§§ 2–8</span>.</p>",
                 "<h2>Du må melde fra om endringer</h2>"
             )
-            .asPlainTextNotContains(FRITEKST)
-            .asPlainTextNotContains("Hvorfor får du aktivitetspenger?")
             .asPlainTextNotContains("arbeidsinntekt");
     }
 

@@ -2,6 +2,7 @@ package no.nav.ung.sak.etterlysning;
 
 import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Inject;
+import no.nav.fpsak.tidsserie.LocalDateSegment;
 import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.ung.kodeverk.varsel.EtterlysningStatus;
 import no.nav.ung.kodeverk.varsel.EtterlysningType;
@@ -44,6 +45,19 @@ public class EtterlysningTjeneste {
             .orElse(LocalDateTimeline.empty());
     }
 
+    public List<EtterlysningData> hentGyldigeEtterlysninger(Long behandlingId, EtterlysningType type) {
+        return etterlysningOgUttalelseTjeneste.hentEtterlysningerOgUttalelser(behandlingId, type).stream()
+            .filter(it -> it.status() != EtterlysningStatus.AVBRUTT && it.status() != EtterlysningStatus.SKAL_AVBRYTES)
+            .toList();
+    }
+
+    public LocalDateTimeline<List<EtterlysningData>> hentGyldigeEtterlysningTidslinje(Long behandlingId, EtterlysningType type) {
+        return LocalDateTimeline.buildGroupOverlappingSegments(
+            hentGyldigeEtterlysninger(behandlingId, type).stream()
+                .map(e -> new LocalDateSegment<>(e.periode().getFomDato(), e.periode().getTomDato(), e))
+                .toList());
+    }
+
     /**
      * Henter gjeldende etterlysninger for en behandling og fagsak. Sjekker både VENTER, UTLØPT og MOTTATT_SVAR statuser.
      * Gjeldende etterlysning er den som ble opprettet sist for en periode dersom den ikke er koblet til en uttalelse (statuser VENTER eller UTLØPT)
@@ -58,7 +72,7 @@ public class EtterlysningTjeneste {
         Long behandlingId,
         Long fagsakId,
         EtterlysningType type) {
-        final var etterlysninger = etterlysningOgUttalelseTjeneste.hentEtterlysningerOgUttalelser(behandlingId, type).stream().filter(it -> !it.status().equals(EtterlysningStatus.AVBRUTT) && !it.status().equals(EtterlysningStatus.SKAL_AVBRYTES)).toList();
+        final var etterlysninger = hentGyldigeEtterlysninger(behandlingId, type);
         log.info("Fant {} etterlysninger for behandlingId={} og fagsakId={} av type {}", etterlysninger.size(), behandlingId, fagsakId, type);
         final var journalpostIder = etterlysninger.stream().filter(it -> it.uttalelseData() != null).map(it -> it.uttalelseData().svarJournalpostId()).collect(Collectors.toSet());
         final var mottattDokumenter = mottatteDokumentRepository.hentMottatteDokument(fagsakId, journalpostIder);

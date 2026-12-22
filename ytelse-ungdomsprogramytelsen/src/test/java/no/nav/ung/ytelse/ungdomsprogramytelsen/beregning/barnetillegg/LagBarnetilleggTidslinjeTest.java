@@ -18,8 +18,10 @@ class LagBarnetilleggTidslinjeTest {
     public static final int BARNETILLEGG_SATS_1 = 36;
     public static final int BARNETILLEGG_SATS_2 = 37;
     public static final int BARNETILLEGG_SATS_3 = 38;
+    public static final int BARNETILLEGG_SATS_4 = 39;
     public static final LocalDate ENDRET_SATS_DATO_1 = LocalDate.of(2025, 1, 1);
     public static final LocalDate ENDRET_SATS_DATO_2 = LocalDate.of(2026, 1, 14);
+    public static final LocalDate ENDRET_SATS_DATO_3 = LocalDate.of(2027, 1, 1);
 
 
     @Test
@@ -44,7 +46,8 @@ class LagBarnetilleggTidslinjeTest {
             new LocalDateSegment<>(fødselsdato2, dødsdato2, new Barnetillegg(BARNETILLEGG_SATS_1, 1)),
             new LocalDateSegment<>(fødselsdato3, ENDRET_SATS_DATO_1.minusDays(1), new Barnetillegg(BARNETILLEGG_SATS_1, 1)),
             new LocalDateSegment<>(ENDRET_SATS_DATO_1, ENDRET_SATS_DATO_2.minusDays(1), new Barnetillegg(BARNETILLEGG_SATS_2, 1)),
-            new LocalDateSegment<>(ENDRET_SATS_DATO_2, TIDENES_ENDE, new Barnetillegg(BARNETILLEGG_SATS_3, 1))));
+            new LocalDateSegment<>(ENDRET_SATS_DATO_2, ENDRET_SATS_DATO_3.minusDays(1), new Barnetillegg(BARNETILLEGG_SATS_3, 1)),
+            new LocalDateSegment<>(ENDRET_SATS_DATO_3, TIDENES_ENDE, new Barnetillegg(BARNETILLEGG_SATS_4, 1))));
 
         assertThat(resultat.barnetilleggTidslinje()).isEqualTo(forventetResultat);
     }
@@ -68,7 +71,8 @@ class LagBarnetilleggTidslinjeTest {
             new LocalDateSegment<>(fødselsdato2, fødselsdato3.minusDays(1), new Barnetillegg(BARNETILLEGG_SATS_1 * 2, 2)),
             new LocalDateSegment<>(fødselsdato3, ENDRET_SATS_DATO_1.minusDays(1), new Barnetillegg(BARNETILLEGG_SATS_1 * 3, 3)),
             new LocalDateSegment<>(ENDRET_SATS_DATO_1, ENDRET_SATS_DATO_2.minusDays(1), new Barnetillegg(BARNETILLEGG_SATS_2 * 3, 3)),
-            new LocalDateSegment<>(ENDRET_SATS_DATO_2, TIDENES_ENDE, new Barnetillegg(BARNETILLEGG_SATS_3* 3, 3))
+            new LocalDateSegment<>(ENDRET_SATS_DATO_2, ENDRET_SATS_DATO_3.minusDays(1), new Barnetillegg(BARNETILLEGG_SATS_3 * 3, 3)),
+            new LocalDateSegment<>(ENDRET_SATS_DATO_3, TIDENES_ENDE, new Barnetillegg(BARNETILLEGG_SATS_4 * 3, 3))
         ));
 
         assertThat(resultat.barnetilleggTidslinje()).isEqualTo(forventetResultat);
@@ -130,9 +134,37 @@ class LagBarnetilleggTidslinjeTest {
         var forventetResultat = new LocalDateTimeline<>(List.of(
             new LocalDateSegment<>(fødselsdato1, ENDRET_SATS_DATO_1.minusDays(1), new Barnetillegg(BARNETILLEGG_SATS_1, 1)),
             new LocalDateSegment<>(ENDRET_SATS_DATO_1, ENDRET_SATS_DATO_2.minusDays(1), new Barnetillegg(BARNETILLEGG_SATS_2, 1)),
-            new LocalDateSegment<>(ENDRET_SATS_DATO_2, TIDENES_ENDE, new Barnetillegg(BARNETILLEGG_SATS_3, 1)))
+            new LocalDateSegment<>(ENDRET_SATS_DATO_2, ENDRET_SATS_DATO_3.minusDays(1), new Barnetillegg(BARNETILLEGG_SATS_3, 1)),
+            new LocalDateSegment<>(ENDRET_SATS_DATO_3, TIDENES_ENDE, new Barnetillegg(BARNETILLEGG_SATS_4, 1)))
         );
 
+        assertThat(resultat.barnetilleggTidslinje()).isEqualTo(forventetResultat);
+    }
+
+    @Test
+    void skal_få_ny_sats_fra_fødselsdato() {
+        var fødselsdato = ENDRET_SATS_DATO_3;
+        var fødselOgDødInfos = List.of(new FødselOgDødInfo(AktørId.dummy(), fødselsdato, null));
+
+        var resultat = LagBarnetilleggTidslinje.beregnBarnetillegg(fødselOgDødInfos);
+
+        var forventetResultat = new LocalDateTimeline<>(List.of(
+            new LocalDateSegment<>(fødselsdato, TIDENES_ENDE, new Barnetillegg(BARNETILLEGG_SATS_4, 1))));
+        assertThat(resultat.barnetilleggTidslinje()).isEqualTo(forventetResultat);
+    }
+
+    @Test
+    void skal_ikke_få_ny_sats_etter_dødsdato() {
+        var fødselsdato = LocalDate.of(2020, 1, 1);
+        var dødsdato = ENDRET_SATS_DATO_3.minusDays(1);
+        var fødselOgDødInfos = List.of(new FødselOgDødInfo(AktørId.dummy(), fødselsdato, dødsdato));
+
+        var resultat = LagBarnetilleggTidslinje.beregnBarnetillegg(fødselOgDødInfos);
+
+        var forventetResultat = new LocalDateTimeline<>(List.of(
+            new LocalDateSegment<>(fødselsdato, ENDRET_SATS_DATO_1.minusDays(1), new Barnetillegg(BARNETILLEGG_SATS_1, 1)),
+            new LocalDateSegment<>(ENDRET_SATS_DATO_1, ENDRET_SATS_DATO_2.minusDays(1), new Barnetillegg(BARNETILLEGG_SATS_2, 1)),
+            new LocalDateSegment<>(ENDRET_SATS_DATO_2, dødsdato, new Barnetillegg(BARNETILLEGG_SATS_3, 1))));
         assertThat(resultat.barnetilleggTidslinje()).isEqualTo(forventetResultat);
     }
 

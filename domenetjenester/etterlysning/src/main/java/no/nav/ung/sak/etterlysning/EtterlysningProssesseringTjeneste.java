@@ -9,9 +9,6 @@ import no.nav.ung.kodeverk.varsel.EtterlysningType;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.etterlysning.Etterlysning;
 import no.nav.ung.sak.behandlingslager.etterlysning.EtterlysningRepository;
-import no.nav.ung.sak.typer.AktørId;
-
-import java.util.List;
 
 @ApplicationScoped
 public class EtterlysningProssesseringTjeneste {
@@ -20,6 +17,7 @@ public class EtterlysningProssesseringTjeneste {
     private OpprettOppgaveTjeneste opprettOppgaveTjeneste;
     private UngBrukerdialogOppgaveKlient oppgaveKlient;
     private ProsessTaskTjeneste prosessTaskTjeneste;
+    private VilkårsavklaringPåVentTjeneste vilkårsavklaringPåVentTjeneste;
 
     public EtterlysningProssesseringTjeneste() {
         // CDI
@@ -29,25 +27,26 @@ public class EtterlysningProssesseringTjeneste {
     public EtterlysningProssesseringTjeneste(EtterlysningRepository etterlysningRepository,
                                              OpprettOppgaveTjeneste opprettOppgaveTjeneste,
                                              UngBrukerdialogOppgaveKlient oppgaveKlient,
-                                             ProsessTaskTjeneste prosessTaskTjeneste) {
+                                             ProsessTaskTjeneste prosessTaskTjeneste,
+                                             VilkårsavklaringPåVentTjeneste vilkårsavklaringPåVentTjeneste) {
         this.etterlysningRepository = etterlysningRepository;
         this.opprettOppgaveTjeneste = opprettOppgaveTjeneste;
         this.oppgaveKlient = oppgaveKlient;
         this.prosessTaskTjeneste = prosessTaskTjeneste;
+        this.vilkårsavklaringPåVentTjeneste = vilkårsavklaringPåVentTjeneste;
     }
 
     public void settTilUtløpt(Behandling behandling) {
         final var etterlysninger = etterlysningRepository.hentUtløpteEtterlysningerSomVenterPåSvar(behandling.getId());
+        etterlysninger.stream()
+            .map(Etterlysning::getType)
+            .distinct()
+            .forEach(type -> vilkårsavklaringPåVentTjeneste.lukkÅpentFaktaaksjonspunkt(behandling, type));
 
-        settEttelysningerUtløpt(etterlysninger, behandling.getAktørId());
-    }
-
-    public void settEttelysningerUtløpt(List<Etterlysning> etterlysninger, AktørId aktørId) {
         etterlysninger.forEach(e -> {
-            oppgaveKlient.oppgaveUtløpt(new OppgaveRequest(new no.nav.ung.brukerdialog.typer.AktørId(aktørId.getAktørId()), e.getEksternReferanse()));
+            oppgaveKlient.oppgaveUtløpt(new OppgaveRequest(new no.nav.ung.brukerdialog.typer.AktørId(behandling.getAktørId().getAktørId()), e.getEksternReferanse()));
             e.utløpt();
         });
-
         etterlysningRepository.lagre(etterlysninger);
     }
 

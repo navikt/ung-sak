@@ -305,7 +305,7 @@ spec:
       value: "true"
     - name: AKTIVITETSPENGER_MIKROFRONTEND_ENABLED
       value: "true"
-    - name: STONADSTATISTIKK_AKTIVITETSPENGER_ENABLED
+    - name: PAPIRSOKNAD_AKTIVITETSPENGER_ENABLED
       value: "true"
 
       # Konfigurasjoner

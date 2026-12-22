@@ -90,6 +90,17 @@
 - `YtelseRequest` har `@StandardAbacAttributt(FNR)` og endepunktene bruker `AbacAttributtSupplier`, selv om `EKSTERN_SYSTEM` bare vurderes på token og ikke bruker attributtene. Da får requesten personsjekk hvis den gjenbrukes i et endepunkt for innloggede brukere. `RestApiAbacTest` sjekker ikke hvilken supplier som brukes.
 - Varsling av andre ytelser ved endring kommer senere. Logg aldri fnr/aktørId, bare saksnummer og antall.
 
+## Domain Notes: Papirsøknad om aktivitetspenger (TSFF-3529)
+- Minimumsløsning for å registrere papirsøknader om aktivitetspenger via Swagger. `AktivitetspengerPapirSøknadRestTjeneste` (`/papir/aktivitetspenger`) har tre endepunkter: visning av den skannede originalen, kall 1 (journalfør originalen mot en AVP-sak for ikke-digital bruker) og kall 2 (registrer søknaden). Kjernen er `AktivitetspengerPapirsøknadTjeneste` (`ytelse-aktivitetspenger`, pakke `papirsøknad`). Den har ingen tilgangslogikk, slik at en frontend senere kan bruke den med egne endepunkter (`FAGSAK CREATE`).
+- Tilgang: `DRIFT` med `FNR` og `YTELSETYPE=AKTIVITETSPENGER` på DTO-ene. Saksbehandlerrollen kan ikke kombineres med veilederrollen, og direktoratet har bare drift og veileder, så `FAGSAK CREATE` ville stengt dem ute. Med fnr som attributt sjekker sif-abac-pdp både drift-rollen og tilgangen til personen (adressebeskyttelse og skjerming). sif-abac-pdp ser ikke på handlingen for `DRIFT`, så `CREATE` går gjennom. Kallene mot SAF og dokarkiv bruker den innloggedes token, så den som betjener endepunktene må ha tematilgang til AVP.
+- Kall 2 lager k9-format `Aktivitetspenger` og en journalpost med brevkode NAV 25-13.01, tema AVP, kanal `NAV_NO` og JSON som ORIGINAL-variant. Fordel og mottaket behandler den som en digital søknad. `utenlandsopphold` må være et tomt objekt, ikke null, ellers får `AktivitetspengerSøknadPersisterer` NPE.
+- Bare de fem opplysningene på papirskjemaet registreres: fnr, bor i Trondheim, bodd i Norge, jobbet utenfor Norge og søknadsdato. Den eneste gyldige kombinasjonen er bodd i Norge = ja og jobbet utenfor Norge = nei, fordi andre kombinasjoner krever utenlandsopphold i k9-format. De avvises med 400. Søknadsdatoen brukes som både `søknadsperiodeFom` og `mottattDato`.
+- Dobbel registrering: `eksternReferanseId` er `<Porten-saksnummer>-<journalpostId for originalen>`. dokarkiv svarer 409 på duplikater. `OidcRestClient` kaster da `HttpStatuskodeException` og forkaster svaret, så 409 fanges i tjenesten. Registreres den samme originalen med to ulike Porten-referanser, blir det to søknader. Det er godtatt.
+- `PapirsøknadJournalpostKontroll` sjekker originalen før den vises, journalføres eller kobles til en søknad. Bruker på journalposten må være søkeren. Originalen må være inngående med status `MOTTATT`, eller allerede journalført mot den samme saken (da kan kall 1 kjøres på nytt). Før kall 2 må den være journalført mot saken. `TilJournalføringTjeneste` overskriver bruker uten å sjekke, så kontrollen må kjøre før journalføringen.
+- Toggle `PAPIRSOKNAD_AKTIVITETSPENGER_ENABLED` (av som standard) styrer kall 1 og 2. Når den er av, svarer de 404. Visningen har ingen toggle. Slå toggelen av i deploy-filene når endepunktene ikke trengs lenger.
+- Kjente hull: Søknaden registreres ikke hos ung-brukerdialog-api, så bruker kan sende en digital søknad i tillegg. Vilkårsvarslingen sjekker ikke `erIkkeDigitalBruker`. Fordel lager en journalføringsoppgave i Gosys for den skannede originalen. Den lukkes ikke når kall 1 journalfører originalen, og må lukkes manuelt.
+- Logg aldri fnr, og ha aldri fnr i feilmeldinger i svarene. Valideringsmeldingene i DTO-ene skal ikke bruke `${validatedValue}`.
+
 ## Tech Stack
 - Java 25 (hovedkodebase)
 - Java 21 (`kodeverk` og `kontrakt`)
@@ -123,6 +134,13 @@ dev/generate-openapi-ts-client.sh
 - Bruk `Range<LocalDate>` med `@Type(PostgreSQLRangeType.class)` og `columnDefinition = "daterange"` for perioder i JPA-entiteter.
 - I nye Flyway-migreringer skal SQL skrives med lowercase. Eksisterende migreringer trenger ikke omskrives kun for casing.
 - Ved endringer for forlenget periode: oppdater baade hendelser, grunnlagsmodell (`UngdomsprogramMaksPeriode`), startpunktutledning og brev/API i samme leveranse.
+
+### Lagrede kodeverdier
+- Før du fjerner en kodeverdi eller endrer lagringskoden, spor hvordan verdien lagres og leses. Sjekk særlig JPA `AttributeConverter`, inkludert `@Convert` og `@Converter(autoApply = true)`, samt `@Enumerated` og andre kodeverksoppslag.
+- Vurder eksisterende data i alle berørte tabeller og kolonner, også historiske og inaktive rader. At koden ikke lenger skriver verdien, eller at tester passerer med nye data, viser ikke at databasen er fri for den.
+- Dokumenter vurderingen i PR-beskrivelsen: gammel og eventuell ny lagringskode, berørte tabeller/kolonner, og om data må migreres. Begrunn det konkret hvis migrering ikke er nødvendig. Skill mellom omnavning av en Java-konstant og endring av verdien som faktisk lagres, for eksempel `getKode()` kontra `EnumType.STRING`.
+- Hvis eksisterende data blir uleselige eller får endret betydning, legg ved en ny Flyway-migrering eller behold eksplisitt lesestøtte for gammel kode. Vurder kompatibilitet under deployment og rollback. Verifiser lesing av gamle verdier og eventuell migrering med relevante tester.
+- Ikke fjern lesestøtten uten en dokumentert migreringsvurdering. Er datatilstanden ukjent, oppgi hva som må avklares før merge.
 
 ## Boundaries
 ### Always

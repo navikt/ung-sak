@@ -18,6 +18,7 @@ public class BarnetilleggSatsTidslinje {
         List.of(
             new LocalDateSegment<>(TIDENES_BEGYNNELSE, LocalDate.of(2024, 12, 31), BigDecimal.valueOf(36)),
             new LocalDateSegment<>(LocalDate.of(2025, 1, 1), LocalDate.of(2026, 1, 13), BigDecimal.valueOf(37)),
-            new LocalDateSegment<>(LocalDate.of(2026, 1, 14), TIDENES_ENDE, BigDecimal.valueOf(38))
+            new LocalDateSegment<>(LocalDate.of(2026, 1, 14), LocalDate.of(2026, 12, 31), BigDecimal.valueOf(38)),
+            new LocalDateSegment<>(LocalDate.of(2027, 1, 1), TIDENES_ENDE, BigDecimal.valueOf(39))
         ));
 }

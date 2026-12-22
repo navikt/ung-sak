@@ -134,6 +134,15 @@ public class PdpRequestBuilderTest {
     }
 
     @Test
+    public void skal_ta_med_fnr_i_auditloggen() {
+        AbacAttributtSamling attributter = byggAbacAttributtSamling();
+        attributter.leggTil(AbacDataAttributter.opprett().leggTil(StandardAbacAttributtType.FNR, PERSON_0));
+
+        UngSakPdpRequest request = (UngSakPdpRequest) requestBuilder.lagPdpRequest(attributter);
+        assertThat(request.getBerørtePersonerForAuditlogg().fødselsnumre()).containsOnly(new Fnr(PERSON_0));
+    }
+
+    @Test
     public void skal_ta_inn_aksjonspunkt_id_og_sende_videre_aksjonspunkt_typer() {
         AbacAttributtSamling attributter = byggAbacAttributtSamling();
         attributter.leggTil(AbacDataAttributter.opprett()

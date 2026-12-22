@@ -280,6 +280,22 @@ class FørstegangsInnvilgelseTest extends AbstractUngdomsytelseVedtaksbrevInnhol
 
     }
 
+    @Test
+    void barnetilleggMedSatsendringInnenEnMåned() {
+        var scenario = FørstegangsbehandlingScenarioer.innvilget19årMedBarn15DagerEtterStartdato(
+            LocalDate.of(2025, 12, 20)
+        );
+
+        var brevtekst = genererVedtaksbrev(lagScenario(scenario).getId()).dokument().html();
+
+        assertThatHtml(brevtekst).asPlainTextContains(
+            "får du i tillegg 37 kroner per dag i barnetillegg."
+        );
+        assertThatHtml(brevtekst).asPlainTextContains(
+            "Fra og med 14. januar 2026 er barnetillegget 38 kroner per dag."
+        );
+    }
+
     @DisplayName("Innvilgelsesbrev med alle kombinasjoner: barnefødsel, barnedødsfall, overgang 25 år, etterbetaling. Sjekker om alt kommer i riktig rekkefølge")
     @Test
     void medAlleKombinasjoner() {
