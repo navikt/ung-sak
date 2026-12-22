@@ -89,8 +89,19 @@ public class MigrerForutgåendeMedlemskapTilGrunnlagTask implements ProsessTaskH
     @Override
     public void doTask(ProsessTaskData prosessTaskData) {
         var behandlingIder = finnBehandlingerMedVurdertMedlemskap();
+        var feilede = new ArrayList<Long>();
         log.info("Fant {} behandlinger med vurdert forutgående medlemskap", behandlingIder.size());
-        behandlingIder.forEach(this::migrer);
+        for (Long bid : behandlingIder) {
+            try {
+                migrer(bid);
+            } catch (IllegalStateException e) {
+                log.warn("Feil ved migrering av forutgående medlemskap for behandling {}. Fortsetter på neste", bid, e);
+                feilede.add(bid);
+            }
+        }
+        if (!feilede.isEmpty()) {
+            log.warn("Migrering av forutgående medlemskap feilet for {} behandlinger: {}", feilede.size(), feilede);
+        }
     }
 
     private List<Long> finnBehandlingerMedVurdertMedlemskap() {
@@ -174,7 +185,7 @@ public class MigrerForutgåendeMedlemskapTilGrunnlagTask implements ProsessTaskH
 
     // Vilkårsperiodene i en revurdering er kopiert fra originalbehandlingen, så aksjonspunktet kan ligge der.
     // Prod har 20.12.2026 høyst ett utført 5301 per fagsak, så det er entydig hvem som vurderte.
-    // En åpen behandling der 5301 er åpnet igjen etter tilbakehopp eller retur fra beslutter, feiler, og hele kjøringen rulles tilbake.
+    // En behandling uten nøyaktig ett utført 5301 i kjeden blir hoppet over og logget, f.eks. etter ny vurdering i en revurdering.
     private Aksjonspunkt finnUtførtMedlemskapAksjonspunkt(Behandling behandling, VilkårPeriode periode) {
         var utførte = new ArrayList<Aksjonspunkt>();
         var gjeldende = behandling;
