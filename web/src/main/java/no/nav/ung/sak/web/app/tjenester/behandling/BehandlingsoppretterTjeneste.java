@@ -11,6 +11,7 @@ import no.nav.k9.felles.feil.deklarasjon.FunksjonellFeil;
 import no.nav.ung.kodeverk.behandling.BehandlingDel;
 import no.nav.ung.kodeverk.behandling.BehandlingType;
 import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
+import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.kodeverk.historikk.HistorikkAktør;
 import no.nav.ung.kodeverk.produksjonsstyring.OrganisasjonsEnhet;
 import no.nav.ung.sak.behandling.revurdering.RevurderingFeil;
@@ -106,9 +107,9 @@ public class BehandlingsoppretterTjeneste {
             : revurderingTjeneste.opprettAutomatiskRevurdering(origBehandling, behandlingÅrsakType);
     }
 
-    private Optional<DatoIntervallEntitet> finnStandardperiodeForÅrsak(Fagsak fagsak,
-                                                                       BehandlingÅrsakType behandlingÅrsakType,
-                                                                       Optional<DatoIntervallEntitet> periode) {
+    public Optional<DatoIntervallEntitet> finnStandardperiodeForÅrsak(Fagsak fagsak,
+                                                                      BehandlingÅrsakType behandlingÅrsakType,
+                                                                      Optional<DatoIntervallEntitet> periode) {
         if (periode.isPresent()) {
             return periode;
         }
@@ -159,6 +160,23 @@ public class BehandlingsoppretterTjeneste {
             default:
                 return false;
         }
+    }
+
+    public boolean kanOppretteRevurderingPåÅpenBehandling(Behandling behandling, BehandlingÅrsakType årsak) {
+        if (behandling.erSaksbehandlingAvsluttet() || !behandling.erYtelseBehandling()) {
+            return false;
+        }
+        var fagsak = behandling.getFagsak();
+        if (fagsak.getYtelseType() != FagsakYtelseType.AKTIVITETSPENGER
+            || årsak != BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP) {
+            return false;
+        }
+        var åpneYtelsesbehandlinger = behandlingRepository.hentÅpneBehandlingerForFagsakId(
+            fagsak.getId(), BehandlingType.FØRSTEGANGSSØKNAD, BehandlingType.REVURDERING);
+        var erBehandlingenSomOppdateres = åpneYtelsesbehandlinger.size() == 1
+            && åpneYtelsesbehandlinger.get(0).getId().equals(behandling.getId());
+        return erBehandlingenSomOppdateres
+            && finnStandardperiodeForÅrsak(fagsak, årsak, Optional.empty()).isPresent();
     }
 
     public List<ÅrsakOgPerioderDto> finnGyldigeVurderingsperioderPrÅrsak(Fagsak fagsak) {

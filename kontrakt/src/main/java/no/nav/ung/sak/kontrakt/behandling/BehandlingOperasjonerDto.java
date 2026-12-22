@@ -41,6 +41,9 @@ public class BehandlingOperasjonerDto {
     @JsonProperty(value = "behandlingKanSendeMelding")
     private boolean behandlingKanSendeMelding;
 
+    @JsonProperty(value = "behandlingKanVurdereForutgaendeMedlemskapPaaNytt")
+    private boolean behandlingKanVurdereForutgaendeMedlemskapPaaNytt;
+
     @JsonProperty(value = "behandlingFraBeslutter")
     private boolean behandlingFraBeslutter;
 
@@ -80,6 +83,10 @@ public class BehandlingOperasjonerDto {
 
     public boolean isBehandlingKanSendeMelding() {
         return behandlingKanSendeMelding;
+    }
+
+    public boolean isBehandlingKanVurdereForutgaendeMedlemskapPaaNytt() {
+        return behandlingKanVurdereForutgaendeMedlemskapPaaNytt;
     }
 
     public boolean isBehandlingFraBeslutter() {
@@ -139,6 +146,11 @@ public class BehandlingOperasjonerDto {
 
         public Builder medKanSendeMelding(boolean sendeMelding) {
             this.kladd.behandlingKanSendeMelding = sendeMelding;
+            return this;
+        }
+
+        public Builder medKanVurdereForutgaendeMedlemskapPaaNytt(boolean kanVurdere) {
+            this.kladd.behandlingKanVurdereForutgaendeMedlemskapPaaNytt = kanVurdere;
             return this;
         }
 

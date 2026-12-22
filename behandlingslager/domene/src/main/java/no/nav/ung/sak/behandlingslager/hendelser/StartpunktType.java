@@ -11,6 +11,7 @@ public enum StartpunktType implements Kodeverdi {
 
     START("START", "Start behandling", 1),
     INIT_PERIODER("INIT_PERIODER", "Initier perioder", 2),
+    FORUTGÅENDE_MEDLEMSKAP("FORUTGÅENDE_MEDLEMSKAP", "Vurder forutgående medlemskap", 10),
     BEREGNING("BEREGNING", "Beregning", 25),
     VURDER_KOMPLETTHET("VURDER_KOMPLETTHET", "Vurder kompletthet", 30),
     UTTAK("UTTAK", "Uttak", 40),

@@ -3578,6 +3578,9 @@
           "behandlingKanSettesPaVent" : {
             "type" : "boolean"
           },
+          "behandlingKanVurdereForutgaendeMedlemskapPaaNytt" : {
+            "type" : "boolean"
+          },
           "behandlingTilGodkjenning" : {
             "type" : "boolean"
           },
@@ -3774,6 +3777,19 @@
             "type" : "array"
           }
         },
+        "type" : "object"
+      },
+      "ung.sak.kontrakt.behandling.LeggTilBehandlingÅrsakDto" : {
+        "properties" : {
+          "behandlingUuid" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "årsak" : {
+            "$ref" : "#/components/schemas/ung.kodeverk.behandling.BehandlingÅrsakType"
+          }
+        },
+        "required" : [ "behandlingUuid", "årsak" ],
         "type" : "object"
       },
       "ung.sak.kontrakt.behandling.NyBehandlingDto" : {
@@ -8025,6 +8041,33 @@
         },
         "summary" : "Henter perioder for kontroll av inntekt",
         "tags" : [ "kontroll" ]
+      }
+    },
+    "/api/behandling/legg-til-aarsak" : {
+      "post" : {
+        "description" : "Legger til behandlingsårsak på åpen behandling",
+        "operationId" : "leggTilBehandlingsårsak",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ung.sak.kontrakt.behandling.LeggTilBehandlingÅrsakDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Tillegg av behandlingsårsak pågår",
+            "headers" : {
+              "Location" : {
+                "style" : "simple"
+              }
+            }
+          }
+        },
+        "tags" : [ "behandlinger" ]
       }
     },
     "/api/behandling/medlemskap" : {

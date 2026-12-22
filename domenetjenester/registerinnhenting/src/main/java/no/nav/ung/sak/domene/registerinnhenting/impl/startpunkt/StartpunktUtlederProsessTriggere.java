@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
+import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.sak.behandling.BehandlingReferanse;
 import no.nav.ung.sak.behandlingskontroll.FagsakYtelseTypeRef;
 import no.nav.ung.sak.behandlingslager.hendelser.StartpunktType;
@@ -49,12 +50,16 @@ class StartpunktUtlederProsessTriggere implements EndringStartpunktUtleder {
         nyesteGrunnlag.removeAll(eldsteGrunnlag);
 
         return nyesteGrunnlag.stream()
-            .map(this::mapTilStartPunktType)
+            .map(it -> mapTilStartPunktType(ref, it))
             .min(Comparator.comparing(StartpunktType::getRangering))
             .orElse(StartpunktType.UDEFINERT);
     }
 
-    private StartpunktType mapTilStartPunktType(Trigger it) {
+    private StartpunktType mapTilStartPunktType(BehandlingReferanse ref, Trigger it) {
+        if (BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP.equals(it.getÅrsak())
+            && FagsakYtelseType.AKTIVITETSPENGER.equals(ref.getFagsakYtelseType())) {
+            return StartpunktType.FORUTGÅENDE_MEDLEMSKAP;
+        }
         if (BehandlingÅrsakType.RE_SATS_REGULERING.equals(it.getÅrsak()) ||
             BehandlingÅrsakType.årsakerForInnhentingAvPersonopplysninger().contains(it.getÅrsak())) {
             return StartpunktType.BEREGNING;

@@ -38,6 +38,13 @@ public final class Redirect {
         return tilBehandlingPollStatus(request, behandlingUuid, Optional.empty());
     }
 
+    public static Response tilFagsakPollStatus(HttpServletRequest request, Saksnummer saksnummer) throws URISyntaxException {
+        UriBuilder uriBuilder = getUriBuilder(request);
+        uriBuilder.path(FagsakRestTjeneste.STATUS_PATH);
+        uriBuilder.queryParam("saksnummer", saksnummer.getVerdi());
+        return Response.accepted().location(honorXForwardedProto(request, uriBuilder.build())).build();
+    }
+
     public static Response tilBehandlingEllerPollStatus(HttpServletRequest request, UUID behandlingUuid, AsyncPollingStatus status) throws URISyntaxException {
         UriBuilder uriBuilder = getUriBuilder(request);
         uriBuilder.path(BehandlingRestTjeneste.BEHANDLING_PATH);
