@@ -5,6 +5,7 @@ import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import no.nav.k9.felles.testutilities.cdi.CdiAwareExtension;
 import no.nav.ung.kodeverk.behandling.BehandlingDel;
+import no.nav.ung.kodeverk.behandling.BehandlingResultatType;
 import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.kodeverk.kontroll.KontrollertInntektKilde;
@@ -21,6 +22,8 @@ import no.nav.ung.sak.behandlingslager.behandling.historikk.HistorikkinnslagRepo
 import no.nav.ung.sak.behandlingslager.behandling.personopplysning.PersonopplysningRepository;
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepository;
 import no.nav.ung.sak.behandlingslager.behandling.repository.BehandlingRepositoryProvider;
+import no.nav.ung.sak.behandlingslager.behandling.startdato.StartdatoRepository;
+import no.nav.ung.sak.behandlingslager.behandling.startdato.SøktStartdato;
 import no.nav.ung.sak.behandlingslager.behandling.vedtak.BehandlingVedtak;
 import no.nav.ung.sak.behandlingslager.behandling.vedtak.BehandlingVedtakRepository;
 import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårBuilder;
@@ -39,6 +42,8 @@ import no.nav.ung.sak.test.util.behandling.ungdomsprogramytelse.TestScenarioBuil
 import no.nav.ung.sak.trigger.ProsessTriggere;
 import no.nav.ung.sak.trigger.ProsessTriggereRepository;
 import no.nav.ung.sak.trigger.Trigger;
+import no.nav.ung.sak.typer.JournalpostId;
+import no.nav.ung.sak.typer.Periode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,10 +52,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mockito;
 
 import java.math.BigDecimal;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.time.LocalDate;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -88,6 +91,9 @@ class BehandlingsoppretterTjenesteTest {
 
     @Inject
     private VilkårResultatRepository vilkårResultatRepository;
+
+    @Inject
+    private StartdatoRepository startdatoRepository;
 
     @Inject
     private PersonopplysningRepository personopplysningRepository;
@@ -153,51 +159,107 @@ class BehandlingsoppretterTjenesteTest {
     }
 
     @Test
-    void skalBrukeSisteMedlemskapsperiodeNårPeriodeIkkeErOppgitt() {
+    void skalBrukePeriodeFraNyesteVirkningstidspunktNårPeriodeIkkeErOppgitt() {
         behandling = opprettRevurderingsKandidat(FagsakYtelseType.AKTIVITETSPENGER);
-        Fagsak fagsak = behandling.getFagsak();
-        var fagsakPeriode = fagsak.getPeriode();
-        var førstePeriode = DatoIntervallEntitet.fraOgMedTilOgMed(
-            fagsakPeriode.getFomDato(), fagsakPeriode.getFomDato());
-        var sistePeriode = DatoIntervallEntitet.fraOgMedTilOgMed(
-            fagsakPeriode.getFomDato().plusDays(1), fagsakPeriode.getTomDato());
-        var vilkårene = Vilkårene.builder()
-            .leggTil(new VilkårBuilder(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET)
-                .leggTil(new VilkårPeriodeBuilder().medPeriode(førstePeriode).medUtfall(Utfall.OPPFYLT))
-                .leggTil(new VilkårPeriodeBuilder().medPeriode(sistePeriode).medUtfall(Utfall.OPPFYLT)))
-            .build();
-        vilkårResultatRepository.lagre(behandling.getId(), vilkårene);
+        var fom = behandling.getFagsak().getPeriode().getFomDato();
+        var tom = behandling.getFagsak().getPeriode().getTomDato();
+        lagreStartdatoer(fom, fom.plusDays(1));
+        lagreMedlemskapsvilkår(
+            new VilkårPeriodeBuilder().medPeriode(DatoIntervallEntitet.fraOgMedTilOgMed(fom, fom)).medUtfall(Utfall.OPPFYLT),
+            new VilkårPeriodeBuilder().medPeriode(DatoIntervallEntitet.fraOgMedTilOgMed(fom.plusDays(1), tom)).medUtfall(Utfall.OPPFYLT));
 
-        var revurdering = behandlingsoppretterTjeneste.opprettManuellRevurdering(
-            fagsak, BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP, Optional.empty());
-
-        var triggere = prosessTriggereRepository.hentGrunnlag(revurdering.getId()).orElseThrow().getTriggere();
-        assertEquals(1, triggere.size());
-        assertEquals(sistePeriode, triggere.iterator().next().getPeriode());
+        assertEquals(DatoIntervallEntitet.fraOgMedTilOgMed(fom.plusDays(1), tom), opprettMedlemskapsrevurderingOgHentTriggerperiode());
     }
 
     @Test
-    void skalBrukeSisteOppfylteMedlemskapsperiodeNårSenerePeriodeIkkeErRelevant() {
+    void skalBrukeHelePeriodenFraVirkningstidspunktNårVilkårsperiodenErDelt() {
         behandling = opprettRevurderingsKandidat(FagsakYtelseType.AKTIVITETSPENGER);
-        Fagsak fagsak = behandling.getFagsak();
-        var fagsakPeriode = fagsak.getPeriode();
-        var oppfyltPeriode = DatoIntervallEntitet.fraOgMedTilOgMed(
-            fagsakPeriode.getFomDato(), fagsakPeriode.getFomDato());
-        var ikkeRelevantPeriode = DatoIntervallEntitet.fraOgMedTilOgMed(
-            fagsakPeriode.getFomDato().plusDays(1), fagsakPeriode.getTomDato());
-        var vilkårene = Vilkårene.builder()
-            .leggTil(new VilkårBuilder(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET)
-                .leggTil(new VilkårPeriodeBuilder().medPeriode(oppfyltPeriode).medUtfall(Utfall.OPPFYLT))
-                .leggTil(new VilkårPeriodeBuilder().medPeriode(ikkeRelevantPeriode).medUtfall(Utfall.IKKE_RELEVANT)))
-            .build();
-        vilkårResultatRepository.lagre(behandling.getId(), vilkårene);
+        var fom = behandling.getFagsak().getPeriode().getFomDato();
+        var tom = behandling.getFagsak().getPeriode().getTomDato();
+        lagreStartdatoer(fom);
+        lagreMedlemskapsvilkår(
+            new VilkårPeriodeBuilder().medPeriode(DatoIntervallEntitet.fraOgMedTilOgMed(fom, fom)).medUtfall(Utfall.OPPFYLT),
+            new VilkårPeriodeBuilder().medPeriode(DatoIntervallEntitet.fraOgMedTilOgMed(fom.plusDays(1), tom)).medUtfall(Utfall.IKKE_OPPFYLT));
 
-        var revurdering = behandlingsoppretterTjeneste.opprettManuellRevurdering(
-            fagsak, BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP, Optional.empty());
+        assertEquals(DatoIntervallEntitet.fraOgMedTilOgMed(fom, tom), opprettMedlemskapsrevurderingOgHentTriggerperiode());
+    }
 
-        var triggere = prosessTriggereRepository.hentGrunnlag(revurdering.getId()).orElseThrow().getTriggere();
-        assertEquals(1, triggere.size());
-        assertEquals(oppfyltPeriode, triggere.iterator().next().getPeriode());
+    @Test
+    void skalHoppeOverIkkeRelevantMedlemskapsperiode() {
+        behandling = opprettRevurderingsKandidat(FagsakYtelseType.AKTIVITETSPENGER);
+        var fom = behandling.getFagsak().getPeriode().getFomDato();
+        var tom = behandling.getFagsak().getPeriode().getTomDato();
+        lagreStartdatoer(fom);
+        lagreMedlemskapsvilkår(
+            new VilkårPeriodeBuilder().medPeriode(DatoIntervallEntitet.fraOgMedTilOgMed(fom, fom)).medUtfall(Utfall.OPPFYLT),
+            new VilkårPeriodeBuilder().medPeriode(DatoIntervallEntitet.fraOgMedTilOgMed(fom.plusDays(1), tom)).medUtfall(Utfall.IKKE_RELEVANT));
+
+        assertEquals(DatoIntervallEntitet.fraOgMedTilOgMed(fom, fom), opprettMedlemskapsrevurderingOgHentTriggerperiode());
+    }
+
+    @Test
+    void skalBrukeNyesteMedlemskapsperiodeSelvOmDenErAvslått() {
+        behandling = opprettRevurderingsKandidat(FagsakYtelseType.AKTIVITETSPENGER);
+        var fom = behandling.getFagsak().getPeriode().getFomDato();
+        var tom = behandling.getFagsak().getPeriode().getTomDato();
+        lagreStartdatoer(fom, fom.plusDays(1));
+        lagreMedlemskapsvilkår(
+            new VilkårPeriodeBuilder().medPeriode(DatoIntervallEntitet.fraOgMedTilOgMed(fom, fom)).medUtfall(Utfall.OPPFYLT),
+            new VilkårPeriodeBuilder().medPeriode(DatoIntervallEntitet.fraOgMedTilOgMed(fom.plusDays(1), tom)).medUtfall(Utfall.IKKE_OPPFYLT));
+
+        assertEquals(DatoIntervallEntitet.fraOgMedTilOgMed(fom.plusDays(1), tom), opprettMedlemskapsrevurderingOgHentTriggerperiode());
+    }
+
+    @Test
+    void skalBrukeNySøktPeriodeIÅpenRevurdering() {
+        behandling = opprettRevurderingsKandidat(FagsakYtelseType.AKTIVITETSPENGER);
+        var fom = behandling.getFagsak().getPeriode().getFomDato();
+        var tom = behandling.getFagsak().getPeriode().getTomDato();
+        lagreStartdatoer(fom);
+        lagreMedlemskapsvilkår(
+            new VilkårPeriodeBuilder().medPeriode(DatoIntervallEntitet.fraOgMedTilOgMed(fom, tom)).medUtfall(Utfall.OPPFYLT));
+
+        behandling = behandlingsoppretterTjeneste.opprettManuellRevurdering(behandling.getFagsak(), BehandlingÅrsakType.RE_SATS_ENDRING, Optional.empty());
+        lagreStartdatoer(fom.plusDays(1));
+        lagreMedlemskapsvilkår(
+            new VilkårPeriodeBuilder().medPeriode(DatoIntervallEntitet.fraOgMedTilOgMed(fom, fom)).medUtfall(Utfall.OPPFYLT),
+            new VilkårPeriodeBuilder().medPeriode(DatoIntervallEntitet.fraOgMedTilOgMed(fom.plusDays(1), tom)).medUtfall(Utfall.IKKE_VURDERT));
+
+        assertEquals(List.of(DatoIntervallEntitet.fraOgMedTilOgMed(fom.plusDays(1), tom).tilPeriode()), hentGyldigeMedlemskapsperioder());
+    }
+
+    @Test
+    void skalSeBortFraHenlagtRevurdering() {
+        behandling = opprettRevurderingsKandidat(FagsakYtelseType.AKTIVITETSPENGER);
+        var fom = behandling.getFagsak().getPeriode().getFomDato();
+        var tom = behandling.getFagsak().getPeriode().getTomDato();
+        lagreStartdatoer(fom);
+        lagreMedlemskapsvilkår(
+            new VilkårPeriodeBuilder().medPeriode(DatoIntervallEntitet.fraOgMedTilOgMed(fom, tom)).medUtfall(Utfall.OPPFYLT));
+
+        behandling = behandlingsoppretterTjeneste.opprettManuellRevurdering(behandling.getFagsak(), BehandlingÅrsakType.RE_SATS_ENDRING, Optional.empty());
+        lagreStartdatoer(fom.plusDays(1));
+        lagreMedlemskapsvilkår(
+            new VilkårPeriodeBuilder().medPeriode(DatoIntervallEntitet.fraOgMedTilOgMed(fom, fom)).medUtfall(Utfall.OPPFYLT),
+            new VilkårPeriodeBuilder().medPeriode(DatoIntervallEntitet.fraOgMedTilOgMed(fom.plusDays(1), tom)).medUtfall(Utfall.IKKE_VURDERT));
+        behandling.setBehandlingResultatType(BehandlingResultatType.HENLAGT_FEILOPPRETTET);
+        behandling.avsluttBehandling();
+        behandlingRepository.lagre(behandling, behandlingRepository.taSkriveLås(behandling));
+
+        assertEquals(List.of(DatoIntervallEntitet.fraOgMedTilOgMed(fom, tom).tilPeriode()), hentGyldigeMedlemskapsperioder());
+    }
+
+    @Test
+    void skalIkkeGiMedlemskapsperiodeNårNyesteVirkningstidspunktIkkeErRelevant() {
+        behandling = opprettRevurderingsKandidat(FagsakYtelseType.AKTIVITETSPENGER);
+        var fom = behandling.getFagsak().getPeriode().getFomDato();
+        var tom = behandling.getFagsak().getPeriode().getTomDato();
+        lagreStartdatoer(fom, fom.plusDays(1));
+        lagreMedlemskapsvilkår(
+            new VilkårPeriodeBuilder().medPeriode(DatoIntervallEntitet.fraOgMedTilOgMed(fom, fom)).medUtfall(Utfall.OPPFYLT),
+            new VilkårPeriodeBuilder().medPeriode(DatoIntervallEntitet.fraOgMedTilOgMed(fom.plusDays(1), tom)).medUtfall(Utfall.IKKE_RELEVANT));
+
+        assertTrue(hentGyldigeMedlemskapsperioder().isEmpty());
     }
 
     @Test
@@ -255,6 +317,33 @@ class BehandlingsoppretterTjenesteTest {
         behandlingRepository.lagre(b, behandlingRepository.taSkriveLås(b));
         behandlingVedtakRepository.lagre(behandlingVedtak, behandlingRepository.taSkriveLås(b));
         return b;
+    }
+
+    private void lagreStartdatoer(LocalDate... startdatoer) {
+        startdatoRepository.lagre(behandling.getId(), Arrays.stream(startdatoer)
+            .map(it -> new SøktStartdato(it, new JournalpostId("1" + it.toEpochDay())))
+            .toList());
+    }
+
+    private void lagreMedlemskapsvilkår(VilkårPeriodeBuilder... perioder) {
+        var vilkårBuilder = new VilkårBuilder(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET);
+        Arrays.stream(perioder).forEach(vilkårBuilder::leggTil);
+        vilkårResultatRepository.lagre(behandling.getId(), Vilkårene.builder().leggTil(vilkårBuilder).build());
+    }
+
+    private List<Periode> hentGyldigeMedlemskapsperioder() {
+        return behandlingsoppretterTjeneste.finnGyldigeVurderingsperioderPrÅrsak(behandling.getFagsak()).stream()
+            .filter(it -> it.årsak() == BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP)
+            .flatMap(it -> it.perioder().stream())
+            .toList();
+    }
+
+    private DatoIntervallEntitet opprettMedlemskapsrevurderingOgHentTriggerperiode() {
+        var revurdering = behandlingsoppretterTjeneste.opprettManuellRevurdering(
+            behandling.getFagsak(), BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP, Optional.empty());
+        var triggere = prosessTriggereRepository.hentGrunnlag(revurdering.getId()).orElseThrow().getTriggere();
+        assertEquals(1, triggere.size());
+        return triggere.iterator().next().getPeriode();
     }
 
     private void opprettVilkår(VilkårType vilkårType, Behandling behandling, DatoIntervallEntitet periode) {
