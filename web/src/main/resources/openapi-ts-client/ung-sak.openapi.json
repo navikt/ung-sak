@@ -6408,6 +6408,13 @@
           },
           "vurderesIBehandlingen" : {
             "type" : "boolean"
+          },
+          "vurdertAv" : {
+            "type" : "string"
+          },
+          "vurdertTidspunkt" : {
+            "format" : "date-time",
+            "type" : "string"
           }
         },
         "required" : [ "erManueltVurdert", "periode", "utfall", "vurderesIBehandlingen" ],
