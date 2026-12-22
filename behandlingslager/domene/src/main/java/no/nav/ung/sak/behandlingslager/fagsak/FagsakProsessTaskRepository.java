@@ -147,6 +147,22 @@ public class FagsakProsessTaskRepository {
         return tilProsessTask(resultList);
     }
 
+    public Set<ProsessTaskStatus> finnStatuserForTaskPåFagsak(Long fagsakId, String taskType) {
+        List<String> dbStatuser = em.createNativeQuery("""
+                select distinct pt.status
+                from prosess_task pt
+                inner join fagsak_prosess_task fpt on fpt.prosess_task_id = pt.id
+                where fpt.fagsak_id = :fagsakId
+                  and fpt.task_type = :taskType
+                """, String.class)
+            .setParameter("fagsakId", fagsakId)
+            .setParameter("taskType", taskType)
+            .getResultList();
+        return dbStatuser.stream()
+            .map(ProsessTaskStatus::valueOf)
+            .collect(Collectors.toSet());
+    }
+
     public String lagreNyGruppe(ProsessTaskData taskData) {
         Optional.ofNullable(MDC.get("prosess_steg")).ifPresent(v -> taskData.setProperty("parent.steg", v));
         return prosessTaskTjeneste.lagre(taskData);

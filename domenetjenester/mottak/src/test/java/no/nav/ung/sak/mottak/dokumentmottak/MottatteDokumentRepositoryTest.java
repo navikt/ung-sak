@@ -116,9 +116,55 @@ public class MottatteDokumentRepositoryTest {
         assertThat(dokument2).isEqualTo(mottattDokument2.get());
     }
 
+    @Test
+    public void utsatt_behandling_status_bevares_ved_lagring() {
+        MottattDokument dokument = lagreDokument(fagsak.getId(), null, Brevkode.UNGDOMSYTELSE_INNTEKTRAPPORTERING, DokumentStatus.UTSATT_BEHANDLING);
+        entityManager.clear();
+
+        MottattDokument lagretDokument = mottatteDokumentRepository.hentMottattDokument(dokument.getId()).orElseThrow();
+
+        assertThat(lagretDokument.getStatus()).isEqualTo(DokumentStatus.UTSATT_BEHANDLING);
+    }
+
+    @Test
+    public void hentFagsakIderMedDokumenterUtenBehandling_filtrerer_og_returnerer_distinkte_sorterte_ider() {
+        Long annenFagsakId = fagsakRepository.opprettNy(FagsakBuilder.nyFagsak(FagsakYtelseType.OMSORGSPENGER).build());
+        Long annenYtelseFagsakId = fagsakRepository.opprettNy(FagsakBuilder.nyFagsak(FagsakYtelseType.AKTIVITETSPENGER).build());
+
+        lagreDokument(fagsak.getId(), null, Brevkode.UNGDOMSYTELSE_INNTEKTRAPPORTERING, DokumentStatus.UTSATT_BEHANDLING);
+        lagreDokument(fagsak.getId(), null, Brevkode.UNGDOMSYTELSE_INNTEKTRAPPORTERING, DokumentStatus.UTSATT_BEHANDLING);
+        lagreDokument(fagsak.getId(), null, Brevkode.UNGDOMSYTELSE_INNTEKTRAPPORTERING, DokumentStatus.MOTTATT);
+        lagreDokument(fagsak.getId(), null, Brevkode.UNGDOMSYTELSE_INNTEKTRAPPORTERING, DokumentStatus.GYLDIG);
+        lagreDokument(fagsak.getId(), beh1.getId(), Brevkode.UNGDOMSYTELSE_INNTEKTRAPPORTERING, DokumentStatus.UTSATT_BEHANDLING);
+        lagreDokument(fagsak.getId(), null, Brevkode.UNGDOMSYTELSE_SOKNAD, DokumentStatus.UTSATT_BEHANDLING);
+        lagreDokument(annenFagsakId, null, Brevkode.UNGDOMSYTELSE_INNTEKTRAPPORTERING, DokumentStatus.UTSATT_BEHANDLING);
+        lagreDokument(annenYtelseFagsakId, null, Brevkode.UNGDOMSYTELSE_INNTEKTRAPPORTERING, DokumentStatus.UTSATT_BEHANDLING);
+        entityManager.clear();
+
+        List<Long> fagsakIder = mottatteDokumentRepository.hentFagsakIderMedDokumenterUtenBehandling(
+            FagsakYtelseType.OMSORGSPENGER,
+            Brevkode.UNGDOMSYTELSE_INNTEKTRAPPORTERING,
+            DokumentStatus.UTSATT_BEHANDLING,
+            DokumentStatus.MOTTATT);
+
+        assertThat(fagsakIder).containsExactly(fagsak.getId(), annenFagsakId);
+    }
+
     private void lagreBehandling(Behandling behandling) {
         BehandlingLås lås = behandlingRepository.taSkriveLås(behandling);
         behandlingRepository.lagre(behandling, lås);
+    }
+
+    private MottattDokument lagreDokument(Long fagsakId, Long behandlingId, Brevkode brevkode, DokumentStatus status) {
+        MottattDokument.Builder builder = new MottattDokument.Builder()
+            .medJournalPostId(new JournalpostId(journalpostId++))
+            .medType(brevkode)
+            .medMottattDato(LocalDate.of(2024, 1, 1))
+            .medFagsakId(fagsakId);
+        if (behandlingId != null) {
+            builder.medBehandlingId(behandlingId);
+        }
+        return mottatteDokumentRepository.lagre(builder.build(), status);
     }
 
     public MottattDokument lagMottatteDokument(Behandling beh, Brevkode type, String payload) {
