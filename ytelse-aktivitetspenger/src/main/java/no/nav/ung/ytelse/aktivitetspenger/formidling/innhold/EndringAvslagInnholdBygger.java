@@ -38,8 +38,9 @@ public class EndringAvslagInnholdBygger implements VedtaksbrevInnholdBygger {
     }
 
     /**
-     * Forutgående medlemskap har ingen vilkårsavklaring. Ved revurdering med årsaken
-     * {@link BehandlingÅrsakType#ENDRET_FORUTGÅENDE_MEDLEMSKAP} omtales avslaget som opphør.
+     * Forutgående medlemskap mangler vilkårsavklaring. Ved revurdering med årsaken
+     * {@link BehandlingÅrsakType#ENDRET_FORUTGÅENDE_MEDLEMSKAP} omtales avslaget derfor som opphør.
+     * Når vilkårsavklaring støttes, fjernes metoden og medlemskap kommer med i avklarteAvslag som de andre vilkårene.
      */
     public static boolean erOpphørPgaEndretForutgåendeMedlemskap(DetaljertResultatTidslinje tidslinje) {
         return tidslinje.harÅrsak(BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP)

@@ -40,6 +40,7 @@ public final class EndringAvslagStrategy implements VedtaksbrevInnholdbyggerStra
         var avklarteAvslag = AvslåttVilkårBrevinnholdHjelper.avklarteAvslag(
             vilkårsavklaringOgVurderingTidslinjeUtleder.utled(behandling.getId()), resultatTidslinje);
 
+        // Forutgående medlemskap mangler vilkårsavklaring. Når det støttes, dekkes det av avklarteAvslag og sjekken kan fjernes.
         var opphørPgaMedlemskap = EndringAvslagInnholdBygger.erOpphørPgaEndretForutgåendeMedlemskap(resultatTidslinje);
         if (avklarteAvslag.isEmpty() && !opphørPgaMedlemskap) {
             return List.of();

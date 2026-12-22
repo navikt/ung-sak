@@ -6,6 +6,7 @@ import jakarta.persistence.EntityManager;
 import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.k9.felles.testutilities.cdi.CdiAwareExtension;
 import no.nav.ung.kodeverk.behandling.BehandlingResultatType;
+import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.dokument.DokumentMalType;
 import no.nav.ung.kodeverk.vilkår.Avslagsårsak;
 import no.nav.ung.kodeverk.vilkår.BostedsvilkårIkkeOppfyltÅrsak;
@@ -14,9 +15,9 @@ import no.nav.ung.kodeverk.vilkår.VilkårType;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.tilkjentytelse.TilkjentYtelseVerdi;
 import no.nav.ung.sak.db.util.JpaExtension;
-import no.nav.ung.sak.formidling.vedtak.regler.BehandlingVedtaksbrevResultat;
-import no.nav.ung.sak.formidling.vedtak.regler.Vedtaksbrev;
-import no.nav.ung.sak.formidling.vedtak.regler.YtelseVedtaksbrevRegler;
+import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
+import no.nav.ung.sak.formidling.vedtak.regler.*;
+import no.nav.ung.sak.trigger.Trigger;
 import no.nav.ung.sak.typer.Periode;
 import no.nav.ung.ytelse.aktivitetspenger.formidling.BrevTestUtils;
 import no.nav.ung.ytelse.aktivitetspenger.formidling.innhold.FørstegangsInnvilgelseInnholdBygger;
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -150,6 +152,44 @@ class YtelseVedtaksbrevReglerTest {
         assertThat(malTyper(totalresultater)).doesNotContain(DokumentMalType.INGEN_ENDRING);
     }
 
+    @Test
+    void skal_gi_uendret_brev_når_forutgående_medlemskap_fortsatt_er_oppfylt_og_vedtaket_er_likt() {
+        var scenario = AktivitetspengerUendretScenarioer.uendretForutgåendeMedlemskapBuilder(FOM).build();
+        var behandling = AktivitetspengerRevurderingTestOppsett.lagRevurdering(repositories, scenario, scenario);
+
+        var totalresultater = vedtaksbrevRegler.kjør(behandling.getId());
+
+        assertThat(malTyper(totalresultater)).containsExactly(DokumentMalType.INGEN_ENDRING);
+    }
+
+    @Test
+    void skal_ikke_gi_uendret_brev_for_forutgående_medlemskap_når_dagsatsen_har_endret_seg() {
+        var scenario = AktivitetspengerUendretScenarioer.uendretForutgåendeMedlemskapBuilder(FOM).build();
+        var original = AktivitetspengerUendretScenarioer.uendretForutgåendeMedlemskapBuilder(FOM)
+            .medTilkjentYtelse(medEndretDagsats(scenario.tilkjentYtelsePerioder(), BigDecimal.TEN))
+            .build();
+        var behandling = AktivitetspengerRevurderingTestOppsett.lagRevurdering(repositories, original, scenario);
+
+        var totalresultater = vedtaksbrevRegler.kjør(behandling.getId());
+
+        assertIkkeImplementert(totalresultater);
+    }
+
+    @Test
+    void skal_ikke_gi_uendret_brev_for_forutgående_medlemskap_når_behandlingen_har_andre_årsaker() {
+        var periode = DatoIntervallEntitet.fra(FOM, FOM.plusWeeks(52).minusDays(1));
+        var scenario = AktivitetspengerUendretScenarioer.uendretForutgåendeMedlemskapBuilder(FOM)
+            .medTriggere(Set.of(
+                new Trigger(BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP, periode),
+                new Trigger(BehandlingÅrsakType.ENDRET_BOSTED, periode)))
+            .build();
+        var behandling = AktivitetspengerRevurderingTestOppsett.lagRevurdering(repositories, scenario, scenario);
+
+        var totalresultater = vedtaksbrevRegler.kjør(behandling.getId());
+
+        assertIkkeImplementert(totalresultater);
+    }
+
     private static AktivitetspengerTestScenario uendretBostedScenario() {
         return uendretBostedScenarioBuilder().build();
     }
@@ -165,6 +205,13 @@ class YtelseVedtaksbrevReglerTest {
         return tilkjentYtelse.mapValue(it -> new TilkjentYtelseVerdi(
             it.uredusertBeløp(), it.reduksjon(), it.redusertBeløp(),
             it.dagsats().add(tillegg), it.utbetalingsgrad(), it.tilkjentBeløp()));
+    }
+
+    private static void assertIkkeImplementert(BehandlingVedtaksbrevResultat totalresultater) {
+        assertThat(totalresultater.harBrev()).isFalse();
+        assertThat(totalresultater.ingenBrevResultater())
+            .extracting(IngenBrev::ingenBrevÅrsakType)
+            .containsExactly(IngenBrevÅrsakType.IKKE_IMPLEMENTERT);
     }
 
     private static List<DokumentMalType> malTyper(BehandlingVedtaksbrevResultat totalresultater) {

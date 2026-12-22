@@ -83,6 +83,7 @@ public class AktivitetspengerVilkårsPerioderTilVurderingTjeneste implements Vil
 
     private static Set<BehandlingÅrsakType> hentRelevanteÅrsaker(VilkårType vilkårType) {
         var årsaker = EnumSet.of(BehandlingÅrsakType.NY_SØKT_PERIODE);
+        // Forutgående medlemskap mangler vilkårsavklaring. Når det støttes, kommer årsaken fra VilkårsavklaringÅrsaker og grenen kan fjernes.
         if (vilkårType == VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET) {
             årsaker.add(BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP);
         }

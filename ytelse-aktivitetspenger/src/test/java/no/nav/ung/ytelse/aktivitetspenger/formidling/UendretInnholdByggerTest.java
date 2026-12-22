@@ -1,28 +1,26 @@
 package no.nav.ung.ytelse.aktivitetspenger.formidling;
 
 import no.nav.fpsak.tidsserie.LocalDateTimeline;
-import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.behandling.BehandlingDel;
+import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.formidling.TemplateType;
 import no.nav.ung.kodeverk.vilkår.*;
-import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
-import no.nav.ung.sak.trigger.Trigger;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
+import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
 import no.nav.ung.sak.formidling.GenerertBrev;
+import no.nav.ung.sak.trigger.Trigger;
 import no.nav.ung.sak.typer.Periode;
 import no.nav.ung.ytelse.aktivitetspenger.formidling.scenarioer.AktivitetspengerRevurderingTestOppsett;
 import no.nav.ung.ytelse.aktivitetspenger.formidling.scenarioer.AktivitetspengerUendretScenarioer;
-import no.nav.ung.ytelse.aktivitetspenger.testdata.AktivitetspengerTestScenario;
-import no.nav.ung.ytelse.aktivitetspenger.testdata.BostedsAvklaringTestData;
-import no.nav.ung.ytelse.aktivitetspenger.testdata.InngangsvilkårVurderingTestData;
-import no.nav.ung.ytelse.aktivitetspenger.testdata.VilkårsavklaringTestData;
-import no.nav.ung.ytelse.aktivitetspenger.testdata.VilkårUtfall;
+import no.nav.ung.ytelse.aktivitetspenger.testdata.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static no.nav.ung.ytelse.aktivitetspenger.formidling.HtmlAssert.assertThatHtml;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -93,6 +91,18 @@ class UendretInnholdByggerTest extends AbstractAktivitetspengerVedtaksbrevInnhol
         assertUendretBrev(genererVedtaksbrev(lagUendretScenario(scenario).getId()));
     }
 
+    @DisplayName("Uendret vedtak etter revurdering av forutgående medlemskap der bruker fortsatt er medlem")
+    @Test
+    void uendretForutgåendeMedlemskap() {
+        var scenario = AktivitetspengerUendretScenarioer.uendretForutgåendeMedlemskapBuilder(FOM).build();
+
+        var generertBrev = genererVedtaksbrev(lagUendretScenario(scenario).getId());
+
+        assertUendretBrevUtenFritekst(generertBrev);
+        assertThatHtml(generertBrev.dokument().html())
+            .asPlainTextContains(VedtaksbrevVerifikasjon.HILSEN_NAV_KONTOR);
+    }
+
     @DisplayName("Uendret vedtak kan være uten fritekst fra saksbehandler")
     @Test
     void uendretUtenFritekst() {
@@ -102,17 +112,7 @@ class UendretInnholdByggerTest extends AbstractAktivitetspengerVedtaksbrevInnhol
             null
         );
 
-        var generertBrev = genererVedtaksbrev(lagUendretScenario(scenario).getId());
-
-        assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_UENDRET);
-        assertThatHtml(generertBrev.dokument().html())
-            .containsHtmlSubSequenceOnce(
-                "<h1>Nav har ikke endret aktivitetspengene dine</h1>",
-                "<p>Vi har vurdert saken din og kommet frem til at du fyller vilkårene og fortsatt får aktivitetspenger.</p>",
-                "<span class=\"ikke-bryt\">§§ 2–8</span>.</p>",
-                "<h2>Du må melde fra om endringer</h2>"
-            )
-            .asPlainTextNotContains("Hvorfor får du fortsatt aktivitetspenger?");
+        assertUendretBrevUtenFritekst(genererVedtaksbrev(lagUendretScenario(scenario).getId()));
     }
 
     @DisplayName("Uendret vedtak feiler når vilkårsavklaringer har ulik fritekst")
@@ -211,15 +211,27 @@ class UendretInnholdByggerTest extends AbstractAktivitetspengerVedtaksbrevInnhol
     }
 
     private static void assertUendretBrev(GenerertBrev generertBrev) {
-        assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_UENDRET);
+        assertUendretBrev(generertBrev, FRITEKST);
+    }
+
+    private static void assertUendretBrevUtenFritekst(GenerertBrev generertBrev) {
+        assertUendretBrev(generertBrev, null);
         assertThatHtml(generertBrev.dokument().html())
-            .containsHtmlSubSequenceOnce(
+            .asPlainTextNotContains("Hvorfor får du fortsatt aktivitetspenger?");
+    }
+
+    private static void assertUendretBrev(GenerertBrev generertBrev, String fritekst) {
+        var forventet = Stream.of(
                 "<h1>Nav har ikke endret aktivitetspengene dine</h1>",
                 "<p>Vi har vurdert saken din og kommet frem til at du fyller vilkårene og fortsatt får aktivitetspenger.</p>",
-                FRITEKST,
+                fritekst,
                 "<span class=\"ikke-bryt\">§§ 2–8</span>.</p>",
-                "<h2>Du må melde fra om endringer</h2>"
-            )
+                "<h2>Du må melde fra om endringer</h2>")
+            .filter(Objects::nonNull)
+            .toArray(String[]::new);
+        assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_UENDRET);
+        assertThatHtml(generertBrev.dokument().html())
+            .containsHtmlSubSequenceOnce(forventet)
             .asPlainTextNotContains("arbeidsinntekt");
     }
 
