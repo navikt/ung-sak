@@ -28,6 +28,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårResultatRepository;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -55,13 +56,16 @@ class EndringAvslagInnholdByggerTest {
     private VilkårsavklaringOgVurderingTidslinjeUtleder tidslinjeUtleder;
 
     @Mock
+    private VilkårResultatRepository vilkårResultatRepository;
+
+    @Mock
     private Behandling behandling;
 
     private EndringAvslagInnholdBygger bygger;
 
     @BeforeEach
     void setUp() {
-        bygger = new EndringAvslagInnholdBygger(tidslinjeUtleder);
+        bygger = new EndringAvslagInnholdBygger(tidslinjeUtleder, vilkårResultatRepository);
         lenient().when(behandling.getId()).thenReturn(BEHANDLING_ID);
     }
 

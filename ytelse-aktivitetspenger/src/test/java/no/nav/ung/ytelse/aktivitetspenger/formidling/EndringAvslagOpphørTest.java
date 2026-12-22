@@ -2,24 +2,30 @@ package no.nav.ung.ytelse.aktivitetspenger.formidling;
 
 import no.nav.ung.kodeverk.behandling.BehandlingDel;
 import no.nav.ung.kodeverk.behandling.BehandlingResultatType;
+import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.dokument.DokumentMalType;
 import no.nav.ung.kodeverk.formidling.TemplateType;
 import no.nav.ung.kodeverk.vilkår.AktivitetsvilkåretIkkeOppfyltÅrsak;
 import no.nav.ung.kodeverk.vilkår.AndreLivsoppholdsytelserIkkeOppfyltÅrsak;
 import no.nav.ung.kodeverk.vilkår.VilkårType;
+import no.nav.ung.sak.domene.typer.tid.DatoIntervallEntitet;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.formidling.VedtaksbrevValgEntitet;
 import no.nav.ung.sak.behandlingslager.formidling.VedtaksbrevValgRepository;
 import no.nav.ung.sak.formidling.GenerertBrev;
+import no.nav.ung.sak.trigger.Trigger;
 import no.nav.ung.sak.typer.Periode;
 import no.nav.ung.ytelse.aktivitetspenger.formidling.scenarioer.AktivitetspengerEndringAvslagScenarioer;
+import no.nav.ung.ytelse.aktivitetspenger.formidling.scenarioer.AktivitetspengerFørstegangsbehandlingScenarioer;
 import no.nav.ung.ytelse.aktivitetspenger.formidling.scenarioer.AktivitetspengerOpphørScenarioer;
+import no.nav.ung.ytelse.aktivitetspenger.formidling.scenarioer.AktivitetspengerRevurderingTestOppsett;
 import no.nav.ung.ytelse.aktivitetspenger.testdata.AktivitetspengerTestScenario;
 import no.nav.ung.ytelse.aktivitetspenger.testdata.AktivitetspengerTestScenarioBuilder;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.Set;
 
 import static no.nav.ung.ytelse.aktivitetspenger.formidling.BrevTestUtils.brevDatoString;
 import static no.nav.ung.ytelse.aktivitetspenger.formidling.HtmlAssert.assertThatHtml;
@@ -50,6 +56,47 @@ class EndringAvslagOpphørTest extends AbstractAktivitetspengerVedtaksbrevInnhol
                 "<h1>Du får ikke lenger aktivitetspenger</h1>",
                 "Fra " + brevDatoString(scenario.bostedsAvklaringer().getFirst().periode().getFom()) + " får du ikke lenger aktivitetspenger",
                 "For å ha rett til aktivitetspenger må du bo i Trondheim kommune"
+            );
+    }
+
+    @DisplayName("Revurdering med endret forutgående medlemskap gir opphørsbrev")
+    @Test
+    void revurderingAvslagForutgåendeMedlemskap() {
+        var fritekst = "Du oppfyller ikke vilkåret om forutgående medlemskap.";
+        var original = AktivitetspengerFørstegangsbehandlingScenarioer.innvilgetKunLavSats(FOM);
+        var avslag = AktivitetspengerFørstegangsbehandlingScenarioer.avslåttMedlemskap(FOM, fritekst);
+        var revurdering = new AktivitetspengerTestScenario(
+            avslag.navn(),
+            avslag.søknadsperioder(),
+            avslag.satsperioder(),
+            avslag.beregningsgrunnlag(),
+            avslag.tilkjentYtelsePerioder(),
+            avslag.fødselsdato(),
+            Set.of(new Trigger(BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP,
+                DatoIntervallEntitet.fra(FOM, FOM.plusWeeks(52).minusDays(1)))),
+            avslag.barn(),
+            avslag.dødsdato(),
+            avslag.kontrollerInntektPerioder(),
+            avslag.vilkår(),
+            avslag.inngangsvilkårVurderinger(),
+            avslag.bostedsAvklaringer(),
+            avslag.vilkårsavklaringer()
+        );
+        var behandling = AktivitetspengerRevurderingTestOppsett.lagRevurdering(
+            repositories, original, revurdering, BehandlingResultatType.AVSLÅTT, BehandlingDel.SENTRAL);
+
+        GenerertBrev generertBrev = genererVedtaksbrev(behandling.getId());
+
+        assertThat(generertBrev.templateType()).isEqualTo(TemplateType.AKTIVITETSPENGER_OPPHØR);
+        assertThatHtml(generertBrev.dokument().html())
+            .asPlainTextContains(VedtaksbrevVerifikasjon.HILSEN_SENTRAL)
+            .containsHtmlSubSequenceOnce(
+                "<h1>Du får ikke lenger aktivitetspenger</h1>",
+                "Fra og med " + brevDatoString(FOM) + " opphører aktivitetspengene dine.",
+                "Etter en ny vurdering har vi kommet frem til at du ikke har rett til aktivitetspenger.",
+                "må du ha vært medlem i folketrygden de siste fem årene før " + brevDatoString(FOM) + ".",
+                fritekst,
+                "Trøndelag <span class=\"ikke-bryt\">§ 3</span>"
             );
     }
 

@@ -96,6 +96,22 @@
             {{> aktivitetspenger/footer/hjemmel paragraf="4"}}
         {{/with}}
 
+        {{#with medlemskap}}
+            <p>
+                Fra og med {{fom}} opphører aktivitetspengene dine.
+            </p>
+            <p>
+                Etter en ny vurdering har vi kommet frem til at du ikke har rett til aktivitetspenger.
+                For å ha rett til aktivitetspenger må du ha vært medlem i folketrygden de siste fem årene før {{fom}}.
+                Fordi du ikke har vært medlem av folketrygden de siste fem årene, har vi avslått søknaden din.
+            </p>
+            {{#if fritekstBrev}}
+                {{safe fritekstBrev}}
+            {{/if}}
+
+            {{> aktivitetspenger/footer/hjemmel paragraf="3"}}
+        {{/with}}
+
     {{/felles/seksjon/hoved}}
 
     {{> aktivitetspenger/footer/footer-vedtak }}

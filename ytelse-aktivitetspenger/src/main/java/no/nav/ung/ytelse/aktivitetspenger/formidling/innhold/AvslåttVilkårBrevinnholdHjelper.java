@@ -2,6 +2,8 @@ package no.nav.ung.ytelse.aktivitetspenger.formidling.innhold;
 
 import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.ung.kodeverk.vilkår.*;
+import no.nav.ung.sak.behandlingslager.behandling.Behandling;
+import no.nav.ung.sak.behandlingslager.behandling.vilkår.VilkårResultatRepository;
 import no.nav.ung.sak.behandlingslager.inngangsvilkår.AndreLivsoppholdsytelserVurderingResultat;
 import no.nav.ung.sak.behandlingslager.inngangsvilkår.VilkårsvurderingResultat;
 import no.nav.ung.sak.formidling.informasjonsbrev.innhold.MarkdownParser;
@@ -14,11 +16,13 @@ import no.nav.ung.ytelse.aktivitetspenger.formidling.dto.AvslåttAndreLivsopphol
 import no.nav.ung.ytelse.aktivitetspenger.formidling.dto.AvslåttBistand;
 import no.nav.ung.ytelse.aktivitetspenger.formidling.dto.AvslåttBistand.Bistandsårsak;
 import no.nav.ung.ytelse.aktivitetspenger.formidling.dto.AvslåttBosted;
+import no.nav.ung.ytelse.aktivitetspenger.formidling.dto.AvslåttMedlemskap;
 import no.nav.ung.ytelse.aktivitetspenger.formidling.dto.AvslåttBosted.Bostedsårsak;
 
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 // Beskrivelser av avslag og opphør er begge implementert vha ikkeOppfylteÅrsaker fra vilkårsvurdering.
@@ -127,6 +131,32 @@ public class AvslåttVilkårBrevinnholdHjelper {
         var ytelseNavnFraVurdering = vurdering instanceof AndreLivsoppholdsytelserVurderingResultat livsopphold ? livsopphold.ytelseNavn() : null;
         var ytelseNavn = brevårsak == Livsoppholdsårsak.MOTTAR_ANNEN_YTELSE && ytelseNavnFraVurdering != null ? ytelseNavnFraVurdering : brevårsak.getYtelseNavn();
         return new AvslåttAndreLivsoppholdsytelser(brevårsak, ytelseNavn, fritekstBrev, avslag.periode());
+    }
+
+    public static AvslåttMedlemskap lagAvslåttMedlemskap(VilkårResultatRepository vilkårResultatRepository,
+                                                         Behandling behandling,
+                                                         LocalDateTimeline<Boolean> avslagsperiode) {
+        var forutgåendeMedlemskapPeriode = vilkårResultatRepository.hent(behandling.getId())
+            .getVilkårTimeline(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET)
+            .intersection(avslagsperiode);
+
+        var fritekster = forutgåendeMedlemskapPeriode
+            .stream()
+            .map(it -> it.getValue().getFritekstVurderingBrev())
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+
+        if (fritekster.isEmpty()) {
+            throw new IllegalStateException("Mangler fritekst i brev for avslått " + VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET + ", behandlingId: " + behandling.getId());
+        }
+        if (fritekster.size() > 1) {
+            throw new IllegalStateException("Forventer kun én fritekst for " + VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET + ", men fant " + fritekster.size());
+        }
+        return new AvslåttMedlemskap(
+            forutgåendeMedlemskapPeriode.getMinLocalDate(),
+            MarkdownParser.markdownTilHtml(fritekster.getFirst())
+        );
     }
 
     private static <T extends IkkeOppfyltDetaljertÅrsak> T årsakFra(VilkårsvurderingResultat vurdering, Class<T> årsakstype) {

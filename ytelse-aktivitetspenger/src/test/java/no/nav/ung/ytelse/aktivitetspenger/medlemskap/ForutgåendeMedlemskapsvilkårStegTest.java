@@ -148,6 +148,30 @@ class ForutgåendeMedlemskapsvilkårStegTest {
     }
 
     @Test
+    void skal_returnere_aksjonspunkt_uten_automatisk_vurdering_når_forutgående_medlemskap_er_endret() {
+        var behandling = AktivitetspengerTestScenarioBuilder.builderMedSøknad()
+            .leggTilVilkår(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET, Utfall.IKKE_VURDERT, VILKÅR_PERIODE)
+            .medVirkningstidspunkt(FOM)
+            .medBehandlingÅrsak(BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP)
+            .medMottattDokument(new MottattDokumentTestGrunnlag(null, null, LocalDateTime.now(), JP))
+            .lagre(entityManager);
+        forutgåendeMedlemskapRepository.leggTilOppgittPeriode(
+            behandling.getId(),
+            nyPeriode(JP, FOM.minusYears(5), FOM.minusDays(1), Set.of()));
+        prosessTriggereRepository.leggTil(behandling.getId(), Set.of(
+            new Trigger(BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP, DatoIntervallEntitet.fraOgMedTilOgMed(FOM, TOM))));
+
+        var resultat = utførSteg(behandling);
+
+        assertThat(resultat.getAksjonspunktListe()).containsExactly(AksjonspunktDefinisjon.AVKLAR_GYLDIG_MEDLEMSKAP);
+        assertThat(inngangsvilkårVurderingRepository.hentEksisterendeGrunnlag(behandling.getId())).isEmpty();
+        var vilkår = vilkårResultatRepository.hent(behandling.getId())
+            .getVilkår(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET)
+            .orElseThrow();
+        assertThat(vilkår.getPerioder()).allSatisfy(periode -> assertThat(periode.getGjeldendeUtfall()).isEqualTo(Utfall.IKKE_VURDERT));
+    }
+
+    @Test
     void skal_oppfylle_vilkår_for_flere_perioder_med_utenlandsopphold_norge() {
         var periode1 = new Periode(FOM, LocalDate.of(2024, 7, 31));
         var periode2 = new Periode(LocalDate.of(2024, 9, 1), TOM);

@@ -51,6 +51,8 @@ public enum BehandlingÅrsakType implements Kodeverdi {
     // Endring i andre livsoppholdsytelser
     ENDRET_LIVSOPPHOLDSYTELSE("ENDRET-LIVSOPPHOLDSYTELSE", "Endret livsoppholdsytelse"),
 
+    ENDRET_FORUTGÅENDE_MEDLEMSKAP("ENDRET-FORUTGÅENDE-MEDLEMSKAP", "Endret forutgående medlemskap"),
+
     // Generell oppgavebekreftelse
     UTTALELSE_FRA_BRUKER("UTTALELSE-FRA-BRUKER", "Uttalelse fra bruker"),
 
