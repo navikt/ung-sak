@@ -3,6 +3,7 @@ package no.nav.ung.ytelse.ungdomsprogramytelsen.formidling.innhold;
 import io.opentelemetry.instrumentation.annotations.WithSpan;
 import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Inject;
+import no.nav.fpsak.tidsserie.LocalDateInterval;
 import no.nav.fpsak.tidsserie.LocalDateSegment;
 import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.k9.felles.konfigurasjon.env.Environment;
@@ -14,6 +15,7 @@ import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.perioder.UngdomsprogramOpphørUtleder;
 import no.nav.ung.sak.behandlingslager.perioder.UngdomsprogramPeriodeRepository;
 import no.nav.ung.sak.behandlingslager.ytelse.UngdomsytelseGrunnlagRepository;
+import no.nav.ung.sak.behandlingslager.ytelse.sats.BarnetilleggSatsTidslinje;
 import no.nav.ung.sak.behandlingslager.ytelse.sats.Sats;
 import no.nav.ung.sak.behandlingslager.ytelse.sats.UngdomsytelseSatser;
 import no.nav.ung.sak.formidling.innhold.MonthUtils;
@@ -184,12 +186,20 @@ public class FørstegangsInnvilgelseInnholdBygger implements VedtaksbrevInnholdB
         var overgangTilHøySats = satser.size() > 1 ? mapOvergangTilHøySats(nyesteSegment) :  null;
         var grunnbeløp = tilHeltall(nyesteSats.grunnbeløp());
 
+        var virkningstidspunkt = satsSegments.getFirst().getFom();
+        var satsIPerioden = BarnetilleggSatsTidslinje.BARNETILLEGG_DAGSATS
+            .intersection(new LocalDateInterval(virkningstidspunkt, nyesteSegment.getTom()));
+        var barnetilleggSats = tilHeltall(satsIPerioden.segmenter().getFirst().getValue());
+        var førsteØkning = satsIPerioden.stream().skip(1).findFirst().orElse(null);
+
         var barnetillegg = nyesteSats.antallBarn() > 0
             ? new BarnetilleggDto(
             Satsberegner.tallTilNorskHunkjønnTekst(nyesteSats.antallBarn()),
             nyesteSats.antallBarn() > 1,
-            Satsberegner.beregnBarnetilleggSats(nyesteSats),
-            Satsberegner.beregnDagsatsInklBarnetillegg(nyesteSats))
+            barnetilleggSats,
+            Satsberegner.beregnDagsatsInklBarnetillegg(nyesteSats),
+            førsteØkning != null ? førsteØkning.getFom() : null,
+            førsteØkning != null ? tilHeltall(førsteØkning.getValue()) : null)
             : null;
 
         return new SatsOgBeregningDto(

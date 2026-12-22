@@ -269,6 +269,7 @@ class FørstegangsInnvilgelseTest extends AbstractUngdomsytelseVedtaksbrevInnhol
                 Denne summen har vi delt på 260 dager, fordi du ikke får penger for lørdager og søndager. \
                 Det vil si at du har rett på 681 kroner per dag. \
                 Fordi du har ett barn, får du i tillegg 37 kroner per dag i barnetillegg. \
+                Fra og med 14. januar 2026 er barnetillegget 38 kroner per dag. \
                 """ + meldFraTilOssHvisDuHarEndringerAvsnitt()
         );
 
