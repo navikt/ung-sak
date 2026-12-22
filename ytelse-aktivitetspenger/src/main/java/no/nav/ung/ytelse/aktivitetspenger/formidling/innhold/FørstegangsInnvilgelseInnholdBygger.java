@@ -188,7 +188,10 @@ public class FørstegangsInnvilgelseInnholdBygger implements VedtaksbrevInnholdB
         var satsIPerioden = BarnetilleggSatsTidslinje.BARNETILLEGG_DAGSATS
             .intersection(new LocalDateInterval(virkningstidspunkt, senesteSegment.getTom()));
         var dagsatsBarnetillegg = tilHeltall(satsIPerioden.segmenter().getFirst().getValue());
-        var satsøkning = satsIPerioden.stream().skip(1).findFirst().orElse(null);
+        var satsøkning = satsIPerioden.stream().skip(1)
+            .filter(segment -> !segment.getFom().isAfter(virkningstidspunkt.plusMonths(1)))
+            .findFirst()
+            .orElse(null);
 
         return new BarnetilleggDto(
             Satsberegner.tallTilNorskHunkjønnTekst(senesteSegment.getValue().satsGrunnlag().antallBarn()),
