@@ -33,6 +33,7 @@ import no.nav.sif.abac.kontrakt.abac.dto.SaksinformasjonDto;
 import no.nav.sif.abac.kontrakt.abac.dto.SaksinformasjonOgPersonerTilgangskontrollInputDto;
 import no.nav.ung.kodeverk.abac.AppAbacAttributtType;
 import no.nav.ung.kodeverk.behandling.BehandlingType;
+import no.nav.ung.kodeverk.behandling.BehandlingÅrsakType;
 import no.nav.ung.kodeverk.behandling.FagsakYtelseType;
 import no.nav.ung.sak.behandling.FagsakTjeneste;
 import no.nav.ung.sak.behandling.prosessering.task.TilbakeTilStartBehandlingTask;
@@ -100,6 +101,7 @@ public class FagsakRestTjeneste {
     private BehandlingsoppretterTjeneste behandlingsoppretterTjeneste;
     private boolean klageAktivitetspengerEnabled;
     private boolean revurderingAktivitetspengerEnabled;
+    private boolean opphørForutgåendeMedlemskapEnabled;
     private BehandlingRepository behandlingRepository;
     private ProsessTaskTjeneste taskTjeneste;
     private FagsakRepository fagsakRepository;
@@ -119,6 +121,7 @@ public class FagsakRestTjeneste {
                               BehandlingsoppretterTjeneste behandlingsoppretterTjeneste,
                               @KonfigVerdi(value = "KLAGE_AVP_ENABLED", defaultVerdi = "false") boolean klageAktivitetspengerEnabled,
                               @KonfigVerdi(value = "REVURDERING_AVP_ENABLED", defaultVerdi = "false") boolean revurderingAktivitetspengerEnabled,
+                              @KonfigVerdi(value = "OPPHOR_FORUTGAENDE_MEDLEMSKAP_AVP_ENABLED", defaultVerdi = "false") boolean opphørForutgåendeMedlemskapEnabled,
                               BehandlingRepository behandlingRepository,
                               ProsessTaskTjeneste taskTjeneste,
                               FagsakRepository fagsakRepository,
@@ -130,6 +133,7 @@ public class FagsakRestTjeneste {
         this.behandlingsoppretterTjeneste = behandlingsoppretterTjeneste;
         this.klageAktivitetspengerEnabled = klageAktivitetspengerEnabled;
         this.revurderingAktivitetspengerEnabled = revurderingAktivitetspengerEnabled;
+        this.opphørForutgåendeMedlemskapEnabled = opphørForutgåendeMedlemskapEnabled;
         this.behandlingRepository = behandlingRepository;
         this.taskTjeneste = taskTjeneste;
         this.fagsakRepository = fagsakRepository;
@@ -241,13 +245,19 @@ public class FagsakRestTjeneste {
             return Response.status(Status.NOT_FOUND).build();
         }
         var fagsakId = fagsak.map(Fagsak::getId).orElseThrow();
-        var perioderMedGjennomførtKontroll = behandlingsoppretterTjeneste.finnGyldigeVurderingsperioderPrÅrsak(fagsak.get());
+        var gyldigeVurderingsPerioder = behandlingsoppretterTjeneste.finnGyldigeVurderingsperioderPrÅrsak(fagsak.get());
 
         var erAktivitetspenger = fagsak.get().getYtelseType() == FagsakYtelseType.AKTIVITETSPENGER;
+        // Opphør ved forutgående medlemskap har egen toggle, uavhengig av de andre revurderingsårsakene for aktivitetspenger
+        var gyldigePerioderPerÅrsak = !erAktivitetspenger
+            ? gyldigeVurderingsPerioder
+            : gyldigeVurderingsPerioder.stream()
+                .filter(it -> it.årsak() == BehandlingÅrsakType.ENDRET_FORUTGÅENDE_MEDLEMSKAP ? opphørForutgåendeMedlemskapEnabled : revurderingAktivitetspengerEnabled)
+                .toList();
 
         var oppretting = BehandlingType.getYtelseBehandlingTyper().stream()
-            .map(bt -> new BehandlingOpprettingDto(bt, behandlingsoppretterTjeneste.kanOppretteNyBehandlingAvType(fagsakId, bt), perioderMedGjennomførtKontroll))
-            .filter(dto -> !erAktivitetspenger || revurderingAktivitetspengerEnabled || dto.getBehandlingType() != BehandlingType.REVURDERING)
+            .map(bt -> new BehandlingOpprettingDto(bt, behandlingsoppretterTjeneste.kanOppretteNyBehandlingAvType(fagsakId, bt), gyldigePerioderPerÅrsak))
+            .filter(dto -> !erAktivitetspenger || dto.getBehandlingType() != BehandlingType.REVURDERING || revurderingAktivitetspengerEnabled || !gyldigePerioderPerÅrsak.isEmpty())
             .collect(Collectors.toList());
 
         if (!erAktivitetspenger || klageAktivitetspengerEnabled) {
