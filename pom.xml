@@ -47,7 +47,7 @@
         <asm.version>9.11.1</asm.version>
         <kotlin-stdlib.version>2.5.0</kotlin-stdlib.version>
         <jandex.version>3.6.1</jandex.version>
-        <pdfgen-core.version>2.0.2</pdfgen-core.version>
+        <pdfgen-core.version>2.0.3</pdfgen-core.version>
         <flyway.version>12.10.0</flyway.version>
         <confluent.platform.version>8.4.1</confluent.platform.version>
         <mockito.version>5.25.0</mockito.version>
