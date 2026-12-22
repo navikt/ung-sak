@@ -91,7 +91,7 @@ class AktivitetspengerPapirsøknadTjenesteTest {
         when(mottakere.get()).thenReturn(søknadMottaker);
         tjeneste = new AktivitetspengerPapirsøknadTjeneste(arkivTjeneste, dokumentArkivTjeneste, journalføringTjeneste,
             journalpostKontroll, personinfoAdapter, tpsTjeneste, fagsakTjeneste, mottakere,
-            pdfGenKlient, dokArkivKlient, prosessTaskTjeneste, dokumentmottakTjeneste);
+            pdfGenKlient, dokArkivKlient, prosessTaskTjeneste);
 
         when(personinfoAdapter.hentAktørIdForPersonIdent(PersonIdent.fra(FNR))).thenReturn(Optional.of(AKTØR_ID));
         when(tpsTjeneste.hentBrukerForFnr(PersonIdent.fra(FNR), FagsakYtelseType.AKTIVITETSPENGER)).thenReturn(Optional.of(new Personinfo.Builder()
@@ -284,32 +284,78 @@ class AktivitetspengerPapirsøknadTjenesteTest {
     }
 
     @Test
-    void registrerSøknad_sender_ferdigstilt_søknad_til_mottaket_og_oppretter_behandlingstask() {
+    void registrerSøknad_køer_innsending_av_ferdigstilt_søknad_uten_å_kalle_mottaket() {
         tjeneste.registrerSøknad(papirsøknad(true, false));
 
         var journalpostCaptor = ArgumentCaptor.forClass(OpprettJournalpostRequest.class);
-        var dokumentCaptor = ArgumentCaptor.forClass(MottattDokument.class);
         var taskCaptor = ArgumentCaptor.forClass(ProsessTaskData.class);
-        var rekkefølge = inOrder(dokArkivKlient, mottatteDokumentTjeneste, prosessTaskTjeneste);
+        var rekkefølge = inOrder(dokArkivKlient, prosessTaskTjeneste);
         rekkefølge.verify(dokArkivKlient).opprettJournalpostOgFerdigstill(journalpostCaptor.capture());
-        rekkefølge.verify(mottatteDokumentTjeneste).lagreMottattDokumentPåFagsak(dokumentCaptor.capture());
         rekkefølge.verify(prosessTaskTjeneste).lagre(taskCaptor.capture());
 
+        var arkivertJson = journalpostCaptor.getValue().dokumenter().getFirst().dokumentvarianter().get(1).fysiskDokument();
+        var task = taskCaptor.getValue();
+        assertThat(task.getTaskType()).isEqualTo(SendInnAktivitetspengerPapirsøknadTask.TASKTYPE);
+        assertThat(task.getFagsakId()).isEqualTo(123L);
+        assertThat(task.getSaksnummer()).isEqualTo(SAKSNUMMER.getVerdi());
+        assertThat(task.getPropertyValue(SendInnAktivitetspengerPapirsøknadTask.JOURNALPOST_ID)).isEqualTo("1001");
+        assertThat(task.getPropertyValue(SendInnAktivitetspengerPapirsøknadTask.MOTTATT_DATO)).isEqualTo(SØKNADSDATO.toString());
+        assertThat(task.getPayloadAsString()).isEqualTo(new String(arkivertJson, StandardCharsets.UTF_8));
+        verifyNoInteractions(mottatteDokumentTjeneste);
+    }
+
+    @Test
+    void innsendingstask_sender_søknaden_til_mottaket_og_oppretter_behandlingstask() {
+        tjeneste.registrerSøknad(papirsøknad(true, false));
+        var taskCaptor = ArgumentCaptor.forClass(ProsessTaskData.class);
+        verify(prosessTaskTjeneste).lagre(taskCaptor.capture());
+        var innsendingstask = taskCaptor.getValue();
+
+        new SendInnAktivitetspengerPapirsøknadTask(dokumentmottakTjeneste).doTask(innsendingstask);
+
+        var dokumentCaptor = ArgumentCaptor.forClass(MottattDokument.class);
+        verify(mottatteDokumentTjeneste).lagreMottattDokumentPåFagsak(dokumentCaptor.capture());
         var dokument = dokumentCaptor.getValue();
         assertThat(dokument.getFagsakId()).isEqualTo(123L);
         assertThat(dokument.getJournalpostId()).isEqualTo(new JournalpostId("1001"));
         assertThat(dokument.getType()).isEqualTo(Brevkode.AKTIVITETSPENGER_SOKNAD);
         assertThat(dokument.getMottattDato()).isEqualTo(SØKNADSDATO);
         assertThat(dokument.getMottattTidspunkt()).isEqualTo(SØKNADSDATO.atStartOfDay());
-        var arkivertJson = journalpostCaptor.getValue().dokumenter().getFirst().dokumentvarianter().get(1).fysiskDokument();
         assertThat(JsonUtils.fromString(dokument.getPayload(), Søknad.class))
             .usingRecursiveComparison()
-            .isEqualTo(JsonUtils.fromString(new String(arkivertJson, StandardCharsets.UTF_8), Søknad.class));
+            .isEqualTo(JsonUtils.fromString(innsendingstask.getPayloadAsString(), Søknad.class));
+        verify(prosessTaskTjeneste, times(2)).lagre(taskCaptor.capture());
+        var behandlingstask = taskCaptor.getValue();
+        assertThat(behandlingstask.getTaskType()).isEqualTo(HåndterMottattDokumentTask.TASKTYPE);
+        assertThat(behandlingstask.getFagsakId()).isEqualTo(123L);
+        assertThat(behandlingstask.getPropertyValue(HåndterMottattDokumentTask.MOTTATT_DOKUMENT_ID_KEY)).isEqualTo("456");
+    }
 
-        var task = taskCaptor.getValue();
-        assertThat(task.getTaskType()).isEqualTo(HåndterMottattDokumentTask.TASKTYPE);
-        assertThat(task.getFagsakId()).isEqualTo(123L);
-        assertThat(task.getPropertyValue(HåndterMottattDokumentTask.MOTTATT_DOKUMENT_ID_KEY)).isEqualTo("456");
+    @Test
+    void innsendingstask_kan_prøves_på_nytt_etter_mottaksfeil_uten_ny_journalføring() {
+        tjeneste.registrerSøknad(papirsøknad(true, false));
+        var taskCaptor = ArgumentCaptor.forClass(ProsessTaskData.class);
+        verify(prosessTaskTjeneste).lagre(taskCaptor.capture());
+        var innsendingstask = taskCaptor.getValue();
+        var feil = new IllegalStateException("Mottaket feilet");
+        when(mottatteDokumentTjeneste.lagreMottattDokumentPåFagsak(any())).thenThrow(feil).thenReturn(456L);
+        var handler = new SendInnAktivitetspengerPapirsøknadTask(dokumentmottakTjeneste);
+
+        assertThatThrownBy(() -> handler.doTask(innsendingstask)).isSameAs(feil);
+        verify(prosessTaskTjeneste).lagre(any(ProsessTaskData.class));
+
+        handler.doTask(innsendingstask);
+
+        var dokumentCaptor = ArgumentCaptor.forClass(MottattDokument.class);
+        verify(mottatteDokumentTjeneste, times(2)).lagreMottattDokumentPåFagsak(dokumentCaptor.capture());
+        assertThat(dokumentCaptor.getAllValues()).allSatisfy(dokument -> {
+            assertThat(dokument.getJournalpostId()).isEqualTo(new JournalpostId("1001"));
+            assertThat(dokument.getFagsakId()).isEqualTo(123L);
+        });
+        verify(dokArkivKlient).opprettJournalpostOgFerdigstill(any());
+        verifyNoMoreInteractions(dokArkivKlient);
+        verify(prosessTaskTjeneste, times(2)).lagre(taskCaptor.capture());
+        assertThat(taskCaptor.getValue().getTaskType()).isEqualTo(HåndterMottattDokumentTask.TASKTYPE);
     }
 
     private static AktivitetspengerPapirsøknad papirsøknad(boolean harBoddINorge, boolean harJobbetUtenforNorge) {
