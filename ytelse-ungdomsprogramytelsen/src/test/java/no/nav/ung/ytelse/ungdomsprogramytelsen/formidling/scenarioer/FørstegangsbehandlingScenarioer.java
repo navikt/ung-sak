@@ -176,7 +176,7 @@ public class FørstegangsbehandlingScenarioer {
         LocalDate tjuvefemårsdato = barnFødselsdato.plusDays(2);
         LocalDate fødselsdato = tjuvefemårsdato.minusYears(25);
 
-        var p = new LocalDateInterval(fom, fom.plusMonths(6));
+        var p = new LocalDateInterval(fom, fom.plusYears(1));
         var satser = new LocalDateTimeline<>(List.of(
             new LocalDateSegment<>(p.getFomDato(), barnFødselsdato.minusDays(1), BrevScenarioerUtils.lavSatsBuilder(fom).build()),
             new LocalDateSegment<>(barnFødselsdato, tjuvefemårsdato.minusDays(1), BrevScenarioerUtils.lavSatsMedBarnBuilder(barnFødselsdato, 2).build()), //Får ny G

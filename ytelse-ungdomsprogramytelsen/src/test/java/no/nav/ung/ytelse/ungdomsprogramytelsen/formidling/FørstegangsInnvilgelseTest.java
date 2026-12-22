@@ -269,7 +269,6 @@ class FørstegangsInnvilgelseTest extends AbstractUngdomsytelseVedtaksbrevInnhol
                 Denne summen har vi delt på 260 dager, fordi du ikke får penger for lørdager og søndager. \
                 Det vil si at du har rett på 681 kroner per dag. \
                 Fordi du har ett barn, får du i tillegg 37 kroner per dag i barnetillegg. \
-                Fra og med 14. januar 2026 er barnetillegget 38 kroner per dag. \
                 """ + meldFraTilOssHvisDuHarEndringerAvsnitt()
         );
 
@@ -279,6 +278,22 @@ class FørstegangsInnvilgelseTest extends AbstractUngdomsytelseVedtaksbrevInnhol
                 "<h1>Du får ungdomsprogramytelse</h1>"
             );
 
+    }
+
+    @Test
+    void barnetilleggMedSatsendringInnenEnMåned() {
+        var scenario = FørstegangsbehandlingScenarioer.innvilget19årMedBarn15DagerEtterStartdato(
+            LocalDate.of(2025, 12, 20)
+        );
+
+        var brevtekst = genererVedtaksbrev(lagScenario(scenario).getId()).dokument().html();
+
+        assertThatHtml(brevtekst).asPlainTextContains(
+            "får du i tillegg 37 kroner per dag i barnetillegg."
+        );
+        assertThatHtml(brevtekst).asPlainTextContains(
+            "Fra og med 14. januar 2026 er barnetillegget 38 kroner per dag."
+        );
     }
 
     @DisplayName("Innvilgelsesbrev med alle kombinasjoner: barnefødsel, barnedødsfall, overgang 25 år, etterbetaling. Sjekker om alt kommer i riktig rekkefølge")
