@@ -178,6 +178,9 @@
 
             {{#with barnetillegg}}
                 <p>Fordi du har {{antall}} barn, får du i tillegg {{> felles/beløp dagsatsBarnetillegg}} per dag i barnetillegg{{#if harFlereBarn}} for hvert barn{{/if}}.</p>
+                {{#if satsendringsdato}}
+                    <p>Fra og med {{satsendringsdato}} er barnetillegget {{> felles/beløp nyDagsatsBarnetillegg}} per dag.</p>
+                {{/if}}
             {{/with}}
 
             {{#if beregningsgrunnlag}}

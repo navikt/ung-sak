@@ -89,6 +89,9 @@
                     Det vil si at du til sammen får {{> felles/beløp grunnsatsTotal}} per dag.
                 {{/if}}
             </p>
+            {{#if økningFom}}
+                <p>Fra og med {{økningFom}} er barnetillegget {{> felles/beløp nyGrunnsats}} per dag.</p>
+            {{/if}}
         {{/with}}
 
         <h2>Meld fra til oss hvis du har arbeidsinntekt i tillegg til ungdomsprogramytelsen </h2>

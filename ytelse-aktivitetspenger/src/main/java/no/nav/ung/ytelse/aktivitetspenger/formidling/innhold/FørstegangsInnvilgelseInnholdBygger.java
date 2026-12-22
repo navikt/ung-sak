@@ -3,6 +3,7 @@ package no.nav.ung.ytelse.aktivitetspenger.formidling.innhold;
 import io.opentelemetry.instrumentation.annotations.WithSpan;
 import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Inject;
+import no.nav.fpsak.tidsserie.LocalDateInterval;
 import no.nav.fpsak.tidsserie.LocalDateSegment;
 import no.nav.fpsak.tidsserie.LocalDateTimeline;
 import no.nav.k9.felles.konfigurasjon.env.Environment;
@@ -11,6 +12,7 @@ import no.nav.ung.kodeverk.ungdomsytelse.sats.UngdomsytelseSatsType;
 import no.nav.ung.kodeverk.vilkår.Avslagsårsak;
 import no.nav.ung.sak.behandlingslager.behandling.Behandling;
 import no.nav.ung.sak.behandlingslager.tilkjentytelse.TilkjentYtelseRepository;
+import no.nav.ung.sak.behandlingslager.ytelse.sats.BarnetilleggSatsTidslinje;
 import no.nav.ung.sak.behandlingslager.ytelse.sats.Sats;
 import no.nav.ung.sak.formidling.innhold.MonthUtils;
 import no.nav.ung.sak.formidling.innhold.TemplateInnholdResultat;
@@ -163,11 +165,7 @@ public class FørstegangsInnvilgelseInnholdBygger implements VedtaksbrevInnholdB
         var grunnbeløp = tilHeltall(senesteSats.grunnbeløp());
 
         var barnetillegg = senesteSats.antallBarn() > 0
-            ? new BarnetilleggDto(
-            Satsberegner.tallTilNorskHunkjønnTekst(senesteSats.antallBarn()),
-            senesteSats.antallBarn() > 1,
-            Satsberegner.beregnBarnetilleggSats(senesteSats),
-            Satsberegner.beregnDagsatsInklBarnetillegg(senesteSegment.getValue()))
+            ? lagBarnetilleggDto(tidligsteSegment, senesteSegment)
             : null;
 
 
@@ -179,6 +177,28 @@ public class FørstegangsInnvilgelseInnholdBygger implements VedtaksbrevInnholdB
             minsteYtelsegrunnlagOvergangTilHøySats,
             grunnbeløp,
             barnetillegg
+        );
+    }
+
+    private static BarnetilleggDto lagBarnetilleggDto(
+        LocalDateSegment<AktivitetspengerSatser> tidligsteSegment,
+        LocalDateSegment<AktivitetspengerSatser> senesteSegment) {
+
+        var virkningstidspunkt = tidligsteSegment.getFom();
+        var satsIPerioden = BarnetilleggSatsTidslinje.BARNETILLEGG_DAGSATS
+            .intersection(new LocalDateInterval(virkningstidspunkt, senesteSegment.getTom()));
+        var dagsatsBarnetillegg = tilHeltall(satsIPerioden.segmenter().getFirst().getValue());
+        var satsøkning = satsIPerioden.stream().skip(1)
+            .filter(segment -> !segment.getFom().isAfter(virkningstidspunkt.plusMonths(1)))
+            .findFirst()
+            .orElse(null);
+
+        return new BarnetilleggDto(
+            Satsberegner.tallTilNorskHunkjønnTekst(senesteSegment.getValue().satsGrunnlag().antallBarn()),
+            senesteSegment.getValue().satsGrunnlag().antallBarn() > 1,
+            dagsatsBarnetillegg,
+            satsøkning == null ? null : satsøkning.getFom(),
+            satsøkning == null ? null : tilHeltall(satsøkning.getValue())
         );
     }
 
