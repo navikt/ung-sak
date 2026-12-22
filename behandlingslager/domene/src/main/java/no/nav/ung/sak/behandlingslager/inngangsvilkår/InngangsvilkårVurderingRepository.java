@@ -47,7 +47,8 @@ public class InngangsvilkårVurderingRepository {
             .map(grunnlag -> tilVilkårTidslinje(grunnlag.hentBistandTidslinje())
                 .crossJoin(tilVilkårTidslinje(grunnlag.hentLivsoppholdTidslinje()), InngangsvilkårVurderingRepository::slåSammen)
                 .crossJoin(tilVilkårTidslinje(grunnlag.hentBostedTidslinjeVilkårResultat()), InngangsvilkårVurderingRepository::slåSammen)
-                .crossJoin(tilVilkårTidslinje(grunnlag.hentAktivitetsvilkårTidslinje()), InngangsvilkårVurderingRepository::slåSammen))
+                .crossJoin(tilVilkårTidslinje(grunnlag.hentAktivitetsvilkårTidslinje()), InngangsvilkårVurderingRepository::slåSammen)
+                .crossJoin(tilVilkårTidslinje(grunnlag.hentForutgåendeMedlemskapTidslinje()), InngangsvilkårVurderingRepository::slåSammen))
             .orElseGet(LocalDateTimeline::empty);
     }
 
@@ -62,6 +63,7 @@ public class InngangsvilkårVurderingRepository {
             case ANDRE_LIVSOPPHOLDSYTELSER_VILKÅR -> grunnlag.hentLivsoppholdTidslinje();
             case BISTANDSVILKÅR -> grunnlag.hentBistandTidslinje();
             case AKTIVITETSVILKÅR -> grunnlag.hentAktivitetsvilkårTidslinje();
+            case FORUTGÅENDE_MEDLEMSKAPSVILKÅRET -> grunnlag.hentForutgåendeMedlemskapTidslinje();
             default -> throw new IllegalArgumentException("Ikke-støttet vilkårtype: " + vilkårType);
         };
     }
@@ -96,7 +98,8 @@ public class InngangsvilkårVurderingRepository {
         var aktivitetHolder = eksisterende.flatMap(AktivitetspengerInngangsvilkårResultatGrunnlag::getAktivitetsvilkårResultatHolder).orElse(null);
         var livsoppholdHolder = eksisterende.flatMap(AktivitetspengerInngangsvilkårResultatGrunnlag::getAndreLivsoppholdsytelserResultatHolder).orElse(null);
         var bostedHolder = eksisterende.flatMap(AktivitetspengerInngangsvilkårResultatGrunnlag::getBostedsvilkårResultatHolder).orElse(null);
-        persister(eksisterende, new AktivitetspengerInngangsvilkårResultatGrunnlag(behandlingId, nyHolder, aktivitetHolder, livsoppholdHolder, bostedHolder));
+        var medlemskapHolder = eksisterende.flatMap(AktivitetspengerInngangsvilkårResultatGrunnlag::getForutgåendeMedlemskapResultatHolder).orElse(null);
+        persister(eksisterende, new AktivitetspengerInngangsvilkårResultatGrunnlag(behandlingId, nyHolder, aktivitetHolder, livsoppholdHolder, bostedHolder, medlemskapHolder));
     }
 
     public void lagreAktivitetVurderinger(Long behandlingId, Collection<AktivitetsvilkårResultatPeriode> nyeVurderinger) {
@@ -111,7 +114,8 @@ public class InngangsvilkårVurderingRepository {
         var nyHolder = new AktivitetsvilkårResultatHolder(kombinerte);
         var livsoppholdHolder = eksisterende.flatMap(AktivitetspengerInngangsvilkårResultatGrunnlag::getAndreLivsoppholdsytelserResultatHolder).orElse(null);
         var bostedHolder = eksisterende.flatMap(AktivitetspengerInngangsvilkårResultatGrunnlag::getBostedsvilkårResultatHolder).orElse(null);
-        persister(eksisterende, new AktivitetspengerInngangsvilkårResultatGrunnlag(behandlingId, bistandHolder, nyHolder, livsoppholdHolder, bostedHolder));
+        var medlemskapHolder = eksisterende.flatMap(AktivitetspengerInngangsvilkårResultatGrunnlag::getForutgåendeMedlemskapResultatHolder).orElse(null);
+        persister(eksisterende, new AktivitetspengerInngangsvilkårResultatGrunnlag(behandlingId, bistandHolder, nyHolder, livsoppholdHolder, bostedHolder, medlemskapHolder));
     }
 
     public void lagreYtelseVurderinger(Long behandlingId, Collection<AndreLivsoppholdsytelserResultatPeriode> nyeVurderinger) {
@@ -126,7 +130,8 @@ public class InngangsvilkårVurderingRepository {
         var aktivitetHolder = eksisterende.flatMap(AktivitetspengerInngangsvilkårResultatGrunnlag::getAktivitetsvilkårResultatHolder).orElse(null);
         var nyHolder = new AndreLivsoppholdsytelserResultatHolder(kombinerte);
         var bostedHolder = eksisterende.flatMap(AktivitetspengerInngangsvilkårResultatGrunnlag::getBostedsvilkårResultatHolder).orElse(null);
-        persister(eksisterende, new AktivitetspengerInngangsvilkårResultatGrunnlag(behandlingId, bistandHolder, aktivitetHolder, nyHolder, bostedHolder));
+        var medlemskapHolder = eksisterende.flatMap(AktivitetspengerInngangsvilkårResultatGrunnlag::getForutgåendeMedlemskapResultatHolder).orElse(null);
+        persister(eksisterende, new AktivitetspengerInngangsvilkårResultatGrunnlag(behandlingId, bistandHolder, aktivitetHolder, nyHolder, bostedHolder, medlemskapHolder));
     }
 
     public void lagreBostedVurderinger(Long behandlingId, Collection<BostedsvilkårResultatPeriode> nyeVurderinger) {
@@ -141,7 +146,24 @@ public class InngangsvilkårVurderingRepository {
         var aktivitetHolder = eksisterende.flatMap(AktivitetspengerInngangsvilkårResultatGrunnlag::getAktivitetsvilkårResultatHolder).orElse(null);
         var livsoppholdHolder = eksisterende.flatMap(AktivitetspengerInngangsvilkårResultatGrunnlag::getAndreLivsoppholdsytelserResultatHolder).orElse(null);
         var nyHolder = new BostedsvilkårResultatHolder(kombinerte);
-        persister(eksisterende, new AktivitetspengerInngangsvilkårResultatGrunnlag(behandlingId, bistandHolder, aktivitetHolder, livsoppholdHolder, nyHolder));
+        var medlemskapHolder = eksisterende.flatMap(AktivitetspengerInngangsvilkårResultatGrunnlag::getForutgåendeMedlemskapResultatHolder).orElse(null);
+        persister(eksisterende, new AktivitetspengerInngangsvilkårResultatGrunnlag(behandlingId, bistandHolder, aktivitetHolder, livsoppholdHolder, nyHolder, medlemskapHolder));
+    }
+
+    public void lagreForutgåendeMedlemskapVurderinger(Long behandlingId, Collection<ForutgåendeMedlemskapResultatPeriode> nyeVurderinger) {
+        var eksisterende = hentEksisterendeGrunnlag(behandlingId);
+        var eksisterendeVurderinger = eksisterende
+            .flatMap(AktivitetspengerInngangsvilkårResultatGrunnlag::getForutgåendeMedlemskapResultatHolder)
+            .map(ForutgåendeMedlemskapResultatHolder::getVurderinger)
+            .orElse(Set.of());
+
+        var kombinerte = kombinerForutgåendeMedlemskap(eksisterendeVurderinger, nyeVurderinger);
+        var bistandHolder = eksisterende.flatMap(AktivitetspengerInngangsvilkårResultatGrunnlag::getBistandsvilkårResultatHolder).orElse(null);
+        var aktivitetHolder = eksisterende.flatMap(AktivitetspengerInngangsvilkårResultatGrunnlag::getAktivitetsvilkårResultatHolder).orElse(null);
+        var livsoppholdHolder = eksisterende.flatMap(AktivitetspengerInngangsvilkårResultatGrunnlag::getAndreLivsoppholdsytelserResultatHolder).orElse(null);
+        var bostedHolder = eksisterende.flatMap(AktivitetspengerInngangsvilkårResultatGrunnlag::getBostedsvilkårResultatHolder).orElse(null);
+        var nyHolder = new ForutgåendeMedlemskapResultatHolder(kombinerte);
+        persister(eksisterende, new AktivitetspengerInngangsvilkårResultatGrunnlag(behandlingId, bistandHolder, aktivitetHolder, livsoppholdHolder, bostedHolder, nyHolder));
     }
 
     public void kopier(Long eksisterendeBehandlingId, Long nyBehandlingId) {
@@ -151,7 +173,8 @@ public class InngangsvilkårVurderingRepository {
                 eksisterende.getBistandsvilkårResultatHolder().orElse(null),
                 eksisterende.getAktivitetsvilkårResultatHolder().orElse(null),
                 eksisterende.getAndreLivsoppholdsytelserResultatHolder().orElse(null),
-                eksisterende.getBostedsvilkårResultatHolder().orElse(null)
+                eksisterende.getBostedsvilkårResultatHolder().orElse(null),
+                eksisterende.getForutgåendeMedlemskapResultatHolder().orElse(null)
             );
             persister(Optional.empty(), nyttGrunnlag);
         });
@@ -233,6 +256,24 @@ public class InngangsvilkårVurderingRepository {
             .toList());
     }
 
+    private Set<ForutgåendeMedlemskapResultatPeriode> kombinerForutgåendeMedlemskap(Collection<ForutgåendeMedlemskapResultatPeriode> eksisterende, Collection<ForutgåendeMedlemskapResultatPeriode> nye) {
+        var eksisterendeTidslinje = tilForutgåendeMedlemskapTidslinje(eksisterende);
+        var nyTidslinje = tilForutgåendeMedlemskapTidslinje(nye);
+        return eksisterendeTidslinje.disjoint(nyTidslinje).crossJoin(nyTidslinje).stream()
+            .map(seg -> {
+                var periode = DatoIntervallEntitet.fraOgMedTilOgMed(seg.getFom(), seg.getTom());
+                var v = seg.getValue();
+                return v.getPeriode().equals(periode) ? v : new ForutgåendeMedlemskapResultatPeriode(periode, v);
+            })
+            .collect(Collectors.toSet());
+    }
+
+    private static LocalDateTimeline<ForutgåendeMedlemskapResultatPeriode> tilForutgåendeMedlemskapTidslinje(Collection<ForutgåendeMedlemskapResultatPeriode> vurderinger) {
+        return new LocalDateTimeline<>(vurderinger.stream()
+            .map(v -> new LocalDateSegment<>(v.getPeriode().getFomDato(), v.getPeriode().getTomDato(), v))
+            .toList());
+    }
+
     private void persister(Optional<AktivitetspengerInngangsvilkårResultatGrunnlag> eksisterendeGrunnlag, AktivitetspengerInngangsvilkårResultatGrunnlag nyttGrunnlag) {
         if (eksisterendeGrunnlag.isPresent()
             && eksisterendeGrunnlag.get().getBehandlingId().equals(nyttGrunnlag.getBehandlingId())
@@ -273,8 +314,26 @@ public class InngangsvilkårVurderingRepository {
         BistandsvilkårResultatHolder bistandsvilkårResultatHolder = fjernPerioderForBistandsVilkår(eksisterendeGrunnlag, perioderSomFjernes.getOrDefault(VilkårType.BISTANDSVILKÅR, LocalDateTimeline.empty()));
         AktivitetsvilkårResultatHolder aktivitetsvilkårResultatHolder = fjernPerioderForAktivitetsVilkår(eksisterendeGrunnlag, perioderSomFjernes.getOrDefault(VilkårType.AKTIVITETSVILKÅR, LocalDateTimeline.empty()));
         AndreLivsoppholdsytelserResultatHolder livsoppholdYtelser = fjernPerioderForLivsoppholdYtelserVilkår(eksisterendeGrunnlag, perioderSomFjernes.getOrDefault(VilkårType.ANDRE_LIVSOPPHOLDSYTELSER_VILKÅR, LocalDateTimeline.empty()));
+        ForutgåendeMedlemskapResultatHolder medlemskapHolder = fjernPerioderForForutgåendeMedlemskap(eksisterendeGrunnlag, perioderSomFjernes.getOrDefault(VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET, LocalDateTimeline.empty()));
 
-        persister(eksisterendeGrunnlagOpt, new AktivitetspengerInngangsvilkårResultatGrunnlag(behandlingId, bistandsvilkårResultatHolder, aktivitetsvilkårResultatHolder, livsoppholdYtelser, bostedVilkårHolder));
+        persister(eksisterendeGrunnlagOpt, new AktivitetspengerInngangsvilkårResultatGrunnlag(behandlingId, bistandsvilkårResultatHolder, aktivitetsvilkårResultatHolder, livsoppholdYtelser, bostedVilkårHolder, medlemskapHolder));
+    }
+
+    private static ForutgåendeMedlemskapResultatHolder fjernPerioderForForutgåendeMedlemskap(AktivitetspengerInngangsvilkårResultatGrunnlag eksisterende, LocalDateTimeline<Boolean> perioderSomSkalFjernes) {
+        var eksisterendeVurderingerTidslinje = tilForutgåendeMedlemskapTidslinje(eksisterende.getForutgåendeMedlemskapResultatHolder()
+            .map(ForutgåendeMedlemskapResultatHolder::getVurderinger)
+            .orElse(Set.of()));
+        if (eksisterendeVurderingerTidslinje.intersects(perioderSomSkalFjernes)) {
+            var oppdaterte = eksisterendeVurderingerTidslinje.disjoint(perioderSomSkalFjernes).segmenter().stream().map(seg -> {
+                var periode = DatoIntervallEntitet.fraOgMedTilOgMed(seg.getFom(), seg.getTom());
+                var v = seg.getValue();
+                return v.getPeriode().equals(periode) ? v : new ForutgåendeMedlemskapResultatPeriode(periode, v);
+            }).collect(Collectors.toSet());
+            return new ForutgåendeMedlemskapResultatHolder(oppdaterte);
+        } else {
+            log.info("Ingen perioder å fjerne fra vilkårresultat i grunnlaget for forutgående medlemskap.");
+            return eksisterende.getForutgåendeMedlemskapResultatHolder().orElse(null);
+        }
     }
 
     private static BostedsvilkårResultatHolder fjernPerioderForBostedVilkår(AktivitetspengerInngangsvilkårResultatGrunnlag eksisterende, LocalDateTimeline<Boolean> perioderSomSkalFjernes) {

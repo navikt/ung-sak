@@ -64,7 +64,7 @@ public enum VilkårType implements Kodeverdi {
         "AKT_VK_3",
         "Forutgående medlemskapsvilkåret",
         Map.of(FagsakYtelseType.AKTIVITETSPENGER, AktivitetspengerForskrift.paragraf("3")),
-        Avslagsårsak.SØKER_ER_IKKE_MEDLEM
+        Avslagsårsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP
     ),
 
     /**

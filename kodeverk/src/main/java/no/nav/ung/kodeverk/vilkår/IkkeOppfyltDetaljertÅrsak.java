@@ -21,6 +21,7 @@ public interface IkkeOppfyltDetaljertÅrsak {
             case BISTANDSVILKÅR -> BistandsvilkårIkkeOppfyltÅrsak.fraKode(kode);
             case AKTIVITETSVILKÅR -> AktivitetsvilkåretIkkeOppfyltÅrsak.fraKode(kode);
             case ANDRE_LIVSOPPHOLDSYTELSER_VILKÅR -> AndreLivsoppholdsytelserIkkeOppfyltÅrsak.fraKode(kode);
+            case FORUTGÅENDE_MEDLEMSKAPSVILKÅRET -> ForutgåendeMedlemskapIkkeOppfyltÅrsak.fraKode(kode);
             default -> throw new IllegalArgumentException("Vilkår " + vilkårType + " har ingen detaljerte ikke-oppfylt-årsaker");
         };
     }

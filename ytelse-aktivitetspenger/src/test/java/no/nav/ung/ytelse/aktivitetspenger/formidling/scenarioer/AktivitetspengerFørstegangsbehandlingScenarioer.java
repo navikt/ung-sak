@@ -211,7 +211,7 @@ public class AktivitetspengerFørstegangsbehandlingScenarioer {
     }
 
     public static AktivitetspengerTestScenario avslåttMedlemskap(LocalDate fom, String fritekstBrev) {
-        return fullAvslagScenario(fom, VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET, Avslagsårsak.SØKER_ER_IKKE_MEDLEM, fritekstBrev,
+        return fullAvslagScenario(fom, VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET, Avslagsårsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP, fritekstBrev,
             InngangsvilkårVurderingTestData.builder());
     }
 
@@ -229,7 +229,7 @@ public class AktivitetspengerFørstegangsbehandlingScenarioer {
             .medBostedsvilkårResultat(false, BostedsvilkårIkkeOppfyltÅrsak.IKKE_BOSATTADRESSE_I_TRONDHEIM, null);
         return fullAvslagScenario(fom, Map.of(
             VilkårType.BOSTEDSVILKÅR, Avslagsårsak.YTELSE_IKKE_TILGJENGELIG_PÅ_BOSTED,
-            VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET, Avslagsårsak.SØKER_ER_IKKE_MEDLEM), fritekstMedlemskap, vurderinger);
+            VilkårType.FORUTGÅENDE_MEDLEMSKAPSVILKÅRET, Avslagsårsak.SØKER_MANGLER_FORUTGÅENDE_MEDLEMSKAP), fritekstMedlemskap, vurderinger);
     }
 
     private static AktivitetspengerTestScenario avslåttBostedScenario(LocalDate fom, BostedsvilkårIkkeOppfyltÅrsak ikkeOppfyltÅrsak, String fritekstBrev) {
