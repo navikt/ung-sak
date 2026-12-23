@@ -8,7 +8,7 @@ jobs:
     name: Generer openapi.json
     permissions:
       contents: write
-    uses: navikt/sif-gha-workflows/.github/workflows/openapi-generate.yml@openapi-next
+    uses: navikt/sif-gha-workflows/.github/workflows/openapi-generate.yml@main
     with:
       openapiFilePath: web/src/main/resources/openapi-ts-client/ung-sak.openapi.json
     secrets: inherit
