@@ -3,8 +3,10 @@ package no.nav.ung.ytelse.aktivitetspenger.beregning;
 import no.nav.ung.ytelse.aktivitetspenger.beregning.beste.Beregningsgrunnlag;
 import no.nav.ung.ytelse.aktivitetspenger.beregning.minstesats.AktivitetspengerSatsPerioder;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 class AktivitetspengerGrunnlagBuilder {
 
@@ -24,6 +26,11 @@ class AktivitetspengerGrunnlagBuilder {
 
     AktivitetspengerGrunnlagBuilder leggTilBeregningsgrunnlag(Beregningsgrunnlag beregningsgrunnlag) {
         this.beregningsgrunnlag.add(beregningsgrunnlag);
+        return this;
+    }
+
+    AktivitetspengerGrunnlagBuilder ryddMotSkjæringstidspunkter(Set<LocalDate> skjæringstidspunkter) {
+        this.beregningsgrunnlag.removeIf(bg -> !skjæringstidspunkter.contains(bg.getSkjæringstidspunkt()));
         return this;
     }
 
