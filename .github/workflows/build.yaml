@@ -58,7 +58,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: navikt/sif-gha-workflows/.github/workflows/typescript-client-publish.yml@openapi-next
+    uses: navikt/sif-gha-workflows/.github/workflows/typescript-client-publish.yml@main
     with:
       openapiFilePath: web/src/main/resources/openapi-ts-client/ung-sak.openapi.json
     secrets: inherit
