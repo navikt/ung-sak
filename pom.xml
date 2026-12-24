@@ -48,14 +48,14 @@
         <kotlin-stdlib.version>2.5.0</kotlin-stdlib.version>
         <jandex.version>3.6.1</jandex.version>
         <pdfgen-core.version>2.0.3</pdfgen-core.version>
-        <flyway.version>13.14.0</flyway.version>
+        <flyway.version>13.15.0</flyway.version>
         <confluent.platform.version>8.4.1</confluent.platform.version>
         <mockito.version>5.25.0</mockito.version>
         <ung-deltakelse-opplyser.version>2.12.0</ung-deltakelse-opplyser.version>
         <ung-brukerdialog-api.version>1.2.6</ung-brukerdialog-api.version>
         <handlebars.version>4.6.1</handlebars.version>
         <validation-model-jakarta.version>1.30.4</validation-model-jakarta.version>
-        <openhtmltopdf.version>1.2.7</openhtmltopdf.version>
+        <openhtmltopdf.version>1.2.8</openhtmltopdf.version>
         <jsoup.version>1.24.1</jsoup.version>
         <commonmark.version>0.33.0</commonmark.version>
         <tms-mikrofrontend-builder.version>3.0.0</tms-mikrofrontend-builder.version>
