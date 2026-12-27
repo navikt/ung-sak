@@ -27,7 +27,9 @@ public class MottatteDokumentTjeneste {
 
 
     public Long lagreMottattDokumentPåFagsak(MottattDokument dokument) {
-        var eksisterende = mottatteDokumentRepository.hentMottatteDokument(dokument.getFagsakId(), dokument.getJournalpostId() != null ? List.of(dokument.getJournalpostId()) : List.of())
+        var eksisterende = mottatteDokumentRepository.hentMottatteDokument(dokument.getFagsakId(),
+                dokument.getJournalpostId() != null ? List.of(dokument.getJournalpostId()) : List.of(),
+                DokumentStatus.GYLDIG, DokumentStatus.MOTTATT, DokumentStatus.UTSATT_BEHANDLING)
             .stream()
             .filter(it -> Objects.equals(it.getType(), dokument.getType()))
             .findFirst();
