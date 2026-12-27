@@ -56,3 +56,6 @@ Routine when the correction concerns an earlier month: the caseworker decides th
 
 ## Manually created revurdering for income control
 A manually created revurdering with `RE_KONTROLL_REGISTER_INNTEKT` (`BehandlingÅrsak.erManueltOpprettet()`) always gives the aksjonspunkt `KONTROLLER_INNTEKT` in `KontrollerInntektSteg`, the same way as for non-digital users. The automatic control is skipped, and the caseworker determines the income for the period. Without this, a month without discrepancy would be automatically controlled again with unchanged register income, and the caseworker could not correct it.
+
+## Non-digital users
+A fagsak for a non-digital user (`Fagsak.erIkkeDigitalBruker()`, e.g. created from a paper application) is still included in the monthly income control and gets a revurdering with `RE_KONTROLL_REGISTER_INNTEKT`. The user gets no income reporting task (`OpprettOppgaverForInntektsrapporteringTask` skips the fagsak), so no oppgave or Min side/SMS notification is sent. `VurderKompletthetSteg` creates no notification of discrepancy (forhåndsvarsel), and `KontrollerInntektSteg` always gives the aksjonspunkt `KONTROLLER_INNTEKT`, so the caseworker determines the income for every month and handles any forhåndsvarsel outside the system.
