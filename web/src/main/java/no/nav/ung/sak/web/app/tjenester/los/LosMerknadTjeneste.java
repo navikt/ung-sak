@@ -84,16 +84,18 @@ public class LosMerknadTjeneste {
     public void fjernMerknad(UUID behandlingUuid, MerknadType merknadType) {
         Behandling behandling = behandlingRepository.hentBehandling(behandlingUuid);
         fagsakLåsRepository.taLås(behandling.getFagsakId());
-        Set<MerknadType> merknaderFør = hentAlleMerknadTyper(behandling);
+        boolean varAktiv = hentAlleMerknadTyper(behandling).contains(merknadType);
         if (merknadType.getPlassering() == MerknadPlassering.BEHANDLING) {
             behandlingMerknadRepository.deaktiver(behandling.getId(), merknadType);
         } else {
             fagsakMerknadRepository.deaktiver(behandling.getFagsakId(), merknadType);
         }
-        if (merknaderFør.contains(merknadType)) {
+        if (varAktiv) {
             lagHistorikkinnslagFjernetMerknad(behandling, merknadType);
         }
-        publiserEndretMerknad(behandling);
+        if (varAktiv || merknadType.getPlassering() == MerknadPlassering.BEHANDLING) {
+            publiserForBerørteBehandlinger(behandling, merknadType);
+        }
     }
 
     public void lagreMerknad(EndreMerknadRequest merknadEndret) {
@@ -116,7 +118,7 @@ public class LosMerknadTjeneste {
         }
         // Sender ikke melding hvis bare forklaringsteksten er endret, siden den ikke sendes til LOS
         if (!merknaderEtter.equals(merknaderFør)) {
-            publiserEndretMerknad(behandling);
+            publiserForBerørteBehandlinger(behandling, merknadEndret.merknadKode());
         }
     }
 
@@ -165,6 +167,15 @@ public class LosMerknadTjeneste {
         taskData.setGruppe(LosTaskSekvensGenerator.gruppeForBehandling(behandlingId));
         taskData.setSekvens(LosTaskSekvensGenerator.nesteSekvens());
         prosessTaskTjeneste.lagre(taskData);
+    }
+
+    private void publiserForBerørteBehandlinger(Behandling behandling, MerknadType merknadType) {
+        if (merknadType.getPlassering() == MerknadPlassering.FAGSAK) {
+            behandlingRepository.hentÅpneBehandlingerForFagsakId(behandling.getFagsakId())
+                .forEach(this::publiserEndretMerknad);
+        } else {
+            publiserEndretMerknad(behandling);
+        }
     }
 
     private String dtoTilJson(BehandlingProsessHendelse dto) {
