@@ -15,6 +15,7 @@ import no.nav.ung.kodeverk.klage.KlageAvvistÅrsak;
 import no.nav.ung.kodeverk.klage.KlageMedholdÅrsak;
 import no.nav.ung.kodeverk.klage.KlageVurderingType;
 import no.nav.ung.kodeverk.produksjonsstyring.OppgaveÅrsak;
+import no.nav.ung.kodeverk.produksjonsstyring.MerknadType;
 import no.nav.ung.kodeverk.vedtak.VedtakResultatType;
 import no.nav.ung.kodeverk.vilkår.Avslagsårsak;
 import no.nav.ung.kodeverk.vilkår.VilkårType;
@@ -31,6 +32,7 @@ public record StatiskeKodeverdier(
     @NotNull Set<FagsakYtelseType> fagsakYtelseTyper,
     @NotNull Set<BehandlingÅrsakType> behandlingÅrsakTyper,
     @NotNull Set<OppgaveÅrsak> oppgaveÅrsaker,
+    @NotNull Set<MerknadType> merknadTyper,
     @NotNull Set<BehandlingResultatType> behandlingResultatTyper,
     @NotNull Set<Venteårsak> venteårsaker,
     @NotNull Set<BehandlingType> behandlingTyper,
@@ -66,6 +68,7 @@ public record StatiskeKodeverdier(
             alleEnumVerdier(FagsakYtelseType.class),
             alleEnumVerdier(BehandlingÅrsakType.class),
             alleEnumVerdier(OppgaveÅrsak.class),
+            alleEnumVerdier(MerknadType.class),
             alleEnumVerdier(BehandlingResultatType.class),
             EnumSet.allOf(Venteårsak.class),
             alleEnumVerdier(BehandlingType.class),

@@ -2,6 +2,7 @@ package no.nav.ung.sak.kontrakt.behandling;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -28,6 +29,7 @@ import no.nav.ung.kodeverk.behandling.BehandlingResultatType;
 import no.nav.ung.kodeverk.behandling.BehandlingStatus;
 import no.nav.ung.kodeverk.behandling.BehandlingStegType;
 import no.nav.ung.kodeverk.hendelse.EventHendelse;
+import no.nav.ung.kodeverk.produksjonsstyring.MerknadType;
 import no.nav.ung.sak.kontrakt.aksjonspunkt.AksjonspunktTilstandDto;
 import no.nav.ung.sak.typer.Periode;
 
@@ -228,6 +230,14 @@ public class BehandlingProsessHendelse {
     @JsonProperty(value = "behandlingsårsaker")
     private List<String> behandlingsårsaker;
 
+    @Valid
+    @JsonProperty(value = "merknader", required = false)
+    private List<MerknadType> merknader;
+
+    @JsonInclude(Include.NON_NULL)
+    @JsonProperty("påklagdBehandlingTypeKode")
+    private String påklagdBehandlingTypeKode;
+
     public BehandlingProsessHendelse() {
     }
 
@@ -258,6 +268,10 @@ public class BehandlingProsessHendelse {
         this.nyeKrav = kopierFra.nyeKrav;
         this.vedtaksdato = kopierFra.vedtaksdato;
         this.behandlingsårsaker = kopierFra.behandlingsårsaker;
+        this.påklagdBehandlingTypeKode = kopierFra.påklagdBehandlingTypeKode;
+        this.merknader = kopierFra.merknader == null || kopierFra.merknader.isEmpty()
+            ? List.of()
+            : EnumSet.copyOf(kopierFra.merknader).stream().toList();
     }
 
     public static Builder builder() {
@@ -354,6 +368,10 @@ public class BehandlingProsessHendelse {
 
     public List<String> getBehandlingsårsaker() {
         return behandlingsårsaker;
+    }
+
+    public List<MerknadType> getMerknader() {
+        return merknader;
     }
 
     public LocalDate getVedtaksdato() {
@@ -494,6 +512,16 @@ public class BehandlingProsessHendelse {
 
         public Builder medBehandlingsårsaker(List<String> behandlingsårsaker) {
             kladd.behandlingsårsaker = behandlingsårsaker;
+            return this;
+        }
+
+        public Builder medMerknader(List<MerknadType> merknader) {
+            kladd.merknader = merknader;
+            return this;
+        }
+
+        public Builder medPåklagdBehandlingTypeKode(String påklagdBehandlingTypeKode) {
+            kladd.påklagdBehandlingTypeKode = påklagdBehandlingTypeKode;
             return this;
         }
 
